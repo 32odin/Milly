@@ -98,6 +98,13 @@ pub(super) const RADAR_GRATICULE: f64 = BORDER;
 pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const SEQ_HEAD_RADIUS: f64 = size::RADIUS_XL;
+pub(super) const SEQ_LIFELINE: f64 = LINK * 4.0 / 3.0;
+pub(super) const SEQ_MESSAGE: f64 = LINK * 4.0 / 3.0;
+pub(super) const SEQ_FRAME_RADIUS: f64 = size::RADIUS_XL;
+pub(super) const SEQ_TAB_RADIUS: f64 = size::RADIUS_MD;
+pub(super) const SEQ_ACTIVATION_RADIUS: f64 = size::RADIUS_SM;
+
 pub(super) const ER_CARD_RADIUS: f64 = size::RADIUS_2XL;
 
 pub(super) const STATE_NODE_RADIUS: f64 = size::RADIUS_2XL;

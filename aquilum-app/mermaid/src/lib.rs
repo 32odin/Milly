@@ -32,6 +32,7 @@ mod radar;
 mod railroad;
 mod requirement;
 mod sankey;
+mod sequence;
 mod state;
 pub mod svg;
 mod timeline;
@@ -607,6 +608,73 @@ pub enum SankeyLinkColor {
     Hue(usize),
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct SequenceParticipant {
+    pub id: String,
+    pub label: String,
+    pub actor: bool,
+    pub box_index: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SequenceBox {
+    pub title: String,
+    pub hue: usize,
+    pub participants: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SequenceArrow {
+    Arrow,
+    Open,
+    Cross,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SequenceNotePlacement {
+    Left,
+    Right,
+    Over,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SequenceEvent {
+    Message {
+        from: usize,
+        to: usize,
+        text: String,
+        dotted: bool,
+        arrow: SequenceArrow,
+        activate: Option<bool>,
+        number: Option<String>,
+    },
+    Note {
+        placement: SequenceNotePlacement,
+        participants: Vec<usize>,
+        text: String,
+    },
+    FrameStart {
+        kind: String,
+        label: String,
+    },
+    FrameDivider {
+        word: String,
+        label: String,
+    },
+    FrameEnd,
+    Activation {
+        participant: usize,
+        activate: bool,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sequence {
+    pub participants: Vec<SequenceParticipant>,
+    pub boxes: Vec<SequenceBox>,
+    pub events: Vec<SequenceEvent>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MindmapShape {
     Default,
@@ -935,6 +1003,7 @@ pub enum FamilyModel {
     Block(BlockDiagram),
     Architecture(Architecture),
     Mindmap(Mindmap),
+    Sequence(Sequence),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1043,6 +1112,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = er::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = sequence::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4113,6 +4185,157 @@ mod tests {
     }
 
     #[test]
+    fn parses_sequence_boxes_activations_frames_notes_and_layout() {
+        let model = scene(
+            "---\ntitle: Checkout\n---\nsequenceDiagram\n    autonumber\n    box Aqua Client\n        participant A as Alice\n        actor B as Bob\n    end\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great!\n    activate A\n    Note over A,B: Note over Alice,Bob\n    alt ok\n        B->>A: Thanks\n    else fail\n        A->>B: Retry\n    end\n    deactivate A\n    C->>A: Implicit Carol\n",
+        );
+        assert_eq!(model.family, "sequence");
+        assert_eq!(model.title.as_deref(), Some("Checkout"));
+        let sequence = match &model.model {
+            Some(FamilyModel::Sequence(sequence)) => sequence,
+            _ => panic!("sequence model"),
+        };
+        assert_eq!(sequence.participants.len(), 3);
+        assert_eq!(sequence.boxes.len(), 1);
+        assert_eq!(sequence.boxes[0].title, "Client");
+        assert_eq!(sequence.boxes[0].hue, 1);
+        assert_eq!(sequence.boxes[0].participants, [0, 1]);
+        let first = &sequence.participants[0];
+        assert_eq!(first.id, "A");
+        assert_eq!(first.label, "Alice");
+        assert!(!first.actor);
+        assert_eq!(first.box_index, Some(0));
+        let second = &sequence.participants[1];
+        assert_eq!(second.label, "Bob");
+        assert!(second.actor);
+        assert_eq!(sequence.participants[2].id, "C");
+        assert_eq!(sequence.participants[2].box_index, None);
+        let messages: Vec<&SequenceEvent> = sequence
+            .events
+            .iter()
+            .filter(|event| matches!(event, SequenceEvent::Message { .. }))
+            .collect();
+        assert_eq!(messages.len(), 5);
+        match messages[0] {
+            SequenceEvent::Message {
+                from,
+                to,
+                text,
+                dotted,
+                arrow,
+                activate,
+                number,
+            } => {
+                assert_eq!((*from, *to), (0, 1));
+                assert_eq!(text, "Hello Bob, how are you?");
+                assert!(!dotted);
+                assert_eq!(*arrow, SequenceArrow::Arrow);
+                assert_eq!(*activate, Some(true));
+                assert_eq!(number.as_deref(), Some("1"));
+            }
+            _ => unreachable!(),
+        }
+        match messages[1] {
+            SequenceEvent::Message {
+                from,
+                to,
+                dotted,
+                activate,
+                number,
+                ..
+            } => {
+                assert_eq!((*from, *to), (1, 0));
+                assert!(dotted);
+                assert_eq!(*activate, Some(false));
+                assert_eq!(number.as_deref(), Some("2"));
+            }
+            _ => unreachable!(),
+        }
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Note {
+                placement: SequenceNotePlacement::Over,
+                participants,
+                text,
+            } if participants == &[0, 1] && text == "Note over Alice,Bob"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::FrameStart { kind, label } if kind == "alt" && label == "ok"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::FrameDivider { word, label } if word == "else" && label == "fail"
+        )));
+        assert_eq!(
+            sequence
+                .events
+                .iter()
+                .filter(|event| matches!(event, SequenceEvent::Activation { .. }))
+                .count(),
+            2
+        );
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let sequence_layout = match &laid.model {
+            Some(layout::FamilyLayout::Sequence(layout)) => layout,
+            _ => panic!("sequence layout"),
+        };
+        assert_eq!(sequence_layout.participants.len(), 3);
+        assert_eq!(sequence_layout.boxes.len(), 1);
+        assert_eq!(sequence_layout.messages.len(), 5);
+        assert_eq!(sequence_layout.notes.len(), 1);
+        assert_eq!(sequence_layout.frames.len(), 1);
+        assert!(!sequence_layout.activations.is_empty());
+        assert_eq!(sequence_layout.frames[0].kind, "alt");
+        assert_eq!(sequence_layout.frames[0].tabs.len(), 2);
+        assert_eq!(sequence_layout.frames[0].tabs[0].word, "alt");
+        assert_eq!(sequence_layout.frames[0].tabs[0].label, "ok");
+        assert_eq!(sequence_layout.frames[0].tabs[1].word, "else");
+        assert_eq!(sequence_layout.messages[0].number.as_deref(), Some("1"));
+        let group = &sequence_layout.boxes[0];
+        assert!(group.x <= sequence_layout.participants[0].x);
+        assert!(
+            sequence_layout.participants[1].x + sequence_layout.participants[1].w
+                <= group.x + group.w
+        );
+        assert!(sequence_layout.participants[0].x < sequence_layout.participants[1].x);
+        assert!(sequence_layout.participants[1].x < sequence_layout.participants[2].x);
+        assert!(sequence_layout.messages[0].points[0].x < sequence_layout.messages[0].points[1].x);
+        assert!(sequence_layout.messages[0].points[0].y < sequence_layout.messages[1].points[0].y);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Checkout",
+            "Alice",
+            "Bob",
+            "Client",
+            "Hello Bob, how are you?",
+            "Great!",
+            "Note over Alice,Bob",
+            "alt",
+            "ok",
+            "else",
+            "fail",
+            "Thanks",
+            "Retry",
+            "Carol",
+            "<rect",
+            "<line",
+            "<path",
+            "stroke-dasharray",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "sequence svg missing {expected:?}: {svg}"
+            );
+        }
+    }
+
+    #[test]
     fn parses_er_entities_attributes_cardinalities_and_layout() {
         let model = scene(
             "erDiagram\n    direction LR\n    CUSTOMER {\n        string name\n        string custNumber PK\n    }\n    CUSTOMER ||--o{ ORDER : places\n    ORDER {\n        int id PK\n        string code FK\n    }\n    CUSTOMER |o..o{ PROFILE : has\n    NOTE }o--|| USER : \"written by\"\n",
@@ -6613,7 +6836,7 @@ mod tests {
 
     #[test]
     fn unsupported_families_are_a_clean_parse_miss() {
-        assert!(parse("sequenceDiagram\n    A->>B: hi").is_none());
+        assert!(parse("unknownDiagram\n    A --> B").is_none());
         assert!(parse("not mermaid").is_none());
     }
 

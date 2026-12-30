@@ -8,8 +8,9 @@ use crate::layout::{
     ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout,
     FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout,
     LaidGroup, Layout, MindmapLayout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout,
-    RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout,
-    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
+    RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, SankeyLayout, SequenceLayout,
+    TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor,
+    XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -130,6 +131,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
                 architecture_svg(architecture, theme, &mut out)
             }
             FamilyLayout::Mindmap(mindmap) => mindmap_svg(mindmap, theme, &mut out),
+            FamilyLayout::Sequence(sequence) => sequence_svg(sequence, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1946,6 +1948,280 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn sequence_text_svg(
+    line: &crate::layout::LaidSequenceText,
+    color: &str,
+    weight: &str,
+    backed: bool,
+    theme: &SvgTheme,
+    out: &mut String,
+) {
+    let anchor = match line.anchor {
+        XYAnchor::Start => "start",
+        XYAnchor::Middle => "middle",
+        XYAnchor::End => "end",
+    };
+    if backed {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+            line.x,
+            line.y,
+            line.size,
+            escape(color),
+            escape(&theme.background),
+            escape(&line.text)
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            line.x,
+            line.y,
+            line.size,
+            escape(color),
+            escape(&line.text)
+        );
+    }
+}
+
+fn sequence_svg(sequence: &SequenceLayout, theme: &SvgTheme, out: &mut String) {
+    let corner = 10.0 * theme.appearance.corner_scale;
+    for group in &sequence.boxes {
+        let color = quadrant_color(group.hue, theme);
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{corner:.1}\" fill=\"{}\" fill-opacity=\"0.14\"/>",
+            group.x,
+            group.y,
+            group.w,
+            group.h,
+            escape(color)
+        );
+        if !group.title.is_empty() {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                group.title_x,
+                group.title_y,
+                group.title_size,
+                escape(color),
+                escape(&group.title)
+            );
+        }
+    }
+    for frame in &sequence.frames {
+        if frame.kind == "rect" {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{corner:.1}\" fill=\"{}\" fill-opacity=\"0.08\"/>",
+                frame.x0,
+                frame.y0,
+                frame.x1 - frame.x0,
+                frame.y1 - frame.y0,
+                escape(&theme.accent)
+            );
+        }
+    }
+    for participant in &sequence.participants {
+        let color = quadrant_color(participant.hue, theme);
+        let width = 1.5 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.55\" stroke-width=\"{width:.2}\" stroke-dasharray=\"5 4\"/>",
+            participant.center_x,
+            participant.lifeline_top,
+            participant.center_x,
+            participant.lifeline_bottom,
+            escape(color)
+        );
+    }
+    for frame in &sequence.frames {
+        if frame.kind == "rect" {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{corner:.1}\" fill=\"none\" stroke=\"{}\" stroke-dasharray=\"5 4\"/>",
+            frame.x0,
+            frame.y0,
+            frame.x1 - frame.x0,
+            frame.y1 - frame.y0,
+            escape(&theme.accent)
+        );
+        for (index, tab) in frame.tabs.iter().enumerate() {
+            if index > 0 {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-dasharray=\"5 4\"/>",
+                    frame.x0,
+                    tab.y,
+                    frame.x1,
+                    tab.y,
+                    escape(&theme.accent)
+                );
+            }
+            let radius = 4.0 * theme.appearance.corner_scale;
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+                tab.x,
+                tab.y,
+                tab.w,
+                tab.h,
+                escape(&theme.accent)
+            );
+            let mid = tab.y + tab.h * 0.5;
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                tab.word_x,
+                tab.word_size,
+                escape(&theme.on_fill),
+                escape(&tab.word)
+            );
+            if !tab.label.is_empty() {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{mid:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                    tab.label_x,
+                    tab.label_size,
+                    escape(&theme.on_fill),
+                    escape(&tab.label)
+                );
+            }
+        }
+    }
+    for activation in &sequence.activations {
+        let color = quadrant_color(activation.hue, theme);
+        let radius = 3.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.18\" stroke=\"{}\"/>",
+            activation.x,
+            activation.y,
+            activation.w,
+            activation.h,
+            escape(color),
+            escape(color)
+        );
+    }
+    for message in &sequence.messages {
+        if message.points.len() < 2 {
+            continue;
+        }
+        let from_color = quadrant_color(message.from_hue, theme);
+        let to_color = quadrant_color(message.to_hue, theme);
+        let points = message
+            .points
+            .iter()
+            .enumerate()
+            .map(|(index, point)| {
+                format!(
+                    "{} {:.1} {:.1}",
+                    if index == 0 { "M" } else { "L" },
+                    point.x,
+                    point.y
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let width = 1.5 * theme.appearance.line_scale;
+        let dash = if message.dotted {
+            " stroke-dasharray=\"5 4\""
+        } else {
+            ""
+        };
+        let stroke = from_color.to_owned();
+        let _ = writeln!(
+            out,
+            "<path d=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"{dash}/>",
+            escape(&stroke)
+        );
+        let last = message.points.len() - 1;
+        let tip = message.points[last];
+        let before = message.points[last - 1];
+        let _ = to_color;
+        match message.arrow {
+            crate::SequenceArrow::Arrow => {
+                svg_arrowhead(out, tip, before, from_color, false, theme)
+            }
+            crate::SequenceArrow::Open => svg_arrowhead(out, tip, before, from_color, true, theme),
+            crate::SequenceArrow::Cross => {
+                let mark = 4.0 * theme.appearance.line_scale;
+                let _ = writeln!(
+                    out,
+                    "<path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" stroke=\"{}\" stroke-width=\"{width:.2}\"/>",
+                    tip.x - mark,
+                    tip.y - mark,
+                    tip.x + mark,
+                    tip.y + mark,
+                    tip.x - mark,
+                    tip.y + mark,
+                    tip.x + mark,
+                    tip.y - mark,
+                    escape(to_color)
+                );
+            }
+        }
+        if let Some(number) = &message.number {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                message.number_x,
+                message.number_y,
+                message.number_radius,
+                escape(&theme.accent)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                message.number_x,
+                message.number_y,
+                message.number_radius * 1.15,
+                escape(&theme.on_fill),
+                escape(number)
+            );
+        }
+        for line in &message.label {
+            sequence_text_svg(line, &theme.text, "500", true, theme, out);
+        }
+    }
+    for note in &sequence.notes {
+        let color = quadrant_color(note.hue, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.12\" stroke=\"{}\" stroke-opacity=\"0.5\"/>",
+            note.x,
+            note.y,
+            note.w,
+            note.h,
+            escape(&theme.warning),
+            escape(color)
+        );
+        for line in &note.lines {
+            sequence_text_svg(line, &theme.warning, "500", false, theme, out);
+        }
+    }
+    for participant in &sequence.participants {
+        let color = quadrant_color(participant.hue, theme);
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{corner:.1}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\"/>",
+            participant.x,
+            participant.y,
+            participant.w,
+            participant.h,
+            escape(color),
+            escape(color)
+        );
+        for line in &participant.lines {
+            sequence_text_svg(line, color, "700", false, theme, out);
+        }
     }
 }
 

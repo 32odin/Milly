@@ -485,6 +485,12 @@ fn mermaid_engine_compare() {
             "erDiagram\n    USER ||--o{ NOTE : пишет\n    NOTE ||--o{ TAG : помечена\n    NOTE }o--|| VAULT : лежит\n    NOTE {\n        string id PK\n        string title\n    }",
             "https://mermaid.ai/open-source/syntax/entityRelationshipDiagram.html",
         ),
+        (
+            "sequence-checkout",
+            "Sequence — сохранение заметки",
+            "sequenceDiagram\n    autonumber\n    box Aqua Client\n        participant U as User\n    end\n    box Purple Service\n        participant A as Editor\n        participant D as Disk\n    end\n    U->>+A: Save note\n    loop While dirty\n        A->>+D: Write block\n        D-->>-A: Confirmation\n    end\n    alt Success\n        A-->>-U: Saved\n    else Error\n        A-->>-U: Show error\n    end",
+            "https://mermaid.ai/open-source/syntax/sequenceDiagram.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

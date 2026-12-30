@@ -8,6 +8,7 @@ use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout,
     FamilyLayout, FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout, MindmapLayout,
+    SequenceLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
@@ -501,6 +502,247 @@ fn mindmap_shape(shape: milly_mermaid::MindmapShape) -> ModelShape {
         milly_mermaid::MindmapShape::Bang => ModelShape::Asymmetric,
         milly_mermaid::MindmapShape::Cloud => ModelShape::Ellipse,
         milly_mermaid::MindmapShape::Hexagon => ModelShape::Hexagon,
+    }
+}
+
+fn paint_sequence_text(
+    canvas: &mut Canvas,
+    line: &milly_mermaid::layout::LaidSequenceText,
+    brush: BrushIndex,
+    bold: bool,
+    backed: bool,
+) {
+    let mut label = Label::new(
+        masonry::kurbo::Point::new(line.x, line.y),
+        line.text.as_str(),
+        line.size,
+        brush,
+    );
+    if bold {
+        label = label.bold();
+    } else {
+        label = label.medium();
+    }
+    label = match line.anchor {
+        XYAnchor::Start => label.start(0.0),
+        XYAnchor::Middle => label,
+        XYAnchor::End => label.beside(-1.0),
+    };
+    if backed {
+        label = label.backed();
+    }
+    canvas.label(label);
+}
+
+fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout) {
+    for group in &sequence.boxes {
+        let hue = quadrant_hue(group.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(group.x, group.y, group.w, group.h),
+                style::radius(style::SEQ_FRAME_RADIUS),
+            ),
+            Some(Tone::Panel(hue)),
+            None,
+        );
+        if !group.title.is_empty() {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(group.title_x, group.title_y),
+                    group.title.as_str(),
+                    group.title_size,
+                    ink(hue),
+                )
+                .bold()
+                .start(0.0),
+            );
+        }
+    }
+    for frame in &sequence.frames {
+        if frame.kind == "rect" {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    box_rect(frame.x0, frame.y0, frame.x1 - frame.x0, frame.y1 - frame.y0),
+                    style::radius(style::SEQ_FRAME_RADIUS),
+                ),
+                Some(Tone::Panel(Hue::Accent)),
+                None,
+            );
+        }
+    }
+    for participant in &sequence.participants {
+        let hue = quadrant_hue(participant.hue);
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(participant.center_x, participant.lifeline_top),
+                masonry::kurbo::Point::new(participant.center_x, participant.lifeline_bottom),
+            ),
+            None,
+            Some(
+                Pen::new(
+                    Tone::Role(hue, Look::Life),
+                    style::edge_width(style::SEQ_LIFELINE),
+                )
+                .dashed(),
+            ),
+        );
+    }
+    for frame in &sequence.frames {
+        if frame.kind == "rect" {
+            continue;
+        }
+        let radius = style::radius(style::SEQ_FRAME_RADIUS);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(frame.x0, frame.y0, frame.x1 - frame.x0, frame.y1 - frame.y0),
+                radius,
+            ),
+            None,
+            Some(Pen::border(Tone::Accent).dashed()),
+        );
+        for (index, tab) in frame.tabs.iter().enumerate() {
+            if index > 0 {
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(frame.x0, tab.y),
+                        masonry::kurbo::Point::new(frame.x1, tab.y),
+                    ),
+                    None,
+                    Some(Pen::border(Tone::Accent).dashed()),
+                );
+            }
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    box_rect(tab.x, tab.y, tab.w, tab.h),
+                    style::radius(style::SEQ_TAB_RADIUS),
+                ),
+                Some(Tone::Accent),
+                None,
+            );
+            let mid = tab.y + tab.h * 0.5;
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(tab.word_x, mid),
+                    tab.word.as_str(),
+                    tab.word_size,
+                    ON_FILL,
+                )
+                .bold()
+                .start(0.0),
+            );
+            if !tab.label.is_empty() {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(tab.label_x, mid),
+                        tab.label.as_str(),
+                        tab.label_size,
+                        ON_FILL,
+                    )
+                    .start(0.0),
+                );
+            }
+        }
+    }
+    for activation in &sequence.activations {
+        let hue = quadrant_hue(activation.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(activation.x, activation.y, activation.w, activation.h),
+                style::radius(style::SEQ_ACTIVATION_RADIUS),
+            ),
+            Some(Tone::Panel(hue)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+    }
+    for message in &sequence.messages {
+        if message.points.len() < 2 {
+            continue;
+        }
+        let from_hue = quadrant_hue(message.from_hue);
+        let to_hue = quadrant_hue(message.to_hue);
+        let width = style::edge_width(style::SEQ_MESSAGE);
+        let pen = if message.dotted {
+            Pen::new(Tone::Ink(from_hue), width).dashed()
+        } else {
+            Pen::new(Tone::Ink(from_hue), width).softened()
+        }
+        .towards(Some(to_hue));
+        let path = polygon(&canvas_points(&message.points), false);
+        canvas.shape(path, None, Some(pen));
+        let last = message.points.len() - 1;
+        let tip = message.points[last];
+        let before = message.points[last - 1];
+        match message.arrow {
+            milly_mermaid::SequenceArrow::Arrow => {
+                arrowhead(canvas, tip, before, to_hue, false)
+            }
+            milly_mermaid::SequenceArrow::Open => {
+                arrowhead(canvas, tip, before, to_hue, true)
+            }
+            milly_mermaid::SequenceArrow::Cross => {
+                cross_marker(
+                    canvas,
+                    masonry::kurbo::Point::new(tip.x, tip.y),
+                    Pen::new(Tone::Ink(to_hue), width),
+                    None,
+                );
+            }
+        }
+        if let Some(number) = &message.number {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(message.number_x, message.number_y),
+                    message.number_radius,
+                ),
+                Some(Tone::Solid(Hue::Accent)),
+                None,
+            );
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(message.number_x, message.number_y),
+                    number.as_str(),
+                    message.number_radius * 1.15,
+                    ON_FILL,
+                )
+                .bold(),
+            );
+        }
+        for line in &message.label {
+            paint_sequence_text(canvas, line, TEXT, false, true);
+        }
+    }
+    for note in &sequence.notes {
+        let hue = quadrant_hue(note.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(note.x, note.y, note.w, note.h),
+                style::radius(style::NOTE_RADIUS),
+            ),
+            Some(Tone::Panel(Hue::Warning)),
+            Some(Pen::new(Tone::Ink(hue), style::BORDER).softened()),
+        );
+        for line in &note.lines {
+            paint_sequence_text(canvas, line, ink(Hue::Warning), false, false);
+        }
+    }
+    for participant in &sequence.participants {
+        let hue = quadrant_hue(participant.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(
+                    participant.x,
+                    participant.y,
+                    participant.w,
+                    participant.h,
+                ),
+                style::radius(style::SEQ_HEAD_RADIUS),
+            ),
+            Some(Tone::Panel(hue)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        for line in &participant.lines {
+            paint_sequence_text(canvas, line, ink(hue), true, false);
+        }
     }
 }
 
@@ -3751,6 +3993,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 paint_architecture(&mut canvas, architecture)
             }
             FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap),
+            FamilyLayout::Sequence(sequence) => paint_sequence(&mut canvas, sequence),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

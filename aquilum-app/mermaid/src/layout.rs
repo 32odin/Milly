@@ -874,6 +874,117 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+    pub anchor: XYAnchor,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceParticipant {
+    pub id: String,
+    pub label: String,
+    pub actor: bool,
+    pub hue: usize,
+    pub box_index: Option<usize>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub center_x: f64,
+    pub lifeline_top: f64,
+    pub lifeline_bottom: f64,
+    pub lines: Vec<LaidSequenceText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceBox {
+    pub title: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub title_x: f64,
+    pub title_y: f64,
+    pub title_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceMessage {
+    pub points: Vec<Point>,
+    pub dotted: bool,
+    pub arrow: crate::SequenceArrow,
+    pub from_hue: usize,
+    pub to_hue: usize,
+    pub label: Vec<LaidSequenceText>,
+    pub number: Option<String>,
+    pub number_x: f64,
+    pub number_y: f64,
+    pub number_radius: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceNote {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub hue: usize,
+    pub lines: Vec<LaidSequenceText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceTab {
+    pub word: String,
+    pub label: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub word_x: f64,
+    pub label_x: f64,
+    pub word_size: f64,
+    pub label_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceFrame {
+    pub kind: String,
+    pub label: String,
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub tabs: Vec<LaidSequenceTab>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSequenceActivation {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub hue: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SequenceLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub participants: Vec<LaidSequenceParticipant>,
+    pub boxes: Vec<LaidSequenceBox>,
+    pub messages: Vec<LaidSequenceMessage>,
+    pub notes: Vec<LaidSequenceNote>,
+    pub frames: Vec<LaidSequenceFrame>,
+    pub activations: Vec<LaidSequenceActivation>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidMindmapText {
     pub text: String,
     pub x: f64,
@@ -1356,6 +1467,7 @@ pub enum FamilyLayout {
     Block(BlockLayout),
     Architecture(ArchitectureLayout),
     Mindmap(MindmapLayout),
+    Sequence(SequenceLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1506,6 +1618,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Mindmap(mindmap)) => {
             return layout_mindmap(mindmap, measure, options);
+        }
+        Some(FamilyModel::Sequence(sequence)) => {
+            return layout_sequence(sequence, measure, options);
         }
         None => {}
     }
@@ -9956,6 +10071,612 @@ fn layout_mindmap(mindmap: &crate::Mindmap, mut measure: Measure<'_>, options: O
             h: (total_height - margin * 2.0).max(1.0),
             nodes: nodes_out,
             edges: edges_out,
+        })),
+    }
+}
+
+struct OpenSequenceFrame {
+    kind: String,
+    label: String,
+    y0: f64,
+    x0: f64,
+    x1: f64,
+    dividers: Vec<(String, String, f64)>,
+}
+
+fn extend_sequence_frames(open: &mut [OpenSequenceFrame], x0: f64, x1: f64) {
+    for frame in open.iter_mut() {
+        frame.x0 = frame.x0.min(x0);
+        frame.x1 = frame.x1.max(x1);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish_sequence_frame(
+    frame: OpenSequenceFrame,
+    fallback: (f64, f64),
+    cursor: f64,
+    font: f64,
+    tab_h: f64,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+) -> LaidSequenceFrame {
+    let word_size = font * 0.88;
+    let mut tabs = Vec::new();
+    let mut entries: Vec<(String, String, f64)> =
+        vec![(frame.kind.clone(), frame.label.clone(), frame.y0)];
+    entries.extend(frame.dividers.clone());
+    let frame_x0 = if frame.x0.is_finite() {
+        frame.x0
+    } else {
+        fallback.0
+    };
+    let mut frame_x1 = if frame.x1.is_finite() {
+        frame.x1
+    } else {
+        fallback.1
+    };
+    for (word, label, y) in entries {
+        let word_w = measure(&word, word_size).0;
+        let label_w = if label.is_empty() {
+            0.0
+        } else {
+            measure(&label, word_size).0 + font * 0.35
+        };
+        let width = tab_h * 0.55 + word_w + label_w + tab_h * 0.55;
+        frame_x1 = frame_x1.max(frame_x0 + width + font * 0.5);
+        let word_x = frame_x0 + tab_h * 0.55;
+        let label_x = word_x + word_w + font * 0.35;
+        tabs.push(LaidSequenceTab {
+            word,
+            label,
+            x: frame_x0,
+            y,
+            w: width,
+            h: tab_h,
+            word_x,
+            label_x,
+            word_size,
+            label_size: word_size,
+        });
+    }
+    LaidSequenceFrame {
+        kind: frame.kind,
+        label: frame.label,
+        x0: frame_x0,
+        y0: frame.y0,
+        x1: frame_x1,
+        y1: cursor,
+        tabs,
+    }
+}
+
+fn layout_sequence(
+    sequence: &crate::Sequence,
+    mut measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let margin = options.margin;
+    let font = options.font_size;
+    let label_size = font * 0.92;
+    let line_h = font * 1.35;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let step = font * 1.6;
+    let tab_h = font * 1.9;
+    let loop_w = font * 2.2;
+    let number_radius = font * 0.75;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Sequence(SequenceLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            participants: Vec::new(),
+            boxes: Vec::new(),
+            messages: Vec::new(),
+            notes: Vec::new(),
+            frames: Vec::new(),
+            activations: Vec::new(),
+        })),
+    };
+    if sequence.participants.is_empty() {
+        return empty();
+    }
+    let count = sequence.participants.len();
+    let head_lines: Vec<Vec<String>> = sequence
+        .participants
+        .iter()
+        .map(|participant| {
+            let text = participant
+                .label
+                .replace("<br/>", "\n")
+                .replace("<br>", "\n");
+            timeline_wrap(&text, font * 14.0, font, &mut measure)
+        })
+        .collect();
+    let head_size: Vec<(f64, f64)> = head_lines
+        .iter()
+        .map(|lines| {
+            let widest = lines
+                .iter()
+                .map(|line| measure(line, font).0)
+                .fold(font * 2.0, f64::max);
+            (
+                (widest + pad_x * 2.0).max(font * 4.4),
+                lines.len().max(1) as f64 * line_h + pad_y * 2.0 + font * 0.6,
+            )
+        })
+        .collect();
+    let event_lines: Vec<Vec<String>> = sequence
+        .events
+        .iter()
+        .map(|event| match event {
+            crate::SequenceEvent::Message { text, .. }
+            | crate::SequenceEvent::Note { text, .. } => {
+                let text = text.replace("<br/>", "\n").replace("<br>", "\n");
+                timeline_wrap(&text, font * 15.0, label_size, &mut measure)
+            }
+            _ => Vec::new(),
+        })
+        .collect();
+    let mut xs = vec![0.0f64; count];
+    xs[0] = head_size[0].0 * 0.5;
+    for index in 1..count {
+        let gap =
+            ((head_size[index - 1].0 + head_size[index].0) * 0.5 + font * 2.2).max(font * 7.0);
+        xs[index] = xs[index - 1] + gap;
+    }
+    let mut right_extra = 0.0f64;
+    for (event_index, event) in sequence.events.iter().enumerate() {
+        if let crate::SequenceEvent::Message { from, to, .. } = event {
+            let label_w = event_lines[event_index]
+                .iter()
+                .map(|line| measure(line, label_size).0)
+                .fold(0.0, f64::max);
+            if from == to {
+                let need = loop_w + font * 0.7 + label_w + font * 0.8;
+                right_extra = right_extra.max(xs[*from] + need - xs[count - 1]);
+            } else {
+                let lo = (*from).min(*to);
+                let hi = (*from).max(*to);
+                let need = label_w + font * 1.4;
+                let current = xs[hi] - xs[lo];
+                if need > current {
+                    let delta = need - current;
+                    for (offset, slot) in xs[lo + 1..count].iter_mut().enumerate() {
+                        let index = lo + 1 + offset;
+                        let factor = ((index - lo) as f64).min((hi - lo) as f64) / (hi - lo) as f64;
+                        *slot += delta * factor;
+                    }
+                }
+            }
+        }
+    }
+    let boxes_exist = sequence
+        .boxes
+        .iter()
+        .any(|group| !group.participants.is_empty());
+    let box_title_h = if boxes_exist { font * 1.7 } else { 0.0 };
+    let box_top = margin;
+    let head_y = margin + box_title_h;
+    let head_h = head_size
+        .iter()
+        .map(|size| size.1)
+        .fold(font * 2.4, f64::max);
+    let heads_bottom = head_y + head_h;
+    let box_bottom = heads_bottom + font * 0.5;
+    let lifeline_top = heads_bottom;
+    let mut cursor = lifeline_top + font * 1.2;
+    let mut messages = Vec::new();
+    let mut notes = Vec::new();
+    let mut frames: Vec<LaidSequenceFrame> = Vec::new();
+    let mut open: Vec<OpenSequenceFrame> = Vec::new();
+    let mut active: Vec<Vec<f64>> = vec![Vec::new(); count];
+    let mut bars: Vec<(usize, f64, f64, usize)> = Vec::new();
+
+    for (event_index, event) in sequence.events.iter().enumerate() {
+        match event {
+            crate::SequenceEvent::FrameStart { kind, label } => {
+                let y0 = cursor;
+                cursor += tab_h + step * 0.35;
+                open.push(OpenSequenceFrame {
+                    kind: kind.clone(),
+                    label: label.clone(),
+                    y0,
+                    x0: f64::INFINITY,
+                    x1: f64::NEG_INFINITY,
+                    dividers: Vec::new(),
+                });
+            }
+            crate::SequenceEvent::FrameDivider { word, label } => {
+                if let Some(frame) = open.last_mut() {
+                    frame.dividers.push((word.clone(), label.clone(), cursor));
+                }
+                cursor += tab_h + step * 0.35;
+            }
+            crate::SequenceEvent::FrameEnd => {
+                let Some(frame) = open.pop() else {
+                    continue;
+                };
+                let fallback_x0 = xs[0] - head_size[0].0 * 0.5 - pad_x;
+                let fallback_x1 = xs[count - 1] + head_size[count - 1].0 * 0.5 + pad_x;
+                let laid = finish_sequence_frame(
+                    frame,
+                    (fallback_x0, fallback_x1),
+                    cursor,
+                    font,
+                    tab_h,
+                    &mut measure,
+                );
+                let (x0, x1) = (laid.x0, laid.x1);
+                frames.push(laid);
+                extend_sequence_frames(&mut open, x0, x1);
+                cursor += step * 0.5;
+            }
+            crate::SequenceEvent::Activation {
+                participant,
+                activate,
+            } => {
+                if *activate {
+                    active[*participant].push(cursor);
+                } else if let Some(top) = active[*participant].pop() {
+                    let depth = active[*participant].len();
+                    bars.push((*participant, top, cursor.max(top + font * 1.2), depth));
+                }
+            }
+            crate::SequenceEvent::Note {
+                placement,
+                participants,
+                ..
+            } => {
+                let lines = &event_lines[event_index];
+                let widest = lines
+                    .iter()
+                    .map(|line| measure(line, label_size).0)
+                    .fold(font * 2.0, f64::max);
+                let note_w = widest + pad_x * 2.0;
+                let note_h = lines.len().max(1) as f64 * line_h + pad_y * 2.0;
+                let lo = participants
+                    .iter()
+                    .map(|&index| xs[index])
+                    .fold(f64::INFINITY, f64::min);
+                let hi = participants
+                    .iter()
+                    .map(|&index| xs[index])
+                    .fold(f64::NEG_INFINITY, f64::max);
+                let (x0, w) = match placement {
+                    crate::SequenceNotePlacement::Left => (lo - font * 0.8 - note_w, note_w),
+                    crate::SequenceNotePlacement::Right => (hi + font * 0.8, note_w),
+                    crate::SequenceNotePlacement::Over => {
+                        let w = note_w.max(hi - lo + font * 1.6);
+                        ((lo + hi - w) * 0.5, w)
+                    }
+                };
+                let y = cursor;
+                let line_items = lines
+                    .iter()
+                    .enumerate()
+                    .map(|(line_index, line)| LaidSequenceText {
+                        text: line.clone(),
+                        x: x0 + pad_x,
+                        y: y + pad_y + line_h * (line_index as f64 + 0.5),
+                        size: label_size,
+                        anchor: XYAnchor::Start,
+                    })
+                    .collect();
+                notes.push(LaidSequenceNote {
+                    x: x0,
+                    y,
+                    w,
+                    h: note_h,
+                    hue: 2,
+                    lines: line_items,
+                });
+                extend_sequence_frames(&mut open, x0, x0 + w);
+                cursor = y + note_h + step;
+            }
+            crate::SequenceEvent::Message {
+                from,
+                to,
+                dotted,
+                arrow,
+                activate,
+                number,
+                ..
+            } => {
+                let lines = &event_lines[event_index];
+                let label_h = lines.len().max(1) as f64 * line_h;
+                let label_w = lines
+                    .iter()
+                    .map(|line| measure(line, label_size).0)
+                    .fold(0.0, f64::max);
+                let mut label_items = Vec::new();
+                let points;
+                let number_pos;
+                if from == to {
+                    let top = cursor + font * 0.45;
+                    let height = font * 1.3;
+                    points = vec![
+                        Point::new(xs[*from], top),
+                        Point::new(xs[*from] + loop_w, top),
+                        Point::new(xs[*from] + loop_w, top + height),
+                        Point::new(xs[*from], top + height),
+                    ];
+                    let label_x = xs[*from] + loop_w + font * 0.6;
+                    let label_cy = top + height * 0.5;
+                    for (line_index, line) in lines.iter().enumerate() {
+                        label_items.push(LaidSequenceText {
+                            text: line.clone(),
+                            x: label_x,
+                            y: label_cy - label_h * 0.5 + line_h * (line_index as f64 + 0.5),
+                            size: label_size,
+                            anchor: XYAnchor::Start,
+                        });
+                    }
+                    number_pos = Point::new(xs[*from], top);
+                    extend_sequence_frames(
+                        &mut open,
+                        xs[*from] - font * 0.4,
+                        label_x + label_w + font * 0.5,
+                    );
+                    cursor = top + height.max(label_h) + step;
+                    let line_y = top + height;
+                    if let Some(flag) = activate {
+                        if *flag {
+                            active[*to].push(line_y);
+                        } else if let Some(top_y) = active[*to].pop() {
+                            let depth = active[*to].len();
+                            bars.push((*to, top_y, line_y.max(top_y + font * 1.2), depth));
+                        }
+                    }
+                } else {
+                    let line_y = cursor + label_h + font * 0.25;
+                    points = vec![Point::new(xs[*from], line_y), Point::new(xs[*to], line_y)];
+                    let label_x = (xs[*from] + xs[*to]) * 0.5;
+                    for (line_index, line) in lines.iter().enumerate() {
+                        label_items.push(LaidSequenceText {
+                            text: line.clone(),
+                            x: label_x,
+                            y: cursor + line_h * (line_index as f64 + 0.5),
+                            size: label_size,
+                            anchor: XYAnchor::Middle,
+                        });
+                    }
+                    number_pos = Point::new(xs[*from], line_y);
+                    extend_sequence_frames(
+                        &mut open,
+                        label_x - label_w * 0.5 - font * 0.4,
+                        label_x + label_w * 0.5 + font * 0.4,
+                    );
+                    cursor = line_y + step;
+                    if let Some(flag) = activate {
+                        if *flag {
+                            active[*to].push(line_y);
+                        } else if let Some(top_y) = active[*to].pop() {
+                            let depth = active[*to].len();
+                            bars.push((*to, top_y, line_y.max(top_y + font * 1.2), depth));
+                        }
+                    }
+                }
+                messages.push(LaidSequenceMessage {
+                    points,
+                    dotted: *dotted,
+                    arrow: *arrow,
+                    from_hue: from % 6,
+                    to_hue: to % 6,
+                    label: label_items,
+                    number: number.clone(),
+                    number_x: number_pos.x,
+                    number_y: number_pos.y,
+                    number_radius,
+                });
+            }
+        }
+    }
+    while let Some(frame) = open.pop() {
+        let fallback_x0 = xs[0] - head_size[0].0 * 0.5 - pad_x;
+        let fallback_x1 = xs[count - 1] + head_size[count - 1].0 * 0.5 + pad_x;
+        frames.push(finish_sequence_frame(
+            frame,
+            (fallback_x0, fallback_x1),
+            cursor,
+            font,
+            tab_h,
+            &mut measure,
+        ));
+    }
+    let lifeline_bottom = cursor + margin * 0.4;
+    for (participant, stack) in active.iter_mut().enumerate() {
+        for &top in stack.iter() {
+            let depth = stack.len().saturating_sub(1);
+            bars.push((participant, top, lifeline_bottom, depth));
+        }
+    }
+    let mut activations: Vec<LaidSequenceActivation> = bars
+        .into_iter()
+        .map(|(participant, top, bottom, depth)| {
+            let half = font * 0.36 + depth as f64 * font * 0.22;
+            LaidSequenceActivation {
+                x: xs[participant] - half,
+                y: top,
+                w: half * 2.0,
+                h: (bottom - top).max(font * 1.2),
+                hue: participant % 6,
+            }
+        })
+        .collect();
+    let mut boxes: Vec<LaidSequenceBox> = sequence
+        .boxes
+        .iter()
+        .filter_map(|group| {
+            if group.participants.is_empty() {
+                return None;
+            }
+            let left = group
+                .participants
+                .iter()
+                .map(|&index| xs[index] - head_size[index].0 * 0.5)
+                .fold(f64::INFINITY, f64::min);
+            let right = group
+                .participants
+                .iter()
+                .map(|&index| xs[index] + head_size[index].0 * 0.5)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let x = left - pad_x;
+            let w = right - left + pad_x * 2.0;
+            Some(LaidSequenceBox {
+                title: group.title.clone(),
+                hue: group.hue,
+                x,
+                y: box_top,
+                w,
+                h: box_bottom - box_top,
+                title_x: x + pad_x,
+                title_y: box_top + box_title_h * 0.55,
+                title_size: font * 0.9,
+            })
+        })
+        .collect();
+    let mut participants: Vec<LaidSequenceParticipant> = Vec::new();
+    for (index, participant) in sequence.participants.iter().enumerate() {
+        let (w, h) = head_size[index];
+        let x = xs[index] - w * 0.5;
+        let lines = head_lines[index]
+            .iter()
+            .enumerate()
+            .map(|(line_index, line)| LaidSequenceText {
+                text: line.clone(),
+                x: xs[index],
+                y: head_y + pad_y + line_h * (line_index as f64 + 0.5) + font * 0.2,
+                size: font,
+                anchor: XYAnchor::Middle,
+            })
+            .collect();
+        participants.push(LaidSequenceParticipant {
+            id: participant.id.clone(),
+            label: participant.label.clone(),
+            actor: participant.actor,
+            hue: index % 6,
+            box_index: participant.box_index,
+            x,
+            y: head_y,
+            w,
+            h,
+            center_x: xs[index],
+            lifeline_top,
+            lifeline_bottom,
+            lines,
+        });
+    }
+    let mut min_x = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    for participant in &participants {
+        min_x = min_x.min(participant.x);
+        max_x = max_x.max(participant.x + participant.w);
+    }
+    for group in &boxes {
+        min_x = min_x.min(group.x);
+        max_x = max_x.max(group.x + group.w);
+    }
+    for note in &notes {
+        min_x = min_x.min(note.x);
+        max_x = max_x.max(note.x + note.w);
+    }
+    for frame in &frames {
+        min_x = min_x.min(frame.x0);
+        max_x = max_x.max(frame.x1);
+    }
+    for message in &messages {
+        for point in &message.points {
+            min_x = min_x.min(point.x);
+            max_x = max_x.max(point.x);
+        }
+        for text in &message.label {
+            let half = measure(&text.text, text.size).0 * 0.5;
+            match text.anchor {
+                XYAnchor::Start => {
+                    min_x = min_x.min(text.x);
+                    max_x = max_x.max(text.x + half * 2.0);
+                }
+                XYAnchor::End => {
+                    min_x = min_x.min(text.x - half * 2.0);
+                    max_x = max_x.max(text.x);
+                }
+                XYAnchor::Middle => {
+                    min_x = min_x.min(text.x - half);
+                    max_x = max_x.max(text.x + half);
+                }
+            }
+        }
+        if message.number.is_some() {
+            min_x = min_x.min(message.number_x - message.number_radius);
+            max_x = max_x.max(message.number_x + message.number_radius);
+        }
+    }
+    max_x = max_x.max(xs[count - 1] + right_extra);
+    let shift = margin - min_x;
+    for participant in &mut participants {
+        participant.x += shift;
+        participant.center_x += shift;
+        for line in &mut participant.lines {
+            line.x += shift;
+        }
+    }
+    for group in &mut boxes {
+        group.x += shift;
+        group.title_x += shift;
+    }
+    for note in &mut notes {
+        note.x += shift;
+        for line in &mut note.lines {
+            line.x += shift;
+        }
+    }
+    for frame in &mut frames {
+        frame.x0 += shift;
+        frame.x1 += shift;
+        for tab in &mut frame.tabs {
+            tab.x += shift;
+            tab.word_x += shift;
+            tab.label_x += shift;
+        }
+    }
+    for message in &mut messages {
+        for point in &mut message.points {
+            point.x += shift;
+        }
+        for line in &mut message.label {
+            line.x += shift;
+        }
+        message.number_x += shift;
+    }
+    for activation in &mut activations {
+        activation.x += shift;
+    }
+    let total_width = max_x - min_x + margin * 2.0;
+    let total_height = lifeline_bottom + margin;
+    Layout {
+        width: total_width.max(margin * 2.0),
+        height: total_height.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Sequence(SequenceLayout {
+            x: margin,
+            y: margin,
+            w: (total_width - margin * 2.0).max(1.0),
+            h: (total_height - margin * 2.0).max(1.0),
+            participants,
+            boxes,
+            messages,
+            notes,
+            frames,
+            activations,
         })),
     }
 }

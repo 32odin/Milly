@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 5 Sequence Next end-to-end slice: `sequenceDiagram`/
+    `sequenceDiagram-v2` parse participants/actors/boxes, autonumber, message
+    arrows and activation signs, explicit activation, notes and nested frames
+    into `Sequence`/`FamilyModel::Sequence`; shared sequence layout computes
+    columns, lifelines, frames/tabs, activation bars, numbered badges, notes
+    and self-loops; native Next and SVG/export share the layout. Gallery,
+    official fixture, parser/layout/SVG/export tests, comparison case and docs
+    updated; Classic keeps its legacy Sequence renderer.
   - [x] Wave 4 Entity Relationship Next end-to-end slice: `erDiagram` parses
     entity attribute blocks, inline entities, identifying/dotted relations,
     labels and crow's-foot cardinalities into shared graph edge metadata;

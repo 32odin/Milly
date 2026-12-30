@@ -789,6 +789,17 @@ mod tests {
         for expected in ["CUSTOMER", "ORDER", "PROFILE", "string", "custNumber PK", "places", "has", "<rect", "<path", "<line"] {
             assert!(er.contains(expected), "Next ER SVG missing {expected:?}: {er}");
         }
+        let sequence = mermaid_svg_with_appearance(
+            "sequenceDiagram\n    autonumber\n    box Aqua Client\n        participant A as Alice\n        actor B as Bob\n    end\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great!\n    Note over A,B: Note over Alice,Bob\n    alt ok\n        B->>A: Thanks\n    else fail\n        A->>B: Retry\n    end",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("sequence svg");
+        for expected in ["Alice", "Bob", "Client", "Hello Bob, how are you?", "Great!", "Note over Alice,Bob", "alt", "ok", "else", "fail", "Thanks", "Retry", "<rect", "<line", "<path", "stroke-dasharray"] {
+            assert!(sequence.contains(expected), "Next Sequence SVG missing {expected:?}: {sequence}");
+        }
     }
 
     #[test]

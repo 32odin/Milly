@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `sequenceDiagram`/`sequenceDiagram-v2` parse participants/actors, boxes,
+  autonumber, messages/activations, notes and nested frames into a shared
+  sequence model/layout with column spacing, lifelines, bars and tabs.
 - `erDiagram` parses entities, attribute type/name/key rows, quoted comments,
   identifying/dotted relationships and crow's-foot cardinality metadata for
   shared graph edge markers and entity cards.

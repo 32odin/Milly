@@ -9,6 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Sequence:** `sequenceDiagram`/`sequenceDiagram-v2` parse
+  autonumber start/step, participant/actor declarations with aliases,
+  implicit participants, participant boxes with color/title grouping, solid/
+  dotted arrow/open/cross messages with target activation signs, explicit
+  activate/deactivate, left/right/over notes, nested loop/alt/opt/par/critical/
+  break/rect frames with else/and/option dividers, titles and accessibility;
+  shared sequence layout computes participant columns with message-aware
+  spacing, wrapped head/message/note text, frame tabs/dividers, activation
+  bars, note anchoring, numbered badges and self-message loops; native Next
+  and SVG/export share the layout with shared tokens. Gallery, official
+  fixture, parser/layout/SVG/export tests, comparison case and docs included;
+  Classic keeps its legacy Sequence renderer.
 - **Mermaid Next Entity Relationship:** `erDiagram` parses entities with
   attribute blocks (type, name, PK/FK keys, quoted comments), inline entities,
   identifying/non-identifying relations, quoted labels and crow's-foot
