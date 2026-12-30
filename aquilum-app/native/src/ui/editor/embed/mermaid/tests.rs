@@ -183,12 +183,36 @@ fn a_wide_diagram_scrolls_on_screen_but_fits_the_page_when_printed() {
     assert_eq!(paper.max_scroll(), 0.0, "в печати диаграмма шире страницы и обрезается справа");
 }
 
+fn rotated_text_rect(anchor: masonry::kurbo::Point, offset: masonry::kurbo::Vec2, layout: &Layout<masonry::core::BrushIndex>, angle: f64) -> Rect {
+    let (w, h) = (f64::from(layout.width()), f64::from(layout.height()));
+    let (sin, cos) = angle.sin_cos();
+    let corners = [
+        masonry::kurbo::Point::new(offset.x, offset.y),
+        masonry::kurbo::Point::new(offset.x + w, offset.y),
+        masonry::kurbo::Point::new(offset.x + w, offset.y + h),
+        masonry::kurbo::Point::new(offset.x, offset.y + h),
+    ];
+    let mut bounds: Option<Rect> = None;
+    for corner in corners {
+        let point = masonry::kurbo::Point::new(
+            anchor.x + corner.x * cos - corner.y * sin,
+            anchor.y + corner.x * sin + corner.y * cos,
+        );
+        bounds = Some(match bounds {
+            Some(existing) => existing.union(Rect::new(point.x, point.y, point.x, point.y)),
+            None => Rect::new(point.x, point.y, point.x, point.y),
+        });
+    }
+    bounds.unwrap_or(Rect::ZERO)
+}
+
 fn text_rects(drawing: &Drawing) -> Vec<(Rect, String)> {
     drawing
         .items
         .iter()
         .filter_map(|item| match item {
             Item::Text(at, layout, text) => Some((Rect::from_origin_size(*at, (f64::from(layout.width()), f64::from(layout.height()))), text.clone())),
+            Item::RotatedText(anchor, offset, layout, text, angle) => Some((rotated_text_rect(*anchor, *offset, layout, *angle), text.clone())),
             _ => None,
         })
         .collect()
@@ -355,6 +379,37 @@ fn next_data_card_headers_use_fill_ink() {
 }
 
 #[test]
+fn gitgraph_commit_labels_rotate_unless_disabled() {
+    let source = "gitGraph LR:\n    commit id: \"feat(api): rotate label\"\n";
+    let rotated = draw(source, 700.0).unwrap();
+    assert!(
+        rotated.items.iter().any(|item| matches!(
+            item,
+            Item::RotatedText(_, _, _, _, angle)
+                if (*angle + std::f64::consts::FRAC_PI_4).abs() < 1e-6
+        )),
+        "default rotateCommitLabel paints rotated commit text"
+    );
+    let flat = draw(
+        "---\nconfig:\n  gitGraph:\n    rotateCommitLabel: false\n---\ngitGraph LR:\n    commit id: \"flat\"\n",
+        700.0,
+    )
+    .unwrap();
+    assert!(
+        !flat
+            .items
+            .iter()
+            .any(|item| matches!(item, Item::RotatedText(..))),
+        "rotateCommitLabel false keeps labels horizontal"
+    );
+    assert!(
+        flat.items
+            .iter()
+            .any(|item| matches!(item, Item::Text(_, _, text) if text == "flat"))
+    );
+}
+
+#[test]
 fn gantt_today_marker_is_painted_unless_disabled() {
     let source = "gantt\n    dateFormat YYYY-MM-DD\n    Today window :a1, 2020-01-01, 2099-01-01\n";
     let disabled = "gantt\n    dateFormat YYYY-MM-DD\n    todayMarker off\n    Today window :a1, 2020-01-01, 2099-01-01\n";
@@ -382,7 +437,7 @@ fn xychart_label_rotation_reaches_rotated_native_text() {
     assert!(
         drawing.items.iter().any(|item| matches!(
             item,
-            Item::RotatedText(_, _, _, angle)
+            Item::RotatedText(_, _, _, _, angle)
                 if (*angle + std::f64::consts::FRAC_PI_4).abs() < 1e-6
         )),
         "rotated x-axis labels must paint as rotated text"
@@ -521,10 +576,18 @@ fn every_gallery_diagram_with_real_fonts_stays_in_its_card() {
         let drawing = super::mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         let limit = drawing.width.max(700.0);
         for item in &drawing.items {
-            let Item::Text(at, layout, text) = item else { continue };
-            let (w, h) = (f64::from(layout.width()), f64::from(layout.height()));
-            assert!(at.x >= -1.0 && at.x + w <= limit + 1.0, "{head}: label {text:?} leaves card horizontally: x={}..{} width={limit}", at.x, at.x + w);
-            assert!(at.y >= -1.0 && at.y + h <= drawing.height + 1.0, "{head}: label {text:?} leaves card vertically: y={}..{} h={}", at.y, at.y + h, drawing.height);
+            let (rect, text) = match item {
+                Item::Text(at, layout, text) => (
+                    Rect::from_origin_size(*at, (f64::from(layout.width()), f64::from(layout.height()))),
+                    text,
+                ),
+                Item::RotatedText(anchor, offset, layout, text, angle) => {
+                    (rotated_text_rect(*anchor, *offset, layout, *angle), text)
+                }
+                _ => continue,
+            };
+            assert!(rect.x0 >= -1.0 && rect.x1 <= limit + 1.0, "{head}: label {text:?} leaves card horizontally: {rect:?} width={limit}");
+            assert!(rect.y0 >= -1.0 && rect.y1 <= drawing.height + 1.0, "{head}: label {text:?} leaves card vertically: {rect:?} height={}", drawing.height);
         }
     }
 }
@@ -533,6 +596,7 @@ fn collect_text_items(items: &[Item], out: &mut Vec<(Rect, String)>) {
     for item in items {
         match item {
             Item::Text(at, layout, text) => out.push((Rect::from_origin_size(*at, (f64::from(layout.width()), f64::from(layout.height()))), text.clone())),
+            Item::RotatedText(anchor, offset, layout, text, angle) => out.push((rotated_text_rect(*anchor, *offset, layout, *angle), text.clone())),
             Item::Masked(_, inner) => collect_text_items(inner, out),
             _ => {}
         }

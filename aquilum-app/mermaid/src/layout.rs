@@ -1146,6 +1146,8 @@ pub struct LaidGitLabel {
     pub hue: Option<usize>,
     pub backed: bool,
     pub bold: bool,
+    /// Clockwise rotation in degrees around the anchor point.
+    pub rotation: f64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -8735,16 +8737,36 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
                 .map(|tag| (measure(tag, caption).0 * 1.08 + chip_pad_x * 2.0, chip_h))
         })
         .collect();
+    let commit_rotation = if git.rotate_commit_label { -45.0 } else { 0.0 };
+    let label_size: Vec<Option<(f64, f64)>> = git
+        .commits
+        .iter()
+        .map(|commit| {
+            if git.show_commit_label {
+                commit.id.as_ref().map(|id| measure(id, small))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let max_label_box_h = label_size
+        .iter()
+        .filter_map(|size| {
+            size.map(|(width, height)| xy_rotated_extent(width, height, commit_rotation).1)
+        })
+        .fold(small * 1.5, f64::max);
+    let max_label_box_w = label_size
+        .iter()
+        .filter_map(|size| {
+            size.map(|(width, height)| xy_rotated_extent(width, height, commit_rotation).0)
+        })
+        .fold(0.0, f64::max);
     let room: Vec<f64> = git
         .commits
         .iter()
         .enumerate()
-        .map(|(index, commit)| {
-            let id_room = if git.show_commit_label {
-                commit.id.as_ref().map_or(0.0, |id| measure(id, small).0)
-            } else {
-                0.0
-            };
+        .map(|(index, _)| {
+            let id_room = label_size[index].map_or(0.0, |(width, _)| width);
             let tag_room = tag_size[index].map_or(0.0, |(width, _)| width);
             id_room.max(tag_room)
         })
@@ -8808,12 +8830,12 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
         let has_tag = git.commits.iter().any(|commit| commit.tag.is_some());
         let has_id = git.show_commit_label && git.commits.iter().any(|commit| commit.id.is_some());
         let top_pad = margin + radius + gap_md + if has_tag { chip_h } else { 0.0 };
-        let bottom_pad = margin + radius + gap_md + if has_id { small * 1.5 } else { 0.0 };
+        let bottom_pad = margin + radius + gap_md + if has_id { max_label_box_h } else { 0.0 };
         let lane_y = |lane: usize| top_pad + rank[lane] as f64 * lane_step;
         let last_x = x0 + along_max;
         let branch_end = last_x + step * 0.5;
         total_h = top_pad + (lane_count.saturating_sub(1)) as f64 * lane_step + bottom_pad;
-        total_w = (branch_end + margin).max(last_x + max_room * 0.5 + margin);
+        total_w = (branch_end + margin).max(last_x + max_room.max(max_label_box_w) * 0.5 + margin);
         for commit in 0..git.commits.len() {
             positions[commit] = Point::new(x0 + along[commit], lane_y(git.commits[commit].lane));
         }
@@ -8835,6 +8857,7 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
                         hue: Some(hue),
                         backed: true,
                         bold: true,
+                        rotation: 0.0,
                     },
                 });
             }
@@ -8844,15 +8867,24 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
             let hue = lane_hue(commit.lane);
             let label = (git.show_commit_label && commit.id.is_some()).then(|| {
                 let id = commit.id.clone().unwrap_or_default();
+                let rotated_h = label_size[index]
+                    .map(|(width, height)| xy_rotated_extent(width, height, commit_rotation).1)
+                    .unwrap_or(0.0);
+                let y = if git.rotate_commit_label {
+                    point.y + radius + gap_md + rotated_h * 0.5
+                } else {
+                    point.y + radius + gap_md + small * 0.6
+                };
                 LaidGitLabel {
                     text: id,
                     x: point.x,
-                    y: point.y + radius + gap_md + small * 0.6,
+                    y,
                     size: small,
                     anchor: XYAnchor::Middle,
                     hue: None,
                     backed: true,
                     bold: false,
+                    rotation: commit_rotation,
                 }
             });
             let tag = tag_size[index]
@@ -8952,6 +8984,7 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
                             hue: Some(hue),
                             backed: true,
                             bold: true,
+                            rotation: 0.0,
                         },
                     });
                 }
@@ -8985,6 +9018,7 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
                             hue: Some(hue),
                             backed: true,
                             bold: true,
+                            rotation: 0.0,
                         },
                     });
                 }
@@ -9004,6 +9038,7 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
                     hue: None,
                     backed: true,
                     bold: false,
+                    rotation: commit_rotation,
                 }
             });
             let tag = tag_size[index]

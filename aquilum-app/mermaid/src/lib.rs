@@ -5370,6 +5370,14 @@ mod tests {
         assert!(git_layout.commits[3].tag.is_some());
         assert_eq!(git_layout.edges.len(), 5);
         assert!(git_layout.edges.iter().all(|edge| !edge.dashed));
+        assert_eq!(
+            git_layout.commits[0]
+                .label
+                .as_ref()
+                .map(|label| label.rotation),
+            Some(-45.0),
+            "rotateCommitLabel defaults to rotated labels"
+        );
         let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
         for expected in [
             "Example Git diagram",
@@ -5380,6 +5388,7 @@ mod tests {
             "release",
             "v1.0",
             "v2.0",
+            "rotate(-45.00",
             "<circle",
             "<path",
             "<rect",
@@ -5422,6 +5431,14 @@ mod tests {
             _ => panic!("cherry gitgraph layout"),
         };
         assert_eq!(cherry_layout.orientation, "TB");
+        assert_eq!(
+            cherry_layout.commits[0]
+                .label
+                .as_ref()
+                .map(|label| label.rotation),
+            Some(-45.0),
+            "rotated commit labels also apply to TB/BT orientations"
+        );
         assert!(cherry_layout.edges.iter().any(|edge| edge.dashed));
         assert!(cherry_layout.commits[0].y < cherry_layout.commits.last().unwrap().y);
         assert!(cherry_layout.commits[0].x != cherry_layout.commits[1].x);
@@ -5468,6 +5485,28 @@ mod tests {
         assert!(!svg.contains("Hidden"));
 
         let up = scene("gitGraph BT:\n    commit id: \"a\"\n    commit id: \"b\"\n");
+        let flat = scene(
+            "---\nconfig:\n  gitGraph:\n    rotateCommitLabel: false\n---\ngitGraph\n    commit id: \"flat\"\n",
+        );
+        let flat_layout = layout::layout(
+            &flat,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let flat_git = match &flat_layout.model {
+            Some(layout::FamilyLayout::GitGraph(layout)) => layout,
+            _ => panic!("flat gitgraph layout"),
+        };
+        assert_eq!(
+            flat_git.commits[0]
+                .label
+                .as_ref()
+                .map(|label| label.rotation),
+            Some(0.0)
+        );
+        let flat_svg = svg::to_svg(&flat, &flat_layout, &svg::SvgTheme::default());
+        assert!(!flat_svg.contains("rotate(-45.00"), "{flat_svg}");
+
         let laid = layout::layout(&up, &mut layout::approx_measure, layout::Options::default());
         let up_layout = match &laid.model {
             Some(layout::FamilyLayout::GitGraph(layout)) => layout,

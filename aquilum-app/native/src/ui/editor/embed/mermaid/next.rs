@@ -1519,6 +1519,9 @@ fn paint_git_label(canvas: &mut Canvas, label: &milly_mermaid::layout::LaidGitLa
     if label.backed {
         text = text.backed();
     }
+    if label.rotation.abs() > f64::EPSILON {
+        text = text.rotated(label.rotation);
+    }
     canvas.label(text);
 }
 

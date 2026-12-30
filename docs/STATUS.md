@@ -6,10 +6,11 @@
 
 ## Where we are
 
-- **Mermaid gap polish (30.12.2026):** XY Chart `labelRotation` now rotates
-  axis labels end-to-end with rotated layout reservation; Gantt draws the
-  today marker (with `todayMarker off` and injectable `Options.now`).
-  GitGraph rotated commit labels and further documented gaps are next.
+- **Mermaid gap polish (30.12.2026):** XY Chart `labelRotation` rotates axis
+  labels end-to-end; Gantt draws the today marker (`todayMarker off`,
+  injectable `Options.now`); GitGraph rotates commit labels for
+  `rotateCommitLabel` with horizontal fallback. Architecture/C4 hints and
+  further documented gaps are next.
 - **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
   through the single Next parser/model/layout + native/SVG painter pipeline.
   Removed the Classic backend, engine switch, legacy native renderers, export

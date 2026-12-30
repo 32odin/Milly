@@ -663,9 +663,17 @@ mod tests {
             milly_mermaid::Appearance::default(),
         )
         .expect("gitgraph svg");
-        for expected in ["Release flow", "init", "feat", "hotfix", "merge", "release", "v1.0", "v2.0", "<circle", "<path", "<rect"] {
+        for expected in ["Release flow", "init", "feat", "hotfix", "merge", "release", "v1.0", "v2.0", "rotate(-45.00", "<circle", "<path", "<rect"] {
             assert!(gitgraph.contains(expected), "Next GitGraph SVG missing {expected:?}: {gitgraph}");
         }
+        let git_flat = mermaid_svg_with_appearance(
+            "---\nconfig:\n  gitGraph:\n    rotateCommitLabel: false\n---\ngitGraph LR:\n    commit id: \"flat\"",
+            &colors(),
+            16.0,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("flat gitgraph svg");
+        assert!(git_flat.contains("flat") && !git_flat.contains("rotate(-45.00"), "{git_flat}");
         let block = mermaid_svg_with_appearance(
             "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e",
             &colors(),

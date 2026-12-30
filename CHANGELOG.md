@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid GitGraph rotated commit labels:** `rotateCommitLabel` now rotates
+  commit labels -45° by default across LR/TB/BT orientations (and keeps them
+  horizontal when false), with rotated layout extents and SVG/native painting;
+  branch and tag labels stay horizontal. Parser/layout/SVG/native/export tests
+  updated.
 - **Mermaid Gantt today marker:** draws the today line across the chart when
   the current date falls inside the task range, with `todayMarker off`/`false`
   support and an injectable layout `Options.now` for deterministic tests;

@@ -19,7 +19,7 @@ const UNDERLINE_GAP: f64 = 2.0;
 
 pub(super) enum Item {
     Text(Point, Layout<BrushIndex>, String),
-    RotatedText(Point, Vec2, Layout<BrushIndex>, f64),
+    RotatedText(Point, Vec2, Layout<BrushIndex>, String, f64),
     PaintedText(Point, Layout<BrushIndex>, masonry::peniko::Color),
     Fill(RoundedRect, Tone),
     Image(RoundedRect, ImageBrush, [f64; 4]),
@@ -160,7 +160,8 @@ fn dimmed<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, paint: impl FnOnc
 pub(super) fn paint_item<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, item: &Item, at: Affine, palette: &[Brush], hover: Option<Rect>) {
     match item {
         Item::Text(p, layout, _) => render_text(painter, at * Affine::translate(p.to_vec2()), layout, palette, true),
-        Item::RotatedText(anchor, offset, layout, angle) => {
+        Item::RotatedText(anchor, offset, layout, text, angle) => {
+            let _ = text;
             let transform = at
                 * Affine::translate(anchor.to_vec2())
                 * Affine::rotate(*angle)

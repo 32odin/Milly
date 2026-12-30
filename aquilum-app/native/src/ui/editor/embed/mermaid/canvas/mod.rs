@@ -137,11 +137,18 @@ impl Canvas {
             let x = aligned(label.align, anchor.x, w);
             if label.backed {
                 let (top, pad) = (anchor.y - h / 2.0, size::GAP_XS * scale);
+                let rotate = Affine::translate(anchor.to_vec2())
+                    * Affine::rotate(label.rotation.to_radians())
+                    * Affine::translate(-anchor.to_vec2());
                 for line in layout.lines() {
                     let m = line.metrics();
                     let left = x + f64::from(m.offset);
                     let ink = Rect::new(left, top + f64::from(m.content_block_min_coord), left + f64::from(m.advance - m.hanging_advance), top + f64::from(m.content_block_max_coord));
-                    holes.extend(RoundedRect::from_rect(ink.inflate(pad, pad / 2.0), pad).path_elements(0.1));
+                    let mut hole = RoundedRect::from_rect(ink.inflate(pad, pad / 2.0), pad).to_path(0.1);
+                    if label.rotation.abs() > f64::EPSILON {
+                        hole.apply_affine(rotate);
+                    }
+                    holes.extend(hole.path_elements(0.1));
                 }
             }
             if label.rotation.abs() > f64::EPSILON {
@@ -149,6 +156,7 @@ impl Canvas {
                     anchor,
                     Vec2::new(x - anchor.x, -h / 2.0),
                     layout,
+                    label.text,
                     label.rotation.to_radians(),
                 ));
             } else {

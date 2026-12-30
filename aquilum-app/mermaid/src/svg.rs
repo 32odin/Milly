@@ -2713,10 +2713,18 @@ fn git_label_svg(label: &crate::layout::LaidGitLabel, theme: &SvgTheme, out: &mu
         XYAnchor::Middle => "middle",
         XYAnchor::End => "end",
     };
+    let rotation = if label.rotation.abs() > 1e-9 {
+        format!(
+            " transform=\"rotate({:.2} {:.1} {:.1})\"",
+            label.rotation, label.x, label.y
+        )
+    } else {
+        String::new()
+    };
     if label.backed {
         let _ = writeln!(
             out,
-            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+            "<text x=\"{:.1}\" y=\"{:.1}\"{rotation} text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
             label.x,
             label.y,
             label.size,
@@ -2727,7 +2735,7 @@ fn git_label_svg(label: &crate::layout::LaidGitLabel, theme: &SvgTheme, out: &mu
     } else {
         let _ = writeln!(
             out,
-            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            "<text x=\"{:.1}\" y=\"{:.1}\"{rotation} text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
             label.x,
             label.y,
             label.size,
