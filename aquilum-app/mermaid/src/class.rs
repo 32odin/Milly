@@ -128,7 +128,7 @@ fn left_marker(left: &str) -> (String, End) {
         return (rest.trim_end().to_owned(), End::Triangle);
     }
     if let Some(rest) = text.strip_suffix('*') {
-        return (rest.trim_end().to_owned(), End::Cross);
+        return (rest.trim_end().to_owned(), End::Diamond);
     }
     if let Some(rest) = text.strip_suffix('o')
         && (rest.ends_with(char::is_whitespace) || rest.is_empty())
@@ -147,7 +147,7 @@ fn right_marker(right: &str) -> (End, String) {
         return (End::Triangle, rest.trim_start().to_owned());
     }
     if let Some(rest) = text.strip_prefix('*') {
-        return (End::Cross, rest.trim_start().to_owned());
+        return (End::Diamond, rest.trim_start().to_owned());
     }
     if let Some(rest) = text.strip_prefix('o')
         && (rest.starts_with(char::is_whitespace) || rest.starts_with('"') || rest.is_empty())

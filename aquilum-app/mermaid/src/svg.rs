@@ -3997,6 +3997,10 @@ fn agentflow_edge_svg(
                 AGENTFLOW_EDGE * theme.appearance.line_scale
             );
         }
+        End::Diamond => {
+            let prev = edge.points[edge.points.len() - 2];
+            svg_diamond_marker(out, end, prev, from_color, theme);
+        }
         End::None => {}
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
@@ -4739,6 +4743,32 @@ fn polygon(out: &mut String, points: &[(f64, f64)], fill: &str, stroke: &str) {
     );
 }
 
+fn svg_diamond_marker(out: &mut String, tip: Point, from: Point, color: &str, theme: &SvgTheme) {
+    let (dx, dy) = (tip.x - from.x, tip.y - from.y);
+    let length = dx.hypot(dy).max(0.001);
+    let (ux, uy) = (dx / length, dy / length);
+    let (px, py) = (-uy, ux);
+    let size = (theme.font_size * 0.85).max(8.0) * theme.appearance.line_scale;
+    let half = size * 0.36;
+    let back = (tip.x - ux * size, tip.y - uy * size);
+    let mid = (tip.x - ux * size * 0.5, tip.y - uy * size * 0.5);
+    let left = (mid.0 + px * half, mid.1 + py * half);
+    let right = (mid.0 - px * half, mid.1 - py * half);
+    let _ = writeln!(
+        out,
+        "<polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{}\" data-marker=\"diamond\"/>",
+        tip.x,
+        tip.y,
+        left.0,
+        left.1,
+        back.0,
+        back.1,
+        right.0,
+        right.1,
+        escape(color)
+    );
+}
+
 fn svg_arrowhead(
     out: &mut String,
     tip: Point,
@@ -4923,6 +4953,7 @@ fn edge_svg(
                 1.5 * theme.appearance.line_scale
             );
         }
+        End::Diamond => svg_diamond_marker(out, edge.points[0], edge.points[1], line_color, theme),
         End::None => {}
     }
     match edge.end {
@@ -4970,6 +5001,13 @@ fn edge_svg(
                 1.5 * theme.appearance.line_scale
             );
         }
+        End::Diamond => svg_diamond_marker(
+            out,
+            end,
+            edge.points[edge.points.len() - 2],
+            line_color,
+            theme,
+        ),
         End::None => {}
     }
     if let Some(token) = edge.metadata.get("er_from") {

@@ -410,6 +410,28 @@ fn gitgraph_commit_labels_rotate_unless_disabled() {
 }
 
 #[test]
+fn class_composition_uses_filled_diamond_marker() {
+    let drawing = draw(
+        "classDiagram\n    class Service\n    class Repo\n    Service *-- Repo : owns\n",
+        700.0,
+    )
+    .unwrap();
+    use super::super::shade::Look;
+    assert!(
+        drawing.items.iter().any(|item| match item {
+            Item::Path(path, Paint::Shade(shade), None) if shade.look == Look::Tip => path
+                .elements()
+                .iter()
+                .filter(|element| matches!(element, masonry::kurbo::PathEl::LineTo(_)))
+                .count()
+                >= 3,
+            _ => false,
+        }),
+        "class composition should paint a filled diamond marker"
+    );
+}
+
+#[test]
 fn c4_relation_style_overrides_reach_native_stroke_and_label_ink() {
     let source = "C4Context\n    Person(user, \"User\", \"Writes\")\n    System(app, \"App\", \"Runs\")\n    Rel(user, app, \"Uses\")\n    UpdateRelStyle(user, app, $textColor=\"#00aa00\", $lineColor=\"#ff0000\", $offsetX=\"10\", $offsetY=\"-5\")\n";
     let mut labels = Vec::new();

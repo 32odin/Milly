@@ -11,7 +11,8 @@
   injectable `Options.now`); GitGraph rotates commit labels for
   `rotateCommitLabel` with horizontal fallback; Architecture applies
   `align row`/`align column`; C4 applies relation style/offset and layout
-  grid directives. Further documented family gaps are next.
+  grid directives; Class composition uses a dedicated diamond marker.
+  Further documented family gaps are next.
 - **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
   through the single Next parser/model/layout + native/SVG painter pipeline.
   Removed the Classic backend, engine switch, legacy native renderers, export

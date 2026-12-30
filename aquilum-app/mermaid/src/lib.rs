@@ -85,6 +85,7 @@ pub enum End {
     Triangle,
     Circle,
     Cross,
+    Diamond,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -4753,7 +4754,7 @@ mod tests {
             .iter()
             .find(|edge| edge.from == "Service")
             .unwrap();
-        assert_eq!(composition.start, End::Cross);
+        assert_eq!(composition.start, End::Diamond);
         assert_eq!(composition.label.as_deref(), Some("owns tags"));
 
         let laid = layout::layout(
@@ -4776,6 +4777,7 @@ mod tests {
             "1..* owns",
             "obeys",
             "owns tags",
+            "data-marker=\"diamond\"",
             "<path",
             "stroke-dasharray",
         ] {

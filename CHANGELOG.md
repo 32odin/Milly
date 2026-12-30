@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Class composition marker:** `*` relation ends now parse as a
+  dedicated `End::Diamond` and render as a filled diamond in SVG/native
+  instead of sharing the cross marker; tests/docs updated.
 - **Mermaid C4 style and layout directives:** `UpdateRelStyle` applies
   text/line token hues and label offsets (named or positional) in shared
   layout/SVG/native, and `UpdateLayoutConfig` switches C4 to statement-order

@@ -59,11 +59,15 @@ fn shape_hue(shape: ModelShape) -> Hue {
     }
 }
 
-fn arrow_path(tip: ModelPoint, from: ModelPoint, hollow: bool) -> masonry::kurbo::BezPath {
+fn unit_toward(tip: ModelPoint, from: ModelPoint) -> (f64, f64) {
     let dx = tip.x - from.x;
     let dy = tip.y - from.y;
     let length = dx.hypot(dy).max(0.001);
-    let (ux, uy) = (dx / length, dy / length);
+    (dx / length, dy / length)
+}
+
+fn arrow_path(tip: ModelPoint, from: ModelPoint, hollow: bool) -> masonry::kurbo::BezPath {
+    let (ux, uy) = unit_toward(tip, from);
     let back = style::ARROW_HEAD;
     let side = back * if hollow { style::ARROW_SIDE_HOLLOW } else { style::ARROW_SIDE };
     let base = ModelPoint::new(tip.x - ux * back, tip.y - uy * back);
@@ -2451,6 +2455,22 @@ fn paint_radar(canvas: &mut Canvas, radar: &RadarLayout) {
     }
 }
 
+fn diamond_marker(canvas: &mut Canvas, tip: ModelPoint, from: ModelPoint, hue: Hue) {
+    let (ux, uy) = unit_toward(tip, from);
+    let size = style::ARROW_HEAD * 1.5;
+    let half = style::MARKER_RADIUS * 1.2;
+    let back = (tip.x - ux * size, tip.y - uy * size);
+    let mid = (tip.x - ux * size * 0.5, tip.y - uy * size * 0.5);
+    let (px, py) = (-uy, ux);
+    let points = [
+        masonry::kurbo::Point::new(tip.x, tip.y),
+        masonry::kurbo::Point::new(mid.0 + px * half, mid.1 + py * half),
+        masonry::kurbo::Point::new(back.0, back.1),
+        masonry::kurbo::Point::new(mid.0 - px * half, mid.1 - py * half),
+    ];
+    canvas.shape(polygon(&points, true), Some(Tone::Role(hue, Look::Tip)), None);
+}
+
 fn cross_marker(
     canvas: &mut Canvas,
     center: masonry::kurbo::Point,
@@ -2538,6 +2558,12 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], stroke_hue, true),
         End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, style::MARKER_RADIUS), Some(Tone::Editor), Some(pen)),
         End::Cross => cross_marker(canvas, end, pen, None),
+        End::Diamond => diamond_marker(
+            canvas,
+            edge.points[edge.points.len() - 1],
+            edge.points[edge.points.len() - 2],
+            stroke_hue,
+        ),
         End::None => {}
     }
     match edge.start {
@@ -2556,6 +2582,7 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
             pen,
             Some(Tone::Editor),
         ),
+        End::Diamond => diamond_marker(canvas, edge.points[0], edge.points[1], stroke_hue),
         End::None => {}
     }
     if let Some(token) = edge.metadata.get("er_from") {
@@ -3105,6 +3132,7 @@ fn agentflow_edge(
                 Some(cross_pen),
             );
         }
+        End::Diamond => diamond_marker(canvas, edge.points[last], edge.points[last - 1], from_hue),
         End::None => {}
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
