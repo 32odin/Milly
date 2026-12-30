@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    GanttLayout, GitGraphLayout,
+    self, BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind,
+    FishboneLayout, GanttLayout, GitGraphLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
@@ -472,6 +472,142 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
+    for group in &block.groups {
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                masonry::kurbo::Rect::new(
+                    group.x,
+                    group.y,
+                    group.x + group.w,
+                    group.y + group.h,
+                ),
+                style::radius(style::BLOCK_GROUP_RADIUS),
+            ),
+            None,
+            Some(Pen::border(Tone::Border)),
+        );
+        if let Some(title) = &group.title {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(title.x, title.y),
+                    title.text.as_str(),
+                    title.size,
+                    SECONDARY,
+                )
+                .bold()
+                .start(0.0),
+            );
+        }
+    }
+    for edge in &block.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let path = connector_bezier(&edge.points);
+        let from = quadrant_hue(edge.from_hue);
+        let to = quadrant_hue(edge.to_hue);
+        let width = style::edge_width(if edge.thick {
+            style::BLOCK_EDGE * 1.6
+        } else {
+            style::BLOCK_EDGE
+        });
+        canvas.shape(
+            path,
+            None,
+            Some(
+                Pen::new(Tone::Ink(from), width)
+                    .towards(Some(to))
+                    .softened(),
+            ),
+        );
+        if edge.arrow {
+            let last = edge.points[edge.points.len() - 1];
+            let previous = edge.points[edge.points.len() - 2];
+            arrowhead(canvas, last, previous, to, false);
+        }
+    }
+    for node in &block.nodes {
+        let hue = quadrant_hue(node.hue);
+        let stroke_hue = quadrant_hue(node.stroke_hue.unwrap_or(node.hue));
+        let rect = box_rect(node.x, node.y, node.w, node.h);
+        if let Some(arrow) = node.arrow {
+            let head = (node.label.size * 2.0).min(node.w.min(node.h) * 0.45);
+            let (x0, y0, x1, y1) = (node.x, node.y, node.x + node.w, node.y + node.h);
+            let (cx, cy) = (x0 + node.w * 0.5, y0 + node.h * 0.5);
+            let points: Vec<masonry::kurbo::Point> = match arrow {
+                milly_mermaid::BlockArrow::Right => vec![
+                    (x0, y0),
+                    (x1 - head, y0),
+                    (x1, cy),
+                    (x1 - head, y1),
+                    (x0, y1),
+                ],
+                milly_mermaid::BlockArrow::Left => vec![
+                    (x1, y0),
+                    (x0 + head, y0),
+                    (x0, cy),
+                    (x0 + head, y1),
+                    (x1, y1),
+                ],
+                milly_mermaid::BlockArrow::Up => vec![
+                    (x0, y1),
+                    (x0, y0 + head),
+                    (cx, y0),
+                    (x1, y0 + head),
+                    (x1, y1),
+                ],
+                milly_mermaid::BlockArrow::Down => vec![
+                    (x0, y0),
+                    (x1, y0),
+                    (x1, y1 - head),
+                    (cx, y1),
+                    (x0, y1 - head),
+                ],
+            }
+            .into_iter()
+            .map(|(x, y)| masonry::kurbo::Point::new(x, y))
+            .collect();
+            canvas.shape(
+                polygon(&points, true),
+                Some(Tone::Panel(hue)),
+                Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+            );
+        } else {
+            paint_node_shape(
+                canvas,
+                rect,
+                node.shape,
+                hue,
+                Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+            );
+        }
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(node.label.x, node.label.y),
+                node.label.text.as_str(),
+                node.label.size,
+                ink(hue),
+            )
+            .bold(),
+        );
+    }
+    for edge in &block.edges {
+        if let Some(label) = &edge.label {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(label.x, label.y),
+                    label.text.as_str(),
+                    label.size,
+                    SECONDARY,
+                )
+                .medium()
+                .backed(),
+            );
+        }
+    }
 }
 
 fn paint_git_label(canvas: &mut Canvas, label: &milly_mermaid::layout::LaidGitLabel) {
@@ -2906,6 +3042,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
             FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git),
+            FamilyLayout::Block(block) => paint_block(&mut canvas, block),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

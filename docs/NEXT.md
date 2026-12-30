@@ -18,6 +18,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 3 Block Next end-to-end slice: `block`/`block-beta` parse
+    columns, spans, spaces, nested groups, block arrows, links/labels and
+    class/style token hues; shared grid layout handles nested frames, fitted
+    shapes and connector paths; native Next and SVG/export share the layout.
+    Gallery, official fixture, parser/layout/SVG/export tests, comparison case
+    and docs updated; Classic keeps its legacy Block renderer.
   - [x] Wave 2 GitGraph Next end-to-end slice: `gitGraph` parses LR/TB/BT
     orientations, frontmatter gitGraph config, branches/order, checkout/switch,
     commits with ids/tags/types, merges with parent links and cherry-pick with

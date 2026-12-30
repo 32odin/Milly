@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::layout::{
-    CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout,
-    PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout,
-    RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout,
-    WardleyLayout, XYAnchor, XYChartLayout,
+    BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind,
+    FishboneLayout, GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout,
+    PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind,
+    RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout,
+    VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -125,6 +125,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Gantt(gantt) => gantt_svg(gantt, theme, &mut out),
             FamilyLayout::Sankey(sankey) => sankey_svg(sankey, theme, &mut out),
             FamilyLayout::GitGraph(git) => gitgraph_svg(git, theme, &mut out),
+            FamilyLayout::Block(block) => block_svg(block, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1941,6 +1942,137 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn block_svg(block: &BlockLayout, theme: &SvgTheme, out: &mut String) {
+    for group in &block.groups {
+        let radius = 10.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"none\" stroke=\"{}\"/>",
+            group.x,
+            group.y,
+            group.w,
+            group.h,
+            escape(&theme.border)
+        );
+        if let Some(title) = &group.title {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                title.x,
+                title.y,
+                title.size,
+                escape(&theme.muted),
+                escape(&title.text)
+            );
+        }
+    }
+    let corner = 12.0 * theme.appearance.corner_scale;
+    for edge in &block.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let ops = crate::connector_path(&edge.points, theme.appearance.smooth_connectors, corner);
+        let path = path_data(&ops);
+        let color = quadrant_color(edge.from_hue, theme);
+        let width = (if edge.thick { 2.4 } else { 1.5 }) * theme.appearance.line_scale;
+        let marker = if edge.arrow {
+            " marker-end=\"url(#arrow)\""
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{marker}/>",
+            escape(color)
+        );
+    }
+    for node in &block.nodes {
+        let color = quadrant_color(node.hue, theme);
+        if let Some(arrow) = node.arrow {
+            let head = (node.label.size * 2.0).min(node.w.min(node.h) * 0.45);
+            let (x0, y0, x1, y1) = (node.x, node.y, node.x + node.w, node.y + node.h);
+            let (cx, cy) = (x0 + node.w * 0.5, y0 + node.h * 0.5);
+            let points: Vec<(f64, f64)> = match arrow {
+                crate::BlockArrow::Right => vec![
+                    (x0, y0),
+                    (x1 - head, y0),
+                    (x1, cy),
+                    (x1 - head, y1),
+                    (x0, y1),
+                ],
+                crate::BlockArrow::Left => vec![
+                    (x1, y0),
+                    (x0 + head, y0),
+                    (x0, cy),
+                    (x0 + head, y1),
+                    (x1, y1),
+                ],
+                crate::BlockArrow::Up => vec![
+                    (x0, y1),
+                    (x0, y0 + head),
+                    (cx, y0),
+                    (x1, y0 + head),
+                    (x1, y1),
+                ],
+                crate::BlockArrow::Down => vec![
+                    (x0, y0),
+                    (x1, y0),
+                    (x1, y1 - head),
+                    (cx, y1),
+                    (x0, y1 - head),
+                ],
+            };
+            let point_string = points
+                .iter()
+                .map(|(x, y)| format!("{x:.1},{y:.1}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let _ = writeln!(
+                out,
+                "<polygon points=\"{point_string}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+                escape(color),
+                escape(color)
+            );
+        } else {
+            let placed = PlacedNode {
+                id: node.id.clone(),
+                label: String::new(),
+                shape: node.shape,
+                metadata: std::collections::BTreeMap::new(),
+                x: node.x,
+                y: node.y,
+                w: node.w,
+                h: node.h,
+            };
+            node_svg(&placed, theme, out);
+        }
+        let label_color = quadrant_color(node.hue, theme);
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            node.label.x,
+            node.label.y,
+            node.label.size,
+            escape(label_color),
+            escape(&node.label.text)
+        );
+    }
+    for edge in &block.edges {
+        if let Some(label) = &edge.label {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"500\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+                label.x,
+                label.y,
+                label.size,
+                escape(&theme.text),
+                escape(&theme.background),
+                escape(&label.text)
+            );
+        }
     }
 }
 

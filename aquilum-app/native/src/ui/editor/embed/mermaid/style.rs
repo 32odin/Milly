@@ -98,6 +98,9 @@ pub(super) const RADAR_GRATICULE: f64 = BORDER;
 pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const BLOCK_GROUP_RADIUS: f64 = size::RADIUS_XL;
+pub(super) const BLOCK_EDGE: f64 = LINK;
+
 pub(super) const GIT_BRANCH_LINE: f64 = LINK * 2.0;
 pub(super) const GIT_EDGE: f64 = LINK;
 pub(super) const GIT_TAG_RADIUS: f64 = size::RADIUS_SM;

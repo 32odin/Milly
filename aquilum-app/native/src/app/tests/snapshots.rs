@@ -443,6 +443,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Release flow\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout main\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT",
             "https://mermaid.ai/open-source/syntax/gitgraph.html",
         ),
+        (
+            "block-pipeline",
+            "Block — конвейер",
+            "block-beta\n    columns 3\n    a[\"Input\"] b[\"Process\"] c[\"Output\"]\n    d[\"Canvas\"]:2 e((\"Screen\"))\n    block:front[\"Interface\"]:2\n        editor[\"Editor\"]\n        space:1\n    end\n    B<[\"Down\"]>(down)\n    a --> b\n    b --> c\n    c --> d\n    d -->|width| e",
+            "https://mermaid.ai/open-source/syntax/block.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

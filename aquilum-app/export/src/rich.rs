@@ -712,6 +712,17 @@ mod tests {
         for expected in ["Release flow", "init", "feat", "hotfix", "merge", "release", "v1.0", "v2.0", "<circle", "<path", "<rect"] {
             assert!(gitgraph.contains(expected), "Next GitGraph SVG missing {expected:?}: {gitgraph}");
         }
+        let block = mermaid_svg_with_appearance(
+            "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("block svg");
+        for expected in ["Input", "Process", "Output", "Canvas", "Screen", "Interface", "Editor", "Down", "width", "<polygon", "<path", "<rect"] {
+            assert!(block.contains(expected), "Next Block SVG missing {expected:?}: {block}");
+        }
     }
 
     #[test]

@@ -873,6 +873,59 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidBlockText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidBlockNode {
+    pub id: String,
+    pub hue: usize,
+    pub stroke_hue: Option<usize>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub shape: Shape,
+    pub arrow: Option<crate::BlockArrow>,
+    pub label: LaidBlockText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidBlockGroup {
+    pub id: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub title: Option<LaidBlockText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidBlockEdge {
+    pub points: Vec<Point>,
+    pub label: Option<LaidBlockText>,
+    pub from_hue: usize,
+    pub to_hue: usize,
+    pub arrow: bool,
+    pub thick: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub groups: Vec<LaidBlockGroup>,
+    pub nodes: Vec<LaidBlockNode>,
+    pub edges: Vec<LaidBlockEdge>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidGitLabel {
     pub text: String,
     pub x: f64,
@@ -1202,6 +1255,7 @@ pub enum FamilyLayout {
     Gantt(GanttLayout),
     Sankey(SankeyLayout),
     GitGraph(GitGraphLayout),
+    Block(BlockLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1343,6 +1397,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::GitGraph(git)) => {
             return layout_gitgraph(git, measure, options);
+        }
+        Some(FamilyModel::Block(block)) => {
+            return layout_block(block, measure, options);
         }
         None => {}
     }
@@ -8577,6 +8634,399 @@ fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options
             branches: branches_out,
             edges: edges_out,
             commits: commits_out,
+        })),
+    }
+}
+
+struct BlockMetrics {
+    font: f64,
+    gap: f64,
+    row_gap: f64,
+    pad: f64,
+    caption: f64,
+    min_col: f64,
+    arrow_head: f64,
+}
+
+enum BlockTempKind {
+    Node {
+        id: String,
+        label: String,
+        shape: Shape,
+        arrow: Option<crate::BlockArrow>,
+    },
+    Group {
+        id: String,
+        title: Option<String>,
+    },
+}
+
+struct BlockTemp {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    kind: BlockTempKind,
+}
+
+fn block_leaf_dims(
+    label: &str,
+    arrow: Option<crate::BlockArrow>,
+    shape: Shape,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    metrics: &BlockMetrics,
+) -> (f64, f64) {
+    let (text_w, text_h) = measure(label, metrics.font);
+    let pad_x = metrics.font * 0.95;
+    let pad_y = metrics.font * 0.75;
+    let mut width = (text_w + pad_x * 2.0).max(metrics.font * 3.2);
+    let mut height = (text_h + pad_y * 2.0).max(metrics.font * 2.6);
+    if let Some(direction) = arrow {
+        match direction {
+            crate::BlockArrow::Left | crate::BlockArrow::Right => width += metrics.arrow_head,
+            crate::BlockArrow::Up | crate::BlockArrow::Down => height += metrics.arrow_head,
+        }
+    } else if matches!(shape, Shape::Circle | Shape::DoubleCircle | Shape::Diamond) {
+        let side = (text_w.max(text_h) + metrics.font * 1.8).max(metrics.font * 3.2);
+        width = side;
+        height = side;
+    }
+    (width, height)
+}
+
+fn block_item_span(item: &crate::BlockItem) -> usize {
+    match item {
+        crate::BlockItem::Leaf { span, .. }
+        | crate::BlockItem::Space { span }
+        | crate::BlockItem::Group { span, .. } => *span,
+    }
+}
+
+fn block_natural(
+    items: &[crate::BlockItem],
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    metrics: &BlockMetrics,
+) -> f64 {
+    let mut widest = metrics.min_col;
+    for item in items {
+        match item {
+            crate::BlockItem::Leaf {
+                label,
+                shape,
+                span,
+                arrow,
+                ..
+            } if *span == 1 => {
+                widest = widest.max(block_leaf_dims(label, *arrow, *shape, measure, metrics).0);
+            }
+            crate::BlockItem::Group { children, .. } => {
+                widest = widest.max(block_natural(children, measure, metrics));
+            }
+            _ => {}
+        }
+    }
+    widest
+}
+
+#[allow(clippy::too_many_arguments)]
+fn block_lay(
+    items: &[crate::BlockItem],
+    columns: Option<usize>,
+    origin: Point,
+    width: f64,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+    metrics: &BlockMetrics,
+    out: &mut Vec<BlockTemp>,
+) -> f64 {
+    let columns = columns
+        .filter(|value| *value > 0)
+        .unwrap_or_else(|| items.iter().map(block_item_span).sum::<usize>().max(1));
+    let col_width = (width - metrics.gap * (columns.saturating_sub(1)) as f64) / columns as f64;
+    let mut cursor = 0usize;
+    let mut y = origin.y;
+    let mut row_height = 0.0f64;
+    let mut row: Vec<usize> = Vec::new();
+    for item in items {
+        let span = block_item_span(item).min(columns).max(1);
+        if cursor + span > columns {
+            for index in row.drain(..) {
+                out[index].h = row_height;
+            }
+            y += row_height + metrics.row_gap;
+            cursor = 0;
+            row_height = 0.0;
+        }
+        let x = origin.x + cursor as f64 * (col_width + metrics.gap);
+        let cell_w = span as f64 * col_width + (span.saturating_sub(1)) as f64 * metrics.gap;
+        let tall = match item {
+            crate::BlockItem::Leaf {
+                id,
+                label,
+                shape,
+                arrow,
+                ..
+            } => {
+                let dims = block_leaf_dims(label, *arrow, *shape, measure, metrics);
+                let index = out.len();
+                out.push(BlockTemp {
+                    x,
+                    y,
+                    w: cell_w,
+                    h: dims.1,
+                    kind: BlockTempKind::Node {
+                        id: id.clone(),
+                        label: label.clone(),
+                        shape: *shape,
+                        arrow: *arrow,
+                    },
+                });
+                row.push(index);
+                dims.1
+            }
+            crate::BlockItem::Space { .. } => 0.0,
+            crate::BlockItem::Group {
+                id,
+                title,
+                columns: inner_columns,
+                children,
+                ..
+            } => {
+                let index = out.len();
+                out.push(BlockTemp {
+                    x,
+                    y,
+                    w: cell_w,
+                    h: 0.0,
+                    kind: BlockTempKind::Group {
+                        id: id.clone(),
+                        title: title.clone(),
+                    },
+                });
+                let title_h = title.as_ref().map_or(0.0, |text| {
+                    measure(text, metrics.caption).1 + metrics.gap * 0.35
+                });
+                let head = metrics.pad + title_h;
+                let child_h = block_lay(
+                    children,
+                    *inner_columns,
+                    Point::new(x + metrics.pad, y + head),
+                    (cell_w - metrics.pad * 2.0).max(1.0),
+                    measure,
+                    metrics,
+                    out,
+                );
+                let group_h = head + child_h + metrics.pad;
+                out[index].h = group_h;
+                group_h
+            }
+        };
+        row_height = row_height.max(tall);
+        cursor += span;
+    }
+    for index in row.drain(..) {
+        out[index].h = row_height;
+    }
+    y + row_height - origin.y
+}
+
+fn layout_block(block: &crate::BlockDiagram, mut measure: Measure<'_>, options: Options) -> Layout {
+    let margin = options.margin;
+    let font = options.font_size;
+    let metrics = BlockMetrics {
+        font,
+        gap: font * 2.2,
+        row_gap: font * 2.8,
+        pad: font * 1.0,
+        caption: font * 0.83,
+        min_col: font * 8.0,
+        arrow_head: font * 2.0,
+    };
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Block(BlockLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            groups: Vec::new(),
+            nodes: Vec::new(),
+            edges: Vec::new(),
+        })),
+    };
+    if block.items.is_empty() {
+        return empty();
+    }
+    let columns = block.columns.filter(|value| *value > 0).unwrap_or_else(|| {
+        block
+            .items
+            .iter()
+            .map(block_item_span)
+            .sum::<usize>()
+            .max(1)
+    });
+    let natural = block_natural(&block.items, &mut measure, &metrics);
+    let content_w = columns as f64 * natural + metrics.gap * (columns.saturating_sub(1)) as f64;
+    let mut temps = Vec::new();
+    let content_h = block_lay(
+        &block.items,
+        Some(columns),
+        Point::new(margin, margin),
+        content_w,
+        &mut measure,
+        &metrics,
+        &mut temps,
+    );
+    let total_w = margin * 2.0 + content_w;
+    let total_h = margin * 2.0 + content_h;
+    let mut groups = Vec::new();
+    let mut nodes = Vec::new();
+    let mut node_rects: HashMap<String, (f64, f64, f64, f64, usize)> = HashMap::new();
+    let mut hue_counter = 0usize;
+    for temp in &temps {
+        match &temp.kind {
+            BlockTempKind::Group { id, title } => {
+                let title_text = title.as_ref().map(|text| {
+                    let (_, text_h) = measure(text, metrics.caption);
+                    let title_h = text_h + metrics.gap * 0.35;
+                    LaidBlockText {
+                        text: text.clone(),
+                        x: temp.x + metrics.pad,
+                        y: temp.y + metrics.pad * 0.5 + title_h * 0.5,
+                        size: metrics.caption,
+                    }
+                });
+                node_rects.insert(id.clone(), (temp.x, temp.y, temp.w, temp.h, 0));
+                groups.push(LaidBlockGroup {
+                    id: id.clone(),
+                    x: temp.x,
+                    y: temp.y,
+                    w: temp.w,
+                    h: temp.h,
+                    title: title_text,
+                });
+            }
+            BlockTempKind::Node {
+                id,
+                label,
+                shape,
+                arrow,
+            } => {
+                let default_hue = hue_counter % 6;
+                hue_counter += 1;
+                let hue = block.hues.get(id).copied().unwrap_or(default_hue);
+                let stroke_hue = block.stroke_hues.get(id).copied();
+                let (w, h) = block_leaf_dims(label, *arrow, *shape, &mut measure, &metrics);
+                let (x, y, node_w, node_h) = if arrow.is_some()
+                    || !matches!(shape, Shape::Circle | Shape::DoubleCircle | Shape::Diamond)
+                {
+                    (temp.x, temp.y, temp.w, temp.h)
+                } else {
+                    (
+                        temp.x + (temp.w - w).max(0.0) * 0.5,
+                        temp.y + (temp.h - h).max(0.0) * 0.5,
+                        w.min(temp.w),
+                        h.min(temp.h),
+                    )
+                };
+                let centre = Point::new(x + node_w * 0.5, y + node_h * 0.5);
+                let head = metrics.arrow_head.min(node_w.min(node_h) * 0.45);
+                let shift = match arrow {
+                    Some(crate::BlockArrow::Right) => Point::new(-head * 0.5, 0.0),
+                    Some(crate::BlockArrow::Left) => Point::new(head * 0.5, 0.0),
+                    Some(crate::BlockArrow::Up) => Point::new(0.0, head * 0.5),
+                    Some(crate::BlockArrow::Down) => Point::new(0.0, -head * 0.5),
+                    None => Point::new(0.0, 0.0),
+                };
+                node_rects.insert(id.clone(), (x, y, node_w, node_h, hue));
+                nodes.push(LaidBlockNode {
+                    id: id.clone(),
+                    hue,
+                    stroke_hue,
+                    x,
+                    y,
+                    w: node_w,
+                    h: node_h,
+                    shape: *shape,
+                    arrow: *arrow,
+                    label: LaidBlockText {
+                        text: label.clone(),
+                        x: centre.x + shift.x,
+                        y: centre.y + shift.y,
+                        size: font,
+                    },
+                });
+            }
+        }
+    }
+    let mut edges = Vec::new();
+    for edge in &block.edges {
+        let Some(&(ax, ay, aw, ah, from_hue)) = node_rects.get(&edge.from) else {
+            continue;
+        };
+        let Some(&(bx, by, bw, bh, to_hue)) = node_rects.get(&edge.to) else {
+            continue;
+        };
+        let (acx, acy) = (ax + aw * 0.5, ay + ah * 0.5);
+        let (bcx, bcy) = (bx + bw * 0.5, by + bh * 0.5);
+        let (dx, dy) = (bcx - acx, bcy - acy);
+        let mut points = if dx.abs() >= dy.abs() {
+            let start = Point::new(if dx >= 0.0 { ax + aw } else { ax }, acy);
+            let end = Point::new(if dx >= 0.0 { bx } else { bx + bw }, bcy);
+            let mid_x = (start.x + end.x) * 0.5;
+            vec![
+                start,
+                Point::new(mid_x, start.y),
+                Point::new(mid_x, end.y),
+                end,
+            ]
+        } else {
+            let start = Point::new(acx, if dy >= 0.0 { ay + ah } else { ay });
+            let end = Point::new(bcx, if dy >= 0.0 { by } else { by + bh });
+            let mid_y = (start.y + end.y) * 0.5;
+            vec![
+                start,
+                Point::new(start.x, mid_y),
+                Point::new(end.x, mid_y),
+                end,
+            ]
+        };
+        points.dedup_by(|a, b| (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() < 0.01);
+        let label = edge.label.as_ref().map(|text| {
+            let at = midpoint(&points);
+            LaidBlockText {
+                text: text.clone(),
+                x: at.x,
+                y: at.y,
+                size: metrics.caption,
+            }
+        });
+        edges.push(LaidBlockEdge {
+            points,
+            label,
+            from_hue,
+            to_hue,
+            arrow: edge.arrow,
+            thick: edge.thick,
+        });
+    }
+    Layout {
+        width: total_w.max(margin * 2.0),
+        height: total_h.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Block(BlockLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            groups,
+            nodes,
+            edges,
         })),
     }
 }

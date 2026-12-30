@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use connector::{Appearance, PathOp, connector_path, rounded_closed_path};
 
 mod agentflow;
+mod block;
 mod connector;
 mod cynefin;
 mod data;
@@ -600,6 +601,53 @@ pub enum SankeyLinkColor {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockArrow {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BlockItem {
+    Leaf {
+        id: String,
+        label: String,
+        shape: Shape,
+        span: usize,
+        arrow: Option<BlockArrow>,
+    },
+    Space {
+        span: usize,
+    },
+    Group {
+        id: String,
+        title: Option<String>,
+        columns: Option<usize>,
+        span: usize,
+        children: Vec<BlockItem>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockEdge {
+    pub from: String,
+    pub to: String,
+    pub label: Option<String>,
+    pub arrow: bool,
+    pub thick: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockDiagram {
+    pub columns: Option<usize>,
+    pub items: Vec<BlockItem>,
+    pub edges: Vec<BlockEdge>,
+    pub hues: BTreeMap<String, usize>,
+    pub stroke_hues: BTreeMap<String, usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GitMark {
     Normal,
     Reverse,
@@ -798,6 +846,7 @@ pub enum FamilyModel {
     Gantt(Gantt),
     Sankey(Sankey),
     GitGraph(GitGraph),
+    Block(BlockDiagram),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -885,6 +934,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = gitgraph::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = block::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3951,6 +4003,144 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_block_grid_groups_spans_arrows_styles_and_layout() {
+        let model = scene(
+            "---\ntitle: Blocks\n---\nblock-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  style b fill:#f96, stroke:#00aaff\n  classDef hot fill:#00f\n  class a hot\n",
+        );
+        assert_eq!(model.family, "block");
+        assert_eq!(model.title.as_deref(), Some("Blocks"));
+        let block = match &model.model {
+            Some(FamilyModel::Block(block)) => block,
+            _ => panic!("block model"),
+        };
+        assert_eq!(block.columns, Some(3));
+        assert_eq!(block.items.len(), 7);
+        assert_eq!(block.edges.len(), 4);
+        let leaf = |label: &str| {
+            block
+                .items
+                .iter()
+                .find(|item| {
+                    matches!(item, BlockItem::Leaf { label: current, .. } if current == label)
+                })
+                .unwrap_or_else(|| panic!("missing leaf {label}"))
+        };
+        match leaf("Input") {
+            BlockItem::Leaf {
+                id,
+                shape,
+                span,
+                arrow,
+                ..
+            } => {
+                assert_eq!(id, "a");
+                assert_eq!(*shape, Shape::Rectangle);
+                assert_eq!(*span, 1);
+                assert_eq!(*arrow, None);
+            }
+            _ => unreachable!(),
+        }
+        match leaf("Canvas") {
+            BlockItem::Leaf { span, .. } => assert_eq!(*span, 2),
+            _ => unreachable!(),
+        }
+        match leaf("Screen") {
+            BlockItem::Leaf { shape, .. } => assert_eq!(*shape, Shape::Circle),
+            _ => unreachable!(),
+        }
+        match leaf("Down") {
+            BlockItem::Leaf {
+                shape, arrow, span, ..
+            } => {
+                assert_eq!(*shape, Shape::Asymmetric);
+                assert_eq!(*arrow, Some(BlockArrow::Down));
+                assert_eq!(*span, 1);
+            }
+            _ => unreachable!(),
+        }
+        let group = block
+            .items
+            .iter()
+            .find_map(|item| match item {
+                BlockItem::Group {
+                    id,
+                    title,
+                    span,
+                    children,
+                    ..
+                } if id == "front" => Some((title.clone(), *span, children.len())),
+                _ => None,
+            })
+            .expect("front group");
+        assert_eq!(group.0.as_deref(), Some("Interface"));
+        assert_eq!(group.1, 2);
+        assert_eq!(group.2, 2);
+        assert!(block.hues.contains_key("b"));
+        assert!(block.hues.contains_key("a"));
+        assert!(block.stroke_hues.contains_key("b"));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let block_layout = match &laid.model {
+            Some(layout::FamilyLayout::Block(layout)) => layout,
+            _ => panic!("block layout"),
+        };
+        assert_eq!(block_layout.groups.len(), 1);
+        assert_eq!(
+            block_layout.groups[0]
+                .title
+                .as_ref()
+                .map(|title| title.text.as_str()),
+            Some("Interface")
+        );
+        assert_eq!(block_layout.nodes.len(), 7);
+        let node = |label: &str| {
+            block_layout
+                .nodes
+                .iter()
+                .find(|node| node.label.text == label)
+                .unwrap_or_else(|| panic!("missing laid node {label}"))
+        };
+        assert!(node("Canvas").w > node("Input").w);
+        assert!(node("Editor").x > block_layout.groups[0].x);
+        assert_eq!(node("Down").arrow, Some(BlockArrow::Down));
+        assert_eq!(block_layout.edges.len(), 4);
+        assert!(block_layout.edges.iter().all(|edge| edge.points.len() >= 2));
+        assert_eq!(
+            block_layout
+                .edges
+                .iter()
+                .find_map(|edge| edge.label.as_ref().map(|label| label.text.as_str())),
+            Some("width")
+        );
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Blocks",
+            "Input",
+            "Process",
+            "Output",
+            "Canvas",
+            "Screen",
+            "Interface",
+            "Editor",
+            "Down",
+            "width",
+            "<rect",
+            "<path",
+            "<polygon",
+            "marker-end",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "block svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

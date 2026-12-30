@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `block`/`block-beta` parse columns, spans, spaces, nested groups, block
+  arrows, labeled links and class/style token hues; grid layout computes
+  spanned cells, nested frames and routed connector paths.
 - `gitGraph` parses LR/TB/BT orientations, frontmatter gitGraph config
   (branch/label visibility, main branch name/order, parallel commits) and
   commit/branch/checkout/merge/cherry-pick commands with ids, tags, types,

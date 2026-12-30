@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Block:** `block`/`block-beta` parse explicit `columns`,
+  span suffixes, leaf shapes/aliases, `space` cells, nested `block:id[...]`
+  groups with inner columns, left/right/up/down block arrows, `-->`/`==>`/`---`
+  links with labels, `classDef`/`class`/`style` token hue overrides and titles;
+  shared grid layout computes column/row geometry, spanned cells, nested group
+  frames, fitted circle/diamond nodes, arrow label shifts and orthogonal
+  connector paths routed through the shared connector API; native Next and
+  SVG/export share the layout with shared tokens. Gallery, official fixture,
+  parser/layout/SVG/export tests, comparison case and docs included; Classic
+  keeps its legacy Block renderer.
 - **Mermaid Next GitGraph:** `gitGraph` parses LR/TB/BT orientations,
   frontmatter `config.gitGraph` (`showBranches`, `showCommitLabel`,
   `mainBranchName`, `mainBranchOrder`, `parallelCommits`,
