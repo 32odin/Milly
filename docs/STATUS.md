@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
+  through the single Next parser/model/layout + native/SVG painter pipeline.
+  Removed the Classic backend, engine switch, legacy native renderers, export
+  fallback and comparison utility; Settings → Mermaid keeps only appearance
+  controls and old `mermaidEngine` configs are ignored. Verified with
+  `milly-mermaid`, `milly-export`, `aquilum-native` Mermaid/UI/settings tests,
+  `aquilum-core` settings tests, `milly-cli i18n check`, `ui::lint`,
+  `milly-mermaid` clippy and duplicate-health gates.
 - **Mermaid syntax compliance kickoff (29.12.2026):** added
   `docs/MERMAID-COMPLIANCE.md` with the official mermaid.ai v13 family matrix
   and update routine; known unsupported families (`agentflow`, `cynefin`,

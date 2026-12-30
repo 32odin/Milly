@@ -3,8 +3,8 @@
 Wave 0a of the Mermaid Next stabilization: a meaning-first audit of every
 family already handled by Next against the official documentation
 (`mermaid.ai/open-source/syntax/**`, v13.0.0, checked 2026-12-30). The
-reference for behaviour is the mermaid.ai documentation, not the Classic
-renderer.
+reference for behaviour is the mermaid.ai documentation, not the removed
+Classic renderer.
 
 The audit looks for cases where a diagram renders cleanly but changes the
 meaning: wrong endpoints/order/markers, lost values, wrong grouping, dropped

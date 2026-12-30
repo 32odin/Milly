@@ -112,8 +112,6 @@ pub struct EditorSettings {
     pub table_coordinates: bool,
     /// Default editor mode for a new note tab: `live`, `source` or `reading`.
     pub mode: String,
-    /// Mermaid renderer engine: `classic` (default) or `next` preview.
-    pub mermaid_engine: String,
     /// Mermaid connector style: `smooth` (default) or `straight`.
     pub mermaid_connectors: String,
     /// Draw theme shadows on Mermaid cards, containers and nodes that support them.
@@ -155,7 +153,6 @@ impl Default for EditorSettings {
             indent_guides: true,
             table_coordinates: true,
             mode: "live".to_string(),
-            mermaid_engine: "classic".to_string(),
             mermaid_connectors: "smooth".to_string(),
             mermaid_shadows: true,
             mermaid_line_width: "normal".to_string(),
@@ -488,10 +485,9 @@ mod tests {
     }
 
     #[test]
-    fn mermaid_engine_defaults_to_classic_for_older_configs() {
-        assert_eq!(EditorSettings::default().mermaid_engine, "classic");
-        let legacy: EditorSettings = serde_json::from_str("{}").expect("legacy editor settings");
-        assert_eq!(legacy.mermaid_engine, "classic");
+    fn legacy_mermaid_engine_setting_is_ignored_and_appearance_defaults_remain() {
+        let legacy: EditorSettings = serde_json::from_str(r#"{"mermaidEngine":"classic"}"#)
+            .expect("legacy editor settings");
         assert_eq!(legacy.mermaid_connectors, "smooth");
         assert!(legacy.mermaid_shadows);
         assert_eq!(legacy.mermaid_line_width, "normal");

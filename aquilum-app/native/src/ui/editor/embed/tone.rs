@@ -32,10 +32,6 @@ pub(super) fn ink(tone: panel::Tone) -> masonry::core::BrushIndex {
     markdown::hue_ink(slot(tone), true)
 }
 
-pub(super) fn tint(tone: panel::Tone) -> masonry::core::BrushIndex {
-    markdown::hue_ink(slot(tone), false)
-}
-
 fn slot(tone: panel::Tone) -> usize {
     match tone {
         panel::Tone::Accent => 0,

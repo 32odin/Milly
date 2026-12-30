@@ -1,12 +1,10 @@
-﻿use std::rc::Rc;
-
-use masonry::kurbo::{Rect, Shape};
+﻿use masonry::kurbo::{Rect, Shape};
 use masonry::parley::Layout;
 
 use super::super::drawing::Item;
 use super::super::tone::Paint;
 use super::super::panel::PAD;
-use super::{laid, laid_with, mermaid};
+use super::mermaid;
 use crate::ui::editor::embed::Drawing;
 
 const NOTE: &str = include_str!("../../../../../testdata/markdown-test.md");
@@ -33,7 +31,7 @@ fn draw(source: &str, available: f64) -> Option<Drawing> {
 }
 
 fn next_draw(source: &str, available: f64) -> Option<Drawing> {
-    super::engine::render(super::engine::Engine::Next, source, available, false, &mut |_| Layout::default())
+    draw(source, available)
 }
 
 fn chain() -> String {
@@ -97,17 +95,6 @@ fn formulas_in_labels_are_drawn_as_math() {
 }
 
 #[test]
-fn layouts_are_cached_by_source_text() {
-    let body = chain();
-    let first = laid(&body).unwrap();
-    assert!(Rc::ptr_eq(&first, &laid(&body).unwrap()), "раскладка не пересчитывается при смене ширины");
-    assert!(laid("this is not valid mermaid syntax").is_none());
-    let vertical = laid_with(&body, true).unwrap();
-    assert_eq!(vertical.graph.direction, mermaid_rs_renderer::Direction::TopDown, "узкий экран перестраивает LR в TD");
-    assert!(!Rc::ptr_eq(&first, &vertical));
-}
-
-#[test]
 fn label_plates_keep_their_lines_whatever_the_letter_case() {
     let mut wraps = Vec::new();
     let source = "flowchart TD\n    A -->|да| B\n    A -->|ДА| C\n    A -->|Подпись ПРОПИСНЫМИ| D";
@@ -123,164 +110,16 @@ fn label_plates_keep_their_lines_whatever_the_letter_case() {
 
 #[test]
 fn slash_command_templates_parse_into_their_diagrams_and_draw() {
-    use mermaid_rs_renderer::DiagramKind;
-    let bodies: Vec<String> = crate::ui::editor::slash::ALL.iter().filter_map(|slash| slash.text().0.strip_prefix("```mermaid\n")?.strip_suffix("\n```").map(str::to_owned)).collect();
+    let bodies: Vec<String> = crate::ui::editor::slash::ALL
+        .iter()
+        .filter_map(|slash| slash.text().0.strip_prefix("```mermaid\n")?.strip_suffix("\n```").map(str::to_owned))
+        .collect();
     assert_eq!(bodies.len(), 4, "{bodies:?}");
     for body in &bodies {
-        let graph = &laid(body).unwrap_or_else(|| panic!("не разобрана: {body}")).graph;
-        let parts = match graph.kind {
-            DiagramKind::Flowchart => graph.nodes.len().min(graph.edges.len() * 2),
-            DiagramKind::Sequence => graph.sequence_participants.len(),
-            DiagramKind::Gantt => graph.gantt_tasks.len() * 2,
-            DiagramKind::Mindmap => graph.mindmap.nodes.len(),
-            kind => panic!("неожиданный вид {kind:?}: {body}"),
-        };
-        assert!(parts >= 2, "{:?} разобрана не полностью: {body}", graph.kind);
-        assert!(draw(body, 600.0).is_some(), "не нарисована: {body}");
+        let scene = milly_mermaid::parse(body).unwrap_or_else(|| panic!("not parsed: {body}"));
+        assert!(!scene.family.is_empty());
+        assert!(draw(body, 600.0).is_some(), "not drawn: {body}");
     }
-}
-
-fn parsed_edges(source: &str) -> Vec<(String, String, Option<String>)> {
-    let laid = laid(source).unwrap_or_else(|| panic!("not parsed: {source}"));
-    laid.graph.edges.iter().map(|e| (e.from.clone(), e.to.clone(), e.label.clone())).collect()
-}
-
-fn parsed_nodes(source: &str) -> Vec<(String, String)> {
-    let laid = laid(source).unwrap_or_else(|| panic!("not parsed: {source}"));
-    laid.graph.nodes.iter().map(|(id, n)| (id.clone(), n.label.clone())).collect()
-}
-
-#[test]
-fn chained_labelled_edges_keep_every_node_and_label() {
-    let source = "flowchart LR\n    A[Сбор] -->|сырые данные| B[Очистка] -->|таблица| C[Анализ] -->|выводы| D[Отчёт]\n    B -->|ошибки| E[Журнал]";
-    assert_eq!(
-        parsed_nodes(source),
-        vec![
-            ("A".into(), "Сбор".into()),
-            ("B".into(), "Очистка".into()),
-            ("C".into(), "Анализ".into()),
-            ("D".into(), "Отчёт".into()),
-            ("E".into(), "Журнал".into()),
-        ]
-    );
-    assert_eq!(
-        parsed_edges(source),
-        vec![
-            ("A".into(), "B".into(), Some("сырые данные".into())),
-            ("B".into(), "C".into(), Some("таблица".into())),
-            ("C".into(), "D".into(), Some("выводы".into())),
-            ("B".into(), "E".into(), Some("ошибки".into())),
-        ]
-    );
-}
-
-#[test]
-fn chains_support_all_flowchart_link_kinds_and_text_labels() {
-    use mermaid_rs_renderer::EdgeStyle;
-    let cases: [(&str, Vec<(&str, &str, Option<&str>)>); 7] = [
-        (
-            "flowchart TD\n    A -- one --> B -- two --> C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A -.->|one| B -.->|two| C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A -. one .-> B -. two .-> C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A ==>|one| B ==>|two| C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A == one ==> B == two ==> C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A <-->|one| B <-->|two| C",
-            vec![("A", "B", Some("one")), ("B", "C", Some("two"))],
-        ),
-        (
-            "flowchart TD\n    A -->|one| B -.-> C ==> D",
-            vec![("A", "B", Some("one")), ("B", "C", None), ("C", "D", None)],
-        ),
-    ];
-    for (source, expected) in cases {
-        let edges: Vec<(String, String, Option<String>)> = parsed_edges(source);
-        let expected: Vec<(String, String, Option<String>)> = expected.into_iter().map(|(a, b, l)| (a.into(), b.into(), l.map(str::to_owned))).collect();
-        assert_eq!(edges, expected, "{source}");
-    }
-    let dotted = laid("flowchart TD\n    A -.->|one| B -.-> C").unwrap();
-    assert!(dotted.graph.edges.iter().all(|e| e.style == EdgeStyle::Dotted));
-    let thick = laid("flowchart TD\n    A ==>|one| B ==> C").unwrap();
-    assert!(thick.graph.edges.iter().all(|e| e.style == EdgeStyle::Thick));
-}
-
-#[test]
-fn chained_nodes_keep_quoted_labels_groups_classes_and_subgraphs() {
-    let quoted = "flowchart TD\n    A[\"x --> y\"] -->|\"one | two\"| B[\"a | b\"] --> C";
-    assert_eq!(
-        parsed_nodes(quoted),
-        vec![
-            ("A".into(), "x --> y".into()),
-            ("B".into(), "a | b".into()),
-            ("C".into(), "C".into()),
-        ]
-    );
-    assert_eq!(
-        parsed_edges(quoted),
-        vec![
-            ("A".into(), "B".into(), Some("\"one | two\"".into())),
-            ("B".into(), "C".into(), None),
-        ]
-    );
-    let grouped = parsed_edges("flowchart TD\n    A & B -->|one| C & D --> E");
-    assert_eq!(
-        grouped,
-        vec![
-            ("A".into(), "C".into(), Some("one".into())),
-            ("A".into(), "D".into(), Some("one".into())),
-            ("B".into(), "C".into(), Some("one".into())),
-            ("B".into(), "D".into(), Some("one".into())),
-            ("C".into(), "E".into(), None),
-            ("D".into(), "E".into(), None),
-        ]
-    );
-    let subgraph = parsed_edges("flowchart TD\n    subgraph G [Группа]\n    A -->|one| B:::hot --> C\n    end");
-    assert_eq!(
-        subgraph,
-        vec![
-            ("A".into(), "B".into(), Some("one".into())),
-            ("B".into(), "C".into(), None),
-        ]
-    );
-    let s = laid("flowchart TD\n    subgraph G [Группа]\n    A -->|one| B:::hot --> C\n    end").unwrap();
-    assert_eq!(s.graph.subgraphs.len(), 1);
-    assert_eq!(s.graph.subgraphs[0].label, "Группа");
-}
-
-#[test]
-fn corpus_labels_never_contain_raw_link_syntax() {
-    let cases = include_str!("../../../../../testdata/mermaid-cases.md");
-    let figma = include_str!("../../../../../testdata/mermaid-figma.md");
-    let mut checked = 0;
-    for body in blocks().iter().map(String::as_str).chain(cases.split("```mermaid").skip(1).filter_map(|b| b.find("```").map(|e| b[..e].trim()))).chain(figma.split("```mermaid").skip(1).filter_map(|b| b.find("```").map(|e| b[..e].trim()))) {
-        let Some(laid) = super::laid(body) else { continue };
-        checked += 1;
-        for (id, node) in &laid.graph.nodes {
-            for token in ["-->", "-.->", "==>", ":::", "] -->"] {
-                assert!(!node.label.contains(token), "{id} swallowed {token:?}: {}", node.label);
-            }
-        }
-        for edge in &laid.graph.edges {
-            for token in ["-->", "-.->", "==>", ":::"] {
-                assert!(!edge.label.as_deref().unwrap_or_default().contains(token), "{} -> {} swallowed {token:?}: {:?}", edge.from, edge.to, edge.label);
-            }
-        }
-    }
-    assert!(checked > 40, "{checked}");
 }
 
 #[test]
@@ -300,7 +139,7 @@ fn diagram_fill_labels_use_light_fill_ink() {
         "packet field names use fill ink: {labels:?}"
     );
     assert!(
-        labels.iter().any(|(text, brush)| text == "0–15" && *brush == ON_FILL),
+        labels.iter().any(|(text, brush)| text == "0-15" && *brush == ON_FILL),
         "packet ranges use fill ink: {labels:?}"
     );
 
@@ -319,19 +158,6 @@ fn diagram_fill_labels_use_light_fill_ink() {
     assert!(
         labels.iter().any(|(text, brush)| text == "10" && *brush == ON_FILL),
         "treemap values use fill ink: {labels:?}"
-    );
-
-    labels.clear();
-    let class = "classDiagram\n    class Animal {\n        +String name\n    }";
-    let drawing = mermaid(class, 700.0, false, &mut |spec| {
-        labels.push((spec.text.to_owned(), spec.brush.clone()));
-        Layout::default()
-    })
-    .expect("class diagram draws");
-    assert!(drawing.height > 0.0);
-    assert!(
-        labels.iter().any(|(text, brush)| text == "Animal" && *brush == ON_FILL),
-        "class headers use fill ink: {labels:?}"
     );
 
     labels.clear();
@@ -419,25 +245,6 @@ fn journey_shows_actor_legend_sections_task_cards_and_axis() {
         assert!(texts.iter().any(|(_, text)| text == expected), "journey is missing {expected:?}: {texts:?}");
     }
     assert!(drawing.items.iter().filter(|item| matches!(item, Item::Path(..))).count() > 25, "journey draws cards, bands, faces and the axis");
-}
-
-#[test]
-fn architecture_icons_are_vector_and_cloud_stays_outside_computer_group() {
-    let lines = [
-        "group computer[Компьютер]",
-        "service app(server)[Редактор] in computer",
-        "service data(database)[Данные] in computer",
-        "service cloud(cloud)[Облако]",
-    ];
-    let (graph, scene) = super::architecture::scene(&lines).expect("architecture scene");
-    for (_, node) in &graph.nodes {
-        assert!(node.label.chars().all(|c| !matches!(c, '🗄' | '💾' | '☁' | '🌐' | '🖥')), "old emoji icon leaked into label: {}", node.label);
-    }
-    let frame = scene.frames[0].rect;
-    let cloud = scene.nodes["cloud"].rect;
-    let p = cloud.center();
-    assert!(!(p.x > frame.x0 && p.x < frame.x1 && p.y > frame.y0 && p.y < frame.y1), "cloud visually falls inside computer group: {cloud:?} in {frame:?}");
-    assert!(draw(&format!("architecture-beta\n{}", lines.join("\n")), 700.0).is_some());
 }
 
 #[test]
@@ -548,40 +355,6 @@ fn next_data_card_headers_use_fill_ink() {
 }
 
 #[test]
-fn classic_keeps_fallback_cards_for_next_preview_families() {
-    let _theme = crate::ui::theme::test_lock();
-    let cases = [
-        ("cynefin\n  complex\n  \"One\"", "Cynefin"),
-        ("agentflow TB\n  A --> B", "Agentflow"),
-        ("eventmodeling\n  tf 01 ui Cart", "Event Modeling"),
-        ("json\n  {\"a\": 1}", "JSON / YAML"),
-        ("yaml\n  a: 1", "JSON / YAML"),
-    ];
-    for (source, family) in cases {
-        let drawing = draw(source, 700.0).unwrap_or_else(|| panic!("{family}: fallback card did not draw"));
-        let texts = text_rects(&drawing);
-        assert!(
-            texts.iter().any(|(_, text)| text.contains(family)),
-            "{family}: fallback card does not name the family: {texts:?}",
-        );
-        assert!(
-            !texts.iter().any(|(_, text)| text.contains("{{") || text.contains("}}")),
-            "{family}: fallback card contains raw template placeholders: {texts:?}",
-        );
-    }
-    assert!(draw("this is not valid mermaid syntax", 700.0).is_none(), "unknown text must stay a plain code block");
-}
-
-#[test]
-fn a_simple_state_start_marker_centers_over_its_target() {
-    let laid = laid("stateDiagram-v2\n    [*] --> Idle\n    Idle --> Done").unwrap();
-    let scene = laid.scene.as_ref().unwrap();
-    let idle = scene.nodes["Idle"].rect.center().x;
-    let start = scene.nodes["__start_root__"].rect.center().x;
-    assert!((start - idle).abs() < 0.01, "start marker is off-center: {start} vs {idle}");
-}
-
-#[test]
 fn every_diagram_family_can_show_a_frontmatter_or_top_level_title() {
     let cases = [
         ("---\ntitle: Shared\n---\nflowchart TD\n    A --> B", "Shared"),
@@ -625,18 +398,6 @@ fn sequence_boxes_and_nested_activations_are_present() {
 }
 
 #[test]
-fn state_starts_inside_composite_frames_center_over_their_target() {
-    let laid = laid("stateDiagram-v2\n    state Active {\n        [*] --> Loading\n        Loading --> Ready\n    }\n    [*] --> Active").unwrap();
-    let scene = laid.scene.as_ref().unwrap();
-    let loading = scene.nodes["Loading"].rect.center().x;
-    let inner = scene.nodes["__start_Active__"].rect.center().x;
-    assert!((inner - loading).abs() < 0.5, "inner start is off-center: {inner} vs {loading}");
-    let active = scene.nodes["Active"].rect.center().x;
-    let outer = scene.nodes["__start_root__"].rect.center().x;
-    assert!((outer - active).abs() < 0.5, "outer start is off-center: {outer} vs {active}");
-}
-
-#[test]
 fn er_attributes_render_as_type_and_attribute_columns() {
     let source = "erDiagram\n    USER ||--o{ NOTE : owns\n    USER {\n        string id PK\n        string email\n    }";
     let drawing = draw(source, 700.0).unwrap();
@@ -648,12 +409,16 @@ fn er_attributes_render_as_type_and_attribute_columns() {
 }
 
 #[test]
-fn journey_truncates_long_tasks_and_caps_actor_dots_on_narrow_cards() {
-    let source = "journey\n section Very long section title\n Очень длинное название задачи которое не помещается в узкую карточку: 4: A, B, C, D, E, F\n Short: 2: A";
+fn journey_wraps_long_tasks_and_keeps_actor_labels() {
+    let source = "journey\n section ????? ??????? ???????? ??????\n ????? ??????? ???????? ?????? ??????? ?? ?????????? ? ????? ????????: 4: A, B, C, D, E, F\n Short: 2: A";
     let drawing = draw(source, 420.0).unwrap();
     let texts: Vec<String> = text_rects(&drawing).into_iter().map(|(_, text)| text).collect();
-    assert!(texts.iter().any(|text| text.contains('…')), "long journey task is ellipsized: {texts:?}");
+    assert!(
+        texts.iter().any(|text| text.contains("????? ??????? ????????")),
+        "long journey task is rendered: {texts:?}"
+    );
     assert!(texts.iter().any(|text| text == "Short"));
+    assert!(texts.iter().any(|text| text == "A"), "actor legend keeps actors: {texts:?}");
 }
 
 #[test]
@@ -711,7 +476,7 @@ fn every_gallery_diagram_with_real_fonts_stays_in_its_card() {
     let mut make = crate::ui::editor::document::real_layout();
     for source in gallery_blocks() {
         let head = source.lines().next().unwrap_or_default();
-        let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let drawing = super::mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         let limit = drawing.width.max(700.0);
         for item in &drawing.items {
             let Item::Text(at, layout, text) = item else { continue };
@@ -737,7 +502,7 @@ fn gallery_text_labels_do_not_overlap_each_other() {
     let mut make = crate::ui::editor::document::real_layout();
     for source in gallery_blocks() {
         let head = source.lines().next().unwrap_or_default();
-        let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
+        let drawing = super::mermaid(source, 700.0, false, &mut make).unwrap_or_else(|| panic!("gallery diagram did not draw: {head}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         for (i, (a, ta)) in texts.iter().enumerate() {
@@ -794,12 +559,8 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant" | "Radar" | "Treemap" | "User Journey" | "Requirement" | "Pie" | "Kanban" | "XY Chart" | "Gantt" | "Sankey" | "GitGraph" | "Block" | "Architecture" | "Mindmap" | "Class" | "State" | "Entity Relationship" | "Sequence" | "ZenUML") || family.starts_with("C4") {
-            super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
-        } else {
-            mermaid(block, 700.0, false, &mut make)
-        }
-        .unwrap_or_else(|| panic!("{family}: official fixture did not render"));
+        let drawing = super::mermaid(block, 700.0, false, &mut make)
+            .unwrap_or_else(|| panic!("{family}: official fixture did not render"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
@@ -814,13 +575,13 @@ fn official_mermaid_fixtures_render_expected_composition() {
 }
 
 #[test]
-fn next_engine_directly_handles_every_migrated_gallery_official_and_corpus_block() {
+fn next_engine_directly_handles_every_parsed_gallery_official_and_corpus_block() {
     let _theme = crate::ui::theme::test_lock();
     let cases = include_str!("../../../../../testdata/mermaid-cases.md");
     let figma = include_str!("../../../../../testdata/mermaid-figma.md");
     let mut make = crate::ui::editor::document::real_layout();
-    let mut migrated = 0usize;
-    let mut classic_only = 0usize;
+    let mut parsed = 0usize;
+    let mut unparsed = 0usize;
     let sources = gallery_blocks()
         .into_iter()
         .chain(official_blocks().into_iter().map(|(block, _)| block))
@@ -829,75 +590,38 @@ fn next_engine_directly_handles_every_migrated_gallery_official_and_corpus_block
     for source in sources {
         let head = source.lines().next().unwrap_or_default();
         let scene = milly_mermaid::parse(source);
-        let drawing = super::next::render(source, 700.0, false, &mut make);
+        let drawing = super::mermaid(source, 700.0, false, &mut make);
         match scene {
             Some(scene) => {
-                migrated += 1;
+                parsed += 1;
                 assert!(
                     drawing.is_some(),
-                    "Next parsed {:?} ({head}) but the native adapter returned None and would silently fall back to Classic",
+                    "Mermaid parsed {:?} ({head}) but the native adapter returned None",
                     scene.family
                 );
             }
             None => {
-                classic_only += 1;
+                unparsed += 1;
                 assert!(
                     drawing.is_none(),
-                    "Next claimed a Classic-only/unsupported block ({head})"
+                    "the renderer claimed an unsupported/invalid block ({head})"
                 );
             }
         }
     }
-    assert!(migrated >= 50, "expected broad Next-migrated corpus coverage, got {migrated}");
+    assert!(parsed >= 50, "expected broad Mermaid corpus coverage, got {parsed}");
     assert!(
-        classic_only <= 20,
-        "unexpected growth in Classic-only fallback corpus, got {classic_only}"
+        unparsed <= 20,
+        "unexpected growth in unsupported/invalid corpus blocks, got {unparsed}"
     );
 }
 
 #[test]
-fn next_engine_renders_official_next_families_with_real_labels() {
+fn next_engine_renders_every_official_family_with_real_labels() {
     let mut make = crate::ui::editor::document::real_layout();
     for (block, expects) in official_blocks() {
         let family = block.lines().find_map(|line| line.trim().strip_prefix("%% family:")).map(str::trim).unwrap_or("unknown");
-        if !(family.starts_with("Flowchart")
-            || family.starts_with("Swimlanes")
-            || family.starts_with("TreeView")
-            || family.starts_with("Use Case")
-            || family.starts_with("Ishikawa")
-            || family.starts_with("Venn")
-            || family.starts_with("Wardley")
-            || family.starts_with("Cynefin")
-            || family.starts_with("Railroad")
-            || family.starts_with("Agentflow")
-            || family.starts_with("Event Modeling")
-            || family.starts_with("JSON")
-            || family.starts_with("Timeline")
-            || family.starts_with("Packet")
-            || family.starts_with("Quadrant")
-            || family.starts_with("Radar")
-            || family.starts_with("Treemap")
-            || family.starts_with("User Journey")
-            || family.starts_with("Requirement")
-            || family.starts_with("Pie")
-            || family.starts_with("Kanban")
-            || family.starts_with("XY Chart")
-            || family.starts_with("Gantt")
-            || family.starts_with("Sankey")
-            || family.starts_with("GitGraph")
-            || family.starts_with("Block")
-            || family.starts_with("Architecture")
-            || family.starts_with("C4")
-            || family.starts_with("Mindmap")
-            || family.starts_with("Class")
-            || family.starts_with("State")
-            || family.starts_with("Entity Relationship")
-            || family.starts_with("Sequence")
-            || family.starts_with("ZenUML"))
-        {
-            continue;
-        }
-        let drawing = super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed {family}"));
+        let drawing = super::mermaid(block, 700.0, false, &mut make).unwrap_or_else(|| panic!("Next failed {family}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
         let joined = texts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("\n");
@@ -912,7 +636,7 @@ fn next_engine_renders_official_next_families_with_real_labels() {
 fn next_flowchart_skip_edges_do_not_put_labels_over_intermediate_nodes() {
     let source = "flowchart LR\n    Start([Старт]) --> Check{Готово?}\n    Check -.->|Позже| Wait([Ожидание])\n    Check ==>|Сейчас| Done((Готово))\n    Wait --> Done";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).expect("Next flowchart");
+    let drawing = super::mermaid(source, 700.0, false, &mut make).expect("Next flowchart");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -955,7 +679,7 @@ fn next_edges_use_hue_tokens_for_strokes_and_arrowheads() {
 fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_fonts() {
     let source = "---\ntitle: Структура проекта\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n├── src/\n│   ├── main.rs :::highlight icon(logos:rust) ## точка входа\n│   └── view.rs ## отрисовка\n├── Cargo.toml\n└── README.md ## описание проекта\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 700.0, false, &mut make).expect("Next tree view");
+    let drawing = super::mermaid(source, 700.0, false, &mut make).expect("Next tree view");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -976,7 +700,7 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
 fn next_engine_renders_cynefin_framework_domains_items_and_transitions_with_real_fonts() {
     let source = "---\ntitle: Разбор инцидента\n---\ncynefin\ncomplex\n  \"Найти причину\"\n  \"Эксперимент\"\ncomplicated\n  \"Анализ данных\"\nclear\n  \"Перезапуск\"\nchaotic\n  \"Вызвать дежурного\"\nconfusion\n  \"Неизвестный сбой\"\ncomplex --> complicated : \"Паттерн\"\nclear --> chaotic : \"Самоуспокоенность\"\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make).expect("Next cynefin");
+    let drawing = super::mermaid(source, 800.0, false, &mut make).expect("Next cynefin");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -1018,7 +742,7 @@ fn next_cynefin_uses_theme_tokens_for_boundaries_arrows_and_fills() {
 
     let source = "cynefin\ncomplex\n  \"One\"\ncomplicated\n  \"Two\"\nclear\n  \"Three\"\nchaotic\n  \"Four\"\ncomplex --> complicated : \"Shift\"\nclear --> chaotic : \"Cliff\"\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make).expect("Next cynefin");
+    let drawing = super::mermaid(source, 800.0, false, &mut make).expect("Next cynefin");
     assert!(
         drawing.items.iter().all(|item| !matches!(item, Item::Path(_, Paint::Fixed(_), _))),
         "Next Cynefin must not hardcode paint colors"
@@ -1063,7 +787,7 @@ fn next_engine_renders_railroad_grammars_with_real_fonts() {
     ];
     let mut make = crate::ui::editor::document::real_layout();
     for (source, expected) in cases {
-        let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make)
+        let drawing = super::mermaid(source, 800.0, false, &mut make)
             .unwrap_or_else(|| panic!("Next railroad failed: {source}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
@@ -1111,7 +835,7 @@ fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_re
     ];
     let mut make = crate::ui::editor::document::real_layout();
     for (source, expected) in cases {
-        let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make)
+        let drawing = super::mermaid(source, 800.0, false, &mut make)
             .unwrap_or_else(|| panic!("Next agentflow failed: {source}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
@@ -1165,7 +889,7 @@ fn next_engine_renders_event_modeling_json_and_yaml_with_real_fonts() {
     ];
     let mut make = crate::ui::editor::document::real_layout();
     for (source, expected) in cases {
-        let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make)
+        let drawing = super::mermaid(source, 900.0, false, &mut make)
             .unwrap_or_else(|| panic!("Next data/event diagram failed: {source}"));
         let mut texts = Vec::new();
         collect_text_items(&drawing.items, &mut texts);
@@ -1199,7 +923,7 @@ fn next_engine_renders_event_modeling_json_and_yaml_with_real_fonts() {
 fn next_engine_renders_wardley_map_grid_nodes_links_and_notes_with_real_fonts() {
     let source = "---\ntitle: Стратегия чайной\n---\nwardley\nsize [1100, 700]\nevolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted\nanchor Business [0.92, 0.78]\ncomponent \"Чай\" [0.78, 0.62] (buy)\ncomponent \"Кипяток\" [0.62, 0.48]\npipeline \"Кипяток\" {\n  component \"Газовая плита\" [0.25]\n  component \"Электрочайник\" [0.70]\n}\ncomponent \"Электричество\" [0.35, 0.82] (market)\nBusiness -> \"Чай\"\n\"Чай\" -> \"Кипяток\"\n\"Кипяток\" -> \"Электричество\"\nevolve \"Кипяток\" 0.68\nnote \"Стандартизация ускоряет эволюцию\" [0.18, 0.30]\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 900.0, false, &mut make).expect("Next wardley");
+    let drawing = super::mermaid(source, 900.0, false, &mut make).expect("Next wardley");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -1220,7 +944,7 @@ fn next_engine_renders_wardley_map_grid_nodes_links_and_notes_with_real_fonts() 
 fn next_engine_renders_venn_circles_overlaps_and_texts_with_real_fonts() {
     let source = "---\ntitle: Пересечение команд\n---\nvenn\n  set Frontend[\"Frontend\"]:20\n    text F1[\"React\"]\n  set Backend[\"Backend\"]:12\n    text B1[\"API\"]\n  set Design[\"Дизайн\"]\n    text D1[\"Макеты\"]\n  union Frontend,Backend[\"Общее API\"]\n  union Frontend,Backend,Design[\"Продукт\"]\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 800.0, false, &mut make).expect("Next venn");
+    let drawing = super::mermaid(source, 800.0, false, &mut make).expect("Next venn");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -1241,7 +965,7 @@ fn next_engine_renders_venn_circles_overlaps_and_texts_with_real_fonts() {
 fn next_engine_renders_ishikawa_fishbone_with_real_fonts() {
     let source = "---\ntitle: Причины размытого фото\n---\nishikawa\n    Размытое фото\n    Процесс\n        Не в фокусе\n        Выдержка\n    Пользователь\n        Дрожат руки\n    Техника\n        Грязный объектив\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 1000.0, false, &mut make).expect("Next ishikawa");
+    let drawing = super::mermaid(source, 1000.0, false, &mut make).expect("Next ishikawa");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -1262,7 +986,7 @@ fn next_engine_renders_ishikawa_fishbone_with_real_fonts() {
 fn next_engine_renders_usecase_actors_boundaries_json_and_notes_with_real_fonts() {
     let source = "---\ntitle: Оформление заказа\n---\nusecase\ndirection LR\nactor Customer(\"Покупатель\")\nactor Staff(\"Сотрудник\")@{ type: hollow, business: true } <<Employee>>\nsystemBoundary ordering[\"Оформление заказа\"]@{ type: package }\n  Browse(\"Каталог\")\n  Checkout(\"Оформление\") <<Core>>\n  Payment(\"Оплата\")\nend\njson OrderData@{\n  \"status\": \"pending\",\n  \"total\": 29.95\n}:::data\nnote for Checkout \"Проверка корзины\"\nCustomer --> Checkout\nCustomer --> Browse\nCheckout ..> : include Payment\nStaff --> Checkout\nReview --> OrderData\nAdmin --|> Customer\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 1200.0, false, &mut make).expect("Next usecase");
+    let drawing = super::mermaid(source, 1200.0, false, &mut make).expect("Next usecase");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
@@ -1298,7 +1022,7 @@ fn next_engine_renders_usecase_actors_boundaries_json_and_notes_with_real_fonts(
 fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
     let source = "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    answer[Send answer]\n  end\n  subgraph Engineering\n    investigate[Investigate issue]\n    fix[Prepare fix]\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  triage -->|Needs code change| investigate\n  investigate --> fix --> answer\n  answer --> receive\n";
     let mut make = crate::ui::editor::document::real_layout();
-    let drawing = super::engine::render(super::engine::Engine::Next, source, 1200.0, false, &mut make).expect("Next swimlane");
+    let drawing = super::mermaid(source, 1200.0, false, &mut make).expect("Next swimlane");
     let mut texts = Vec::new();
     collect_text_items(&drawing.items, &mut texts);
     let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();

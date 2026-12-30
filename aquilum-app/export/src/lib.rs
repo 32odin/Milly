@@ -28,8 +28,6 @@ const HL_CLOSE: char = '\u{E00F}';
 pub struct ExportOptions {
     /// Explicitly embed local images that live outside the note folder/vault.
     pub allow_external_images: bool,
-    /// Use the Next Mermaid SVG backend when the note's engine is Next.
-    pub mermaid_next: bool,
     /// Shared Mermaid appearance (connectors, gradients, stroke scale, density, corners).
     pub mermaid_appearance: milly_mermaid::Appearance,
 }
@@ -97,7 +95,6 @@ struct Docx<'a> {
     figure: usize,
     caption: &'a dyn Fn(usize, &str) -> String,
     allow_external_images: bool,
-    mermaid_next: bool,
     mermaid_appearance: milly_mermaid::Appearance,
 }
 
@@ -254,7 +251,6 @@ fn render_docx(
         figure: 0,
         caption: labels.caption,
         allow_external_images: options.allow_external_images,
-        mermaid_next: options.mermaid_next,
         mermaid_appearance: options.mermaid_appearance,
     };
     let document = document_xml(title, body, &mut state);
@@ -396,7 +392,6 @@ fn fence_xml(fence: Fence, state: &mut Docx<'_>) -> String {
             source.trim(),
             state.colors,
             state.metrics.font_size,
-            state.mermaid_next,
             state.mermaid_appearance,
         )
         .and_then(|svg| rich::rasterize(&svg, 600.0)),
@@ -1066,7 +1061,6 @@ fn render_events(
                         text.trim(),
                         colors,
                         metrics.font_size,
-                        options.mermaid_next,
                         options.mermaid_appearance,
                     ),
                     _ => None,
@@ -1487,20 +1481,15 @@ mod tests {
     }
 
     #[test]
-    fn html_uses_next_mermaid_svg_when_requested() {
+    fn html_uses_the_shared_mermaid_svg_by_default() {
         let labels = Labels { caption: &caption, reference: &reference, figures: "Figures" };
         let body = "```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n";
-        let render = |options| {
-            String::from_utf8(
-                html_with_style("Title", body, &colors(), &Metrics::default(), Path::new("note.md"), None, &labels, options)
-                    .unwrap(),
-            )
-            .unwrap()
-        };
-        let classic = render(ExportOptions::default());
-        let next = render(ExportOptions { mermaid_next: true, ..ExportOptions::default() });
-        assert!(!classic.contains("marker-end=\"url(#arrow)\""), "default keeps Classic: {classic}");
-        assert!(next.contains("One") && next.contains("linearGradient"), "Next Flowchart SVG: {next}");
+        let html = String::from_utf8(
+            html_with_style("Title", body, &colors(), &Metrics::default(), Path::new("note.md"), None, &labels, ExportOptions::default())
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(html.contains("One") && html.contains("linearGradient"), "Flowchart SVG: {html}");
     }
 
     #[test]

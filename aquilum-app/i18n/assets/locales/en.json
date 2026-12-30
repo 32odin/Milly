@@ -473,7 +473,7 @@
     "intro": {
       "ui": "Choose the theme, scale, accent color and motion. Interface fonts are shared with notes.",
       "editor": "Tune editing: font, line height, column width and Markdown helpers.",
-      "mermaid": "Choose the Mermaid diagram engine. Classic is the default; Next preview uses the shared parser and layout for migrated diagram families.",
+      "mermaid": "Choose how Mermaid diagrams look: connector lines, shadows, line width, density, gradients and corners.",
       "reading": "Set up reading view typography, column width and progress display.",
       "reader": "Set up book reading: font, page flow, margins and typesetting.",
       "data": "Choose where templates, new notes and attachments live inside the knowledge base.",
@@ -583,11 +583,6 @@
       "minCharsHint": "How many letters bring up the list"
     },
     "mermaid": {
-      "engineSection": "Diagram engine",
-      "engine": "Mermaid engine",
-      "engineHint": "Classic keeps the current renderer; Next (preview) uses the new Flowchart engine and falls back to Classic for other families",
-      "classic": "Classic",
-      "nextPreview": "Next (preview)",
       "appearanceSection": "Diagram appearance",
       "connectors": "Connector lines",
       "connectorsHint": "Smooth rounds diagram link corners; straight keeps angular routes",
@@ -1615,8 +1610,6 @@
     "whatCanDo": "What can you do here"
   },
   "diagram": {
-    "unsupportedTitle": "Mermaid: {{family}} is not supported yet",
-    "unsupportedHint": "This diagram type is not available in Milly yet. The source stays in the note; edit it as text or check the supported list in the documentation.",
     "alt": "if",
     "else": "else",
     "opt": "optional",

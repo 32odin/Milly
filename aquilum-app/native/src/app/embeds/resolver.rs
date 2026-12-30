@@ -134,10 +134,6 @@ impl Resolver for Embeds {
     fn plugin_active(&self, language: &str) -> bool {
         self.0.renderers.can_render(language)
     }
-    fn mermaid_next(&self) -> bool {
-        self.0.core.settings.get_config().editor.mermaid_engine == "next"
-    }
-
     fn block_stamp(&self, _language: &str) -> u64 {
         self.0.blocks_epoch.load(Ordering::Acquire)
     }

@@ -15,10 +15,10 @@ use super::super::tone::{Paint, Tone, ink};
 use super::super::{Font, Spec};
 use crate::ui::tokens::size;
 pub(super) use pen::Pen;
-pub(super) use text::{Label, Text, chip_rect, clean, ellipsize, fit_lines, single, width, wrap};
+pub(super) use text::{Label, Text, chip_rect, single, width};
 use text::{CHIP, aligned};
 
-pub(super) use super::style::{BODY, BOLD, BORDER, CAPTION, FONT, HEAD, LINE, LINK, SMALL};
+pub(super) use super::style::{BODY, BORDER, FONT, LINK, SMALL};
 use super::style::{self, CHIP_RADIUS, MIN_SCALE, SLACK};
 const MARGIN: f64 = PAD;
 
@@ -32,7 +32,6 @@ fn plate(r: Rect, hue: Hue, items: &mut Vec<Item>) {
 enum Mark {
     Path(BezPath, Option<Paint>, Option<(Paint, Stroke)>),
     Blur(RoundedRect, Vec2, Color, f64),
-    Cut(BezPath, Paint, BezPath),
 }
 
 #[derive(Default)]
@@ -41,16 +40,11 @@ pub(super) struct Canvas {
     labels: Vec<Label>,
     bounds: Option<Rect>,
     head: Option<card::Head>,
-    room: f64,
 }
 
 impl Canvas {
-    pub fn new(room: f64) -> Self {
-        Canvas { room, ..Canvas::default() }
-    }
-
-    pub fn room(&self) -> f64 {
-        self.room
+    pub fn new(_room: f64) -> Self {
+        Canvas::default()
     }
 
     pub fn shape(&mut self, path: impl Shape, fill: Option<Tone>, pen: Option<Pen>) {
@@ -67,13 +61,6 @@ impl Canvas {
         let path = path.to_path(0.1);
         self.grow(path.bounding_box());
         self.shapes.push(Mark::Path(path, Some(Paint::Shade(Shade { hue, look: Look::Wash(to), rim: false })), None));
-    }
-
-    pub fn cut(&mut self, path: impl Shape, fill: Tone, holes: BezPath) {
-        let path = path.to_path(0.1);
-        self.grow(path.bounding_box());
-        let fill = pen::fill(&path, fill);
-        self.shapes.push(Mark::Cut(path, fill, holes));
     }
 
     pub fn shadow(&mut self, shape: RoundedRect, shift: Vec2, color: Color, blur: f64) {
@@ -128,13 +115,6 @@ impl Canvas {
                     let mut clip = cast.rect().inflate(reach, reach).union(hole.rect()).to_path(0.1);
                     clip.extend(hole.path_elements(0.1));
                     items.push(Item::Masked(clip, vec![Item::Blur(cast, color, blur / 2.0 * scale)]));
-                }
-                Mark::Cut(mut path, paint, mut holes) => {
-                    path.apply_affine(at);
-                    holes.apply_affine(at);
-                    let mut clip = path.bounding_box().union(holes.bounding_box()).inflate(1.0, 1.0).to_path(0.1);
-                    clip.extend(holes);
-                    items.push(Item::Masked(clip, vec![Item::Path(path, paint, None)]));
                 }
             }
         }

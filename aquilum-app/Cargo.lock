@@ -310,7 +310,7 @@ dependencies = [
  "jpeg-decoder",
  "krilla",
  "masonry",
- "mermaid-rs-renderer 0.3.1",
+ "mermaid-rs-renderer",
  "milly-api",
  "milly-content",
  "milly-cover",
@@ -1633,7 +1633,6 @@ checksum = "457e789b3d1202543297a350643cf459f836cade38934e7a4cf6a39e7cde2905"
 dependencies = [
  "fontconfig-parser",
  "log",
- "memmap2",
  "slotmap",
  "tinyvec",
  "ttf-parser",
@@ -2641,16 +2640,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "json5"
-version = "1.3.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c1d229cedc4e210dd2e2a6cdc59e36ce28e7338fb69367d0d2566e26de7d599"
-dependencies = [
- "serde",
- "ucd-trie",
-]
-
-[[package]]
 name = "keyboard-types"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2982,23 +2971,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mermaid-rs-renderer"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6cb5b469222ce6b9896edf0a969cf68464f5a028ef394fd6643f00bd943df117"
-dependencies = [
- "anyhow",
- "fontdb",
- "json5",
- "once_cell",
- "regex",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "ttf-parser",
-]
-
-[[package]]
 name = "milly-api"
 version = "0.1.0"
 dependencies = [
@@ -3064,7 +3036,6 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "image",
- "mermaid-rs-renderer 0.3.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "milly-content",
  "milly-mermaid",
  "pulldown-cmark",
@@ -5891,12 +5862,6 @@ dependencies = [
  "quote",
  "syn 3.0.10",
 ]
-
-[[package]]
-name = "ucd-trie"
-version = "0.1.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f20bdbfc9915686faa18fb5bbe8b4552778505defbf9f12289beefbc44092a6"
 
 [[package]]
 name = "uds_windows"

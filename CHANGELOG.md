@@ -283,6 +283,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Mermaid final cutover (Next only):** removed the Classic Mermaid backend,
+  the `mermaid/engine.rs` switch, the unused legacy native renderers/helpers,
+  the Classic/Next setting and `mermaid_engine` editor config field, the
+  `mermaid_next` export option and legacy `mermaid-rs-renderer` SVG fallback,
+  and the Classic/Next comparison utility. The editor, HTML/DOCX export and CLI
+  now always use the shared `milly-mermaid` model/layout with native Next/SVG
+  painters; `milly-export` no longer depends on `mermaid-rs-renderer`. Legacy
+  configs with `mermaidEngine` are ignored, Settings → Mermaid keeps only
+  appearance controls, unknown syntax stays a plain code block, and narrow
+  Flowchart screens still rewrite LR/RL to TD. Tests, gallery/official
+  fixtures, snapshots utility and docs updated for the single engine.
 - **Mermaid Next model consolidation (Wave 0b):** `milly-mermaid` `Scene` and
   `Layout` now store family-specific payloads in one
   `Option<FamilyModel>` / `Option<FamilyLayout>` enum instead of eight

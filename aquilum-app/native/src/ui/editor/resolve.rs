@@ -135,10 +135,6 @@ pub trait Resolver: Send + Sync {
     fn plugin_active(&self, _language: &str) -> bool {
         true
     }
-    /// True when the user selected the Next Mermaid preview engine.
-    fn mermaid_next(&self) -> bool {
-        false
-    }
     /// Scene for a fenced block; `None` leaves the source visible.
     fn render_block(
         &self,

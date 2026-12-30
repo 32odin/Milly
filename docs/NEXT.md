@@ -10,14 +10,23 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **Mermaid syntax compliance — continue here (started 29.12.2026):**
+- [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and
-  `vault_test/Notes/Mermaid — новые семейства.md`. The full next-computer
-  assignment (official fixtures/audit → Classic/Next engine seam → shared
-  `milly-mermaid` layer → missing families one per slice) is in
-  [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
-  `native/vendor/**` and do not split Mermaid into two plugins.
+  `vault_test/Notes/Mermaid — новые семейства.md`. The full assignment
+  (official fixtures/audit → Classic/Next engine seam → shared `milly-mermaid`
+  layer → all families one per slice → final cutover) is recorded in
+  [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md) and completed: every Mermaid family
+  now uses the single Next parser/model/layout + native/SVG painter pipeline.
+  - [x] Final Classic cutover: removed `mermaid/classic.rs`, `engine.rs`, the
+    unused legacy native renderers/helpers, the Classic/Next setting and
+    `mermaidEngine` config field, the export `mermaid_next` switch and legacy
+    `mermaid-rs-renderer` SVG fallback, the Classic/Next comparison utility,
+    and the fallback-card paths. Settings → Mermaid now has only appearance
+    controls; old configs ignore `mermaidEngine`; the editor and HTML/DOCX/CLI
+    export always use the shared Next model (`milly-export` no longer depends
+    on `mermaid-rs-renderer`). Native tests now exercise the single Next
+    renderer directly; `mermaid_snapshots` remains for local Next PNG review.
   - [x] Wave 5 ZenUML Next end-to-end slice: `zenuml`/`zenuml-beta` translate
     annotations, starter, calls/returns/frames/groups into the shared Sequence
     model and reuse sequence layout/painters. Gallery, official fixture,

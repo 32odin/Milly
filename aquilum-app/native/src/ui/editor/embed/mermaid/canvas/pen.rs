@@ -38,10 +38,6 @@ impl Pen {
         Pen { to, ..self }
     }
 
-    pub fn ending(self) -> Self {
-        Pen { tone: self.to.map_or(self.tone, Tone::Ink), to: None, ..self }
-    }
-
     /// Round joins and caps at polyline corners.
     pub fn softened(self) -> Self {
         Pen { rounded: true, ..self }

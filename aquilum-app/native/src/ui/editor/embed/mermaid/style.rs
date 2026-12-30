@@ -12,15 +12,11 @@ use crate::ui::tokens::size;
 use crate::ui::theme;
 
 pub(super) const FONT: f64 = 14.0;
-pub(super) const CAPTION: f64 = 10.0;
 pub(super) const SMALL: f64 = 11.0;
 pub(super) const BODY: f64 = 12.0;
-pub(super) const HEAD: f64 = 13.0;
 pub(super) const CHIP: f64 = 11.0;
-pub(super) const LINE: f64 = FONT * 1.5;
 pub(super) const BORDER: f64 = 1.0;
 pub(super) const LINK: f64 = 1.5;
-pub(super) const BOLD: f64 = 1.08;
 pub(super) const MIN_SCALE: f64 = 0.85;
 pub(super) const SLACK: f64 = 4.0;
 pub(super) const DASH: [f64; 2] = [5.0, 4.0];
@@ -43,14 +39,11 @@ pub(super) const TREE_ICON_SIZE: f64 = size::SIZE_16;
 pub(super) const TREE_ICON_GAP: f64 = size::SPACE_6;
 
 pub(super) const ARROW_HEAD: f64 = 8.5;
-pub(super) const ARROW_MARK: f64 = 5.5;
-pub(super) const ARROW_BEND: f64 = 16.0;
 pub(super) const ARROW_CORNER: f64 = size::RADIUS_XL;
 pub(super) const ARROW_SIDE: f64 = 0.45;
 pub(super) const ARROW_SIDE_HOLLOW: f64 = 0.55;
 pub(super) const LINK_THICK: f64 = LINK + size::BORDER_1;
 pub(super) const MARKER_RADIUS: f64 = size::SPACE_4;
-pub(super) const LOOP_REACH: f64 = 40.0;
 
 pub(super) const WARDLEY_MARKER: f64 = size::SPACE_6;
 pub(super) const WARDLEY_INERTIA: f64 = size::SIZE_10;
@@ -113,7 +106,6 @@ pub(super) const STATE_BAR_RADIUS: f64 = size::RADIUS_SM;
 
 pub(super) const CLASS_CARD_RADIUS: f64 = size::RADIUS_2XL;
 
-pub(super) const MINDMAP_NODE_RADIUS: f64 = size::RADIUS_2XL;
 pub(super) const MINDMAP_EDGE: f64 = LINK * 4.0 / 3.0;
 
 pub(super) const C4_CARD_RADIUS: f64 = size::RADIUS_2XL;

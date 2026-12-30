@@ -64,7 +64,6 @@ struct ExportReady {
     vault_root: Option<PathBuf>,
     colors: milly_export::Colors,
     metrics: milly_export::Metrics,
-    mermaid_next: bool,
     mermaid_appearance: milly_export::MermaidAppearance,
 }
 
@@ -92,7 +91,6 @@ impl StyledExport {
     fn render(self, ready: &ExportReady, labels: &ExportLabels) -> Result<Vec<u8>, String> {
         let labels = labels.labels();
         let options = milly_export::ExportOptions {
-            mermaid_next: ready.mermaid_next,
             mermaid_appearance: ready.mermaid_appearance,
             ..milly_export::ExportOptions::default()
         };
@@ -118,9 +116,8 @@ impl App {
         let vault_root = self.tree.root().map(Path::to_path_buf);
         let theme = theme::current();
         let config = self.workspace.core.settings.get_config();
-        let mermaid_next = config.editor.mermaid_engine == "next";
         let mermaid_appearance = crate::ui::editor::appearance_from_settings(&config.editor);
-        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics(), mermaid_next, mermaid_appearance })
+        Some(ExportReady { note, body, title, vault_root, colors: export_colors(&theme), metrics: export_metrics(), mermaid_appearance })
     }
     pub(in crate::app) fn export_pdf(&mut self, _root: &mut RenderRoot) {
         let Some(note) = self.note.as_ref().map(|n| n.path.clone()) else { return };

@@ -25,7 +25,6 @@ pub const INFO: BrushIndex = BrushIndex(EXTRA + 7);
 pub const IDEA: BrushIndex = BrushIndex(TOKENS + 3);
 const TAGS: usize = EXTRA + 8;
 const DIAGRAM: usize = TAGS + palette::TAG_COLORS;
-pub const DIAGRAM_MUTED: BrushIndex = BrushIndex(DIAGRAM);
 const HUES: usize = 7;
 
 pub fn hue_ink(slot: usize, deep: bool) -> BrushIndex {

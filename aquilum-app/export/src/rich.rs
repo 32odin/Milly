@@ -270,7 +270,7 @@ fn hex(value: &str) -> String {
     }
 }
 
-fn next_mermaid_svg(
+fn mermaid_svg(
     source: &str,
     colors: &Colors,
     font_size: f64,
@@ -315,13 +315,12 @@ fn next_mermaid_svg(
     Some(milly_mermaid::svg::to_svg(&scene, &laid, &theme))
 }
 
-#[allow(dead_code)]
-pub fn mermaid_svg_with(source: &str, colors: &Colors, font_size: f64, next: bool) -> Option<String> {
+#[cfg(test)]
+pub fn mermaid_svg_with(source: &str, colors: &Colors, font_size: f64) -> Option<String> {
     mermaid_svg_with_appearance(
         source,
         colors,
         font_size,
-        next,
         milly_mermaid::Appearance::default(),
     )
 }
@@ -330,44 +329,9 @@ pub fn mermaid_svg_with_appearance(
     source: &str,
     colors: &Colors,
     font_size: f64,
-    next: bool,
     appearance: milly_mermaid::Appearance,
 ) -> Option<String> {
-    if next && let Some(svg) = next_mermaid_svg(source, colors, font_size, appearance) {
-        return Some(svg);
-    }
-    let mut options = mermaid_rs_renderer::RenderOptions::modern();
-    let theme = &mut options.theme;
-    theme.font_family =
-        "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif"
-            .to_owned();
-    theme.font_size = (font_size * 0.875).clamp(12.0, 22.0) as f32;
-    theme.background = hex(&colors.surface);
-    theme.primary_color = hex(&colors.bg);
-    theme.primary_text_color = hex(&colors.fg);
-    theme.primary_border_color = hex(&colors.border);
-    theme.line_color = hex(&colors.muted);
-    theme.secondary_color = hex(&colors.surface_strong);
-    theme.tertiary_color = hex(&colors.surface);
-    theme.edge_label_background = hex(&colors.bg);
-    theme.cluster_background = hex(&colors.surface);
-    theme.cluster_border = hex(&colors.border);
-    theme.sequence_actor_fill = hex(&colors.bg);
-    theme.sequence_actor_border = hex(&colors.border);
-    theme.sequence_actor_line = hex(&colors.muted);
-    theme.sequence_note_fill = hex(&colors.surface_strong);
-    theme.sequence_note_border = hex(&colors.border);
-    theme.sequence_activation_fill = hex(&colors.surface_strong);
-    theme.sequence_activation_border = hex(&colors.border);
-    theme.text_color = hex(&colors.fg);
-    theme.pie_title_text_color = hex(&colors.fg);
-    theme.pie_section_text_color = hex(&colors.fg);
-    theme.pie_legend_text_color = hex(&colors.fg);
-    theme.pie_stroke_color = hex(&colors.border);
-    theme.pie_outer_stroke_color = hex(&colors.border);
-    let svg = mermaid_rs_renderer::render_with_options(source, options).ok()?;
-    let trimmed = svg.trim();
-    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    mermaid_svg(source, colors, font_size, appearance)
 }
 
 static FONTS: OnceLock<Arc<resvg::usvg::fontdb::Database>> = OnceLock::new();
@@ -435,18 +399,15 @@ mod tests {
     }
 
     #[test]
-    fn next_mermaid_svg_is_used_only_when_requested() {
+    fn mermaid_svg_uses_the_next_model_for_every_family() {
         let source = "flowchart LR\n    A[One] --> B[Two]";
-        let classic = mermaid_svg_with(source, &colors(), 16.0, false).expect("classic svg");
-        let next = mermaid_svg_with(source, &colors(), 16.0, true).expect("next svg");
-        assert!(!classic.contains("role=\"img\""), "default keeps the Classic exporter");
+        let next = mermaid_svg_with(source, &colors(), 16.0).expect("next svg");
         assert!(next.contains("role=\"img\"") && next.contains("One") && next.contains("linearGradient"), "{next}");
 
         let swimlane = mermaid_svg_with(
             "swimlane LR\n  subgraph Customer\n    request[Request]\n  end\n  subgraph Support\n    answer[Answer]\n  end\n  request -->|Handoff| answer",
             &colors(),
             16.0,
-            true,
         )
         .expect("next swimlane svg");
         for expected in ["Customer", "Support", "Request", "Answer", "Handoff", "linearGradient"] {
@@ -456,7 +417,6 @@ mod tests {
             "treeView\n    src/\n        main.rs :::highlight icon(logos:rust) ## entry point\n    Cargo.toml",
             &colors(),
             16.0,
-            true,
         )
         .expect("next treeview svg");
         for expected in ["src/", "main.rs", "entry point", "Cargo.toml", "<polyline"] {
@@ -466,7 +426,6 @@ mod tests {
             "usecase\nactor Customer\nsystemBoundary \"Order system\"\n  Checkout(\"Place order\")\nend\nCustomer --> Checkout\nCheckout ..> : include Payment",
             &colors(),
             16.0,
-            true,
         )
         .expect("next usecase svg");
         for expected in ["Customer", "Order system", "Place order", "«include»", "<ellipse", "<line"] {
@@ -476,7 +435,6 @@ mod tests {
             "ishikawa\n    Blurry Photo\n    Process\n        Out of focus\n    Equipment\n        Dirty lens",
             &colors(),
             16.0,
-            true,
         )
         .expect("next ishikawa svg");
         for expected in ["Blurry Photo", "Process", "Out of focus", "Equipment", "Dirty lens", "<polyline"] {
@@ -486,7 +444,6 @@ mod tests {
             "venn\n  set Frontend\n  set Backend\n  union Frontend,Backend[\"APIs\"]",
             &colors(),
             16.0,
-            true,
         )
         .expect("next venn svg");
         for expected in ["Frontend", "Backend", "APIs", "<circle", "fill-opacity=\"0.35\""] {
@@ -496,7 +453,6 @@ mod tests {
             "wardley\nanchor Customer [0.9, 0.8]\ncomponent API [0.6, 0.5] (build)\nCustomer -> API\nevolve API 0.8\nnote \"Critical\" [0.4, 0.4]",
             &colors(),
             16.0,
-            true,
         )
         .expect("next wardley svg");
         for expected in ["Customer", "API", "Critical", "Genesis", "Commodity", "<polyline"] {
@@ -506,7 +462,6 @@ mod tests {
             "cynefin\ntitle Framework\ncomplex\n  \"One\"\ncomplicated\n  \"Two\"\nclear\n  \"Three\"\nchaotic\n  \"Four\"\ncomplex --> complicated : \"Shift\"",
             &colors(),
             16.0,
-            true,
         )
         .expect("next cynefin svg");
         for expected in ["Framework", "Complex", "Complicated", "Clear", "Chaotic", "One", "Shift", "<ellipse", "marker-end=\"url(#arrow)\""] {
@@ -516,7 +471,6 @@ mod tests {
             "railroad-ebnf\ntitle \"Optional Sign\"\nsign = \"+\" | \"-\" ;\nnumber = sign? digit+ ;\n",
             &colors(),
             16.0,
-            true,
         )
         .expect("next railroad svg");
         for expected in ["Optional Sign", "sign", "number", "digit", "+", "<rect", "<polyline", "<circle", "marker-end=\"url(#arrow)\""] {
@@ -526,32 +480,30 @@ mod tests {
             "agentflow TB\nflow reviewer[\"Review Agent\"]\n  changes[\"Gather changes\"]@{ shape: input }\n  analyse[\"Analyse diff\"]@{ shape: task }\n  lint[\"run_linter\"]@{ shape: tool }\n  ok[\"Clean?\"]@{ shape: decision }\n  changes --> analyse --> lint --> ok\nend\ncheck[\"Tests pass?\"]@{ shape: decision }\nfix[\"Fix the build\"]@{ shape: task }\nlogs[\"Build logs\"]@{ shape: refdoc }\ncheck -- no --> fix\nfix --x check\nfix -.- logs\n",
             &colors(),
             16.0,
-            true,
         )
         .expect("next agentflow svg");
         for expected in ["Review Agent", "Gather changes", "Analyse diff", "run_linter", "Clean?", "Tests pass?", "Fix the build", "Build logs", "no", "linearGradient", "stroke-dasharray=\"5 4\""] {
             assert!(agentflow.contains(expected), "Next Agentflow SVG missing {expected:?}: {agentflow}");
         }
         let source = "flowchart TD\n    A[Start] --> B{Choice}\n    B -->|Yes| C[Left]\n    B -->|No| D[Right]";
-        let smooth = mermaid_svg_with_appearance(source, &colors(), 16.0, true, milly_mermaid::Appearance::default()).unwrap();
+        let smooth = mermaid_svg_with_appearance(source, &colors(), 16.0, milly_mermaid::Appearance::default()).unwrap();
         assert!(smooth.contains(" Q "), "default SVG connectors should be smooth: {smooth}");
         let mut straight = milly_mermaid::Appearance::default();
         straight.smooth_connectors = false;
         straight.gradients = false;
         straight.line_scale = 2.0;
-        let flat = mermaid_svg_with_appearance(source, &colors(), 16.0, true, straight).unwrap();
+        let flat = mermaid_svg_with_appearance(source, &colors(), 16.0, straight).unwrap();
         assert!(!flat.contains(" Q "), "straight connectors should have no rounded corners: {flat}");
         assert!(!flat.contains("linearGradient"), "gradients off should use a flat stroke: {flat}");
         assert!(flat.contains("stroke-width=\"3.00\""), "line scale should widen connector strokes: {flat}");
         let mut compact = milly_mermaid::Appearance::default();
         compact.density = 0.7;
-        let compact_svg = mermaid_svg_with_appearance(source, &colors(), 16.0, true, compact).unwrap();
+        let compact_svg = mermaid_svg_with_appearance(source, &colors(), 16.0, compact).unwrap();
         assert_ne!(smooth, compact_svg, "density must affect the exported layout");
         let event = mermaid_svg_with_appearance(
             "eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("event modeling svg");
@@ -562,7 +514,6 @@ mod tests {
             "yaml\ndirection LR\nname: deploy-docs\njobs:\n  build:\n    runs-on: ubuntu-latest",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("yaml svg");
@@ -573,7 +524,6 @@ mod tests {
             "timeline\n    title History\n    section Web\n        2002 : LinkedIn\n    section Social\n        2004 : Facebook : Google\n            : Instagram",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("timeline svg");
@@ -584,7 +534,6 @@ mod tests {
             "---\nconfig:\n  packet:\n    bitsPerRow: 16\n    bitOrder: descending\n---\npacket\ntitle TCP Packet\n0-7: \"DATA\"\n8-11: \"TYPE\"\n12: \"EN\"\n13-15: \"RESERVED\"",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("packet svg");
@@ -595,7 +544,6 @@ mod tests {
             "quadrantChart\ntitle Reach and engagement\nx-axis Low Reach --> High Reach\ny-axis Low Engagement --> High Engagement\nquadrant-1 We should expand\nquadrant-2 Need to promote\nquadrant-3 Re-evaluate\nquadrant-4 May be improved\nCampaign A: [0.3, 0.6]\nCampaign B:::warm: [0.7, 0.8]\nclassDef warm color: #ff3300, radius: 12",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("quadrant svg");
@@ -606,7 +554,6 @@ mod tests {
             "radar\ntitle Restaurant Comparison\naxis food[\"Food Quality\"], service[\"Service\"], price[\"Price\"]\naxis ambiance[\"Ambiance\"]\ncurve a[\"Restaurant A\"]{4, 3, 2, 4}\ncurve b[\"Restaurant B\"]{3, 4, 3, 3}\ngraticule polygon\nmax 5",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("radar svg");
@@ -617,7 +564,6 @@ mod tests {
             "---\nconfig:\n  treemap:\n    valueFormat: '$0,0'\n---\ntreemap\n\"Products\"\n    \"Electronics\"\n        \"Phones\": 50\n        \"Computers\": 30\n    \"Clothing\"\n        \"Men's\": 40\n        \"Women's\": 40:::important\nclassDef important fill:#f96",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("treemap svg");
@@ -628,7 +574,6 @@ mod tests {
             "journey\ntitle My working day\nsection Go to work\n  Make tea: 5: Me\n  Go upstairs: 3: Me, Cat\nsection Go home\n  Go downstairs: 5: Me\n  Sit down: 4: Me, Cat",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("journey svg");
@@ -639,7 +584,6 @@ mod tests {
             "requirementDiagram\ndirection LR\nrequirement test_req {\n id: 1\n text: the test text.\n risk: high\n verifymethod: test\n}\nfunctionalRequirement test_req2 {\n id: 1.1\n text: second text\n risk: low\n verifymethod: inspection\n}\nelement test_entity {\n type: simulation\n docRef: reqs/test_entity\n}\ntest_entity - satisfies -> test_req2\ntest_req <- traces - test_entity",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("requirement svg");
@@ -650,7 +594,6 @@ mod tests {
             "---\nconfig:\n  pie:\n    donutHole: 0.4\n    legendPosition: bottom\n    highlightSlice: Bugs\n---\npie showData title Work split\n \"Bugs\" : 42.5\n \"Docs\" : 30\n \"Tiny\" : 0.1",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("pie svg");
@@ -661,7 +604,6 @@ mod tests {
             "---\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://tracker/#TICKET#'\n---\nkanban\n  todo[Todo]\n    a[Create docs]@{ ticket: DOC-1, priority: 'High' }\n  doing[In progress]\n    b[Fix render]@{ assigned: 'Ann', priority: 'Very High' }\n  done[Done]\n    c[Release]@{ ticket: REL-2 }",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("kanban svg");
@@ -672,7 +614,6 @@ mod tests {
             "---\nconfig:\n  xyChart:\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n---\nxychart-beta\n    title \"Sales Revenue\"\n    x-axis \"Quarter\" [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar \"Actual\" [5000, 6000, 7500]\n    line \"Plan\" [4200 \"start\", 6500, 8000 \"peak\"]",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("xychart svg");
@@ -683,7 +624,6 @@ mod tests {
             "gantt\n    title Release plan\n    dateFormat YYYY-MM-DD\n    axisFormat %d.%m\n    excludes weekends\n    section Diagrams\n      Layout :done, a1, 2027-01-10, 3d\n      Rendering :active, a2, after a1, 5d\n    section Check\n      Mobile :a3, after a2, 2d\n      Release :milestone, m1, after a3, 0d\n      Mark :vert, v1, 2027-01-20, 0d",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("gantt svg");
@@ -694,7 +634,6 @@ mod tests {
             "sankey-beta\nA,B,10\nB,C,5\nA,C,5",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("sankey svg");
@@ -705,7 +644,6 @@ mod tests {
             "---\ntitle: Release flow\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout main\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("gitgraph svg");
@@ -716,7 +654,6 @@ mod tests {
             "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("block svg");
@@ -727,7 +664,6 @@ mod tests {
             "architecture\n    group local(cloud)[Computer]\n    service editor(server)[Editor] in local\n    service index(database)[Index] in local\n    service sync(internet)[Cloud]\n    editor:R --> L:index\n    index:R --> L:sync",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("architecture svg");
@@ -738,7 +674,6 @@ mod tests {
             "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("c4 svg");
@@ -749,7 +684,6 @@ mod tests {
             "mindmap\n  root((Milly))\n    Editor\n      Live preview\n      ::icon(fa fa-book)\n    Research{{Research}}\n      Uses[Uses]:::urgent\nclassDef urgent fill:#f96",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("mindmap svg");
@@ -760,7 +694,6 @@ mod tests {
             "classDiagram\n    direction LR\n    class Animal {\n        +String name\n        +eat() void\n    }\n    class Repository~T~ {\n        <<interface>>\n        +find(id) T\n    }\n    class Duck\n    Animal <|-- Duck : inherits\n    Repository <|.. Duck : implements\n    Duck ..> Owner : obeys",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("class svg");
@@ -771,7 +704,6 @@ mod tests {
             "stateDiagram-v2\n    [*] --> Idle\n    Idle --> Active: start\n    state Active {\n        [*] --> Loading\n        Loading --> Ready: loaded\n        state Ready {\n            [*] --> Viewing\n            Viewing --> Editing: edit\n        }\n    }\n    Active --> Error: fail\n    Error --> [*]\n    state Check <<choice>>\n    Error --> Check\n    Check --> Done\n    state split <<fork>>\n    Done --> split\n    note right of Idle: idle note",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("state svg");
@@ -782,7 +714,6 @@ mod tests {
             "erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER |o..o{ PROFILE : has\n    CUSTOMER {\n        string name\n        string custNumber PK\n    }\n    ORDER {\n        int id PK\n    }",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("er svg");
@@ -793,7 +724,6 @@ mod tests {
             "sequenceDiagram\n    autonumber\n    box Aqua Client\n        participant A as Alice\n        actor B as Bob\n    end\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great!\n    Note over A,B: Note over Alice,Bob\n    alt ok\n        B->>A: Thanks\n    else fail\n        A->>B: Retry\n    end",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("sequence svg");
@@ -804,7 +734,6 @@ mod tests {
             "zenuml\n    title Sequence\n    @Actor Client\n    @Starter(Client)\n    A.method() {\n        B.call()\n    }",
             &colors(),
             16.0,
-            true,
             milly_mermaid::Appearance::default(),
         )
         .expect("zenuml svg");
@@ -814,12 +743,11 @@ mod tests {
     }
 
     #[test]
-    fn next_mermaid_svg_keeps_flowchart_link_and_shape_semantics() {
+    fn mermaid_svg_keeps_flowchart_link_and_shape_semantics() {
         let svg = mermaid_svg_with(
             "flowchart LR\n    A(-Oval-) o--o B\n    B ---->|long| C\n    C ~~~ D\n",
             &colors(),
             16.0,
-            true,
         )
         .expect("Next flowchart svg");
         assert!(svg.contains("<ellipse"), "ellipse shape should stay an ellipse: {svg}");
@@ -854,7 +782,6 @@ mod tests {
                 body,
                 &colors(),
                 16.0,
-                true,
                 milly_mermaid::Appearance::default(),
             )
             .unwrap_or_else(|| panic!("Next export failed for migrated block: {head}"));

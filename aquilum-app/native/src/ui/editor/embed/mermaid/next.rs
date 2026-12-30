@@ -3938,8 +3938,68 @@ fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
     }
 }
 
+const VERTICAL_WIDTH: f64 = 480.0;
+
+/// Rewrites horizontal flowchart directions to top-down on narrow screens.
+fn vertical_source(source: &str) -> std::borrow::Cow<'_, str> {
+    let mut out = String::with_capacity(source.len());
+    let mut changed = false;
+    let mut front = false;
+    for (index, line) in source.lines().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        let trimmed = line.trim();
+        if trimmed == "---" {
+            front = !front;
+            out.push_str(line);
+            continue;
+        }
+        if front || trimmed.is_empty() || trimmed.starts_with("%%") {
+            out.push_str(line);
+            continue;
+        }
+        let rewritten = vertical_line(line);
+        changed |= rewritten.is_some();
+        out.push_str(rewritten.as_deref().unwrap_or(line));
+    }
+    if changed {
+        std::borrow::Cow::Owned(out)
+    } else {
+        std::borrow::Cow::Borrowed(source)
+    }
+}
+
+fn vertical_line(line: &str) -> Option<String> {
+    let indent = line.len() - line.trim_start().len();
+    let rest = &line[indent..];
+    let first_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let first = rest[..first_end].to_ascii_lowercase();
+    if !matches!(
+        first.as_str(),
+        "flowchart" | "flowchart-elk" | "graph" | "direction"
+    ) {
+        return None;
+    }
+    let after_first = &rest[first_end..];
+    let gap = after_first.len() - after_first.trim_start().len();
+    let after_dir = &after_first[gap..];
+    let dir_end = after_dir.find(char::is_whitespace).unwrap_or(after_dir.len());
+    let dir = &after_dir[..dir_end];
+    if !matches!(dir, "LR" | "RL" | "lr" | "rl") {
+        return None;
+    }
+    let at = indent + first_end + gap;
+    Some(format!("{}TD{}", &line[..at], &line[at + dir.len()..]))
+}
+
 pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>) -> Option<Drawing> {
-    let scene = milly_mermaid::parse(source)?;
+    use std::sync::Once;
+    static FONTS: Once = Once::new();
+    FONTS.call_once(|| mermaid_rs_renderer::use_fonts(&crate::ui::theme::inter_upright()));
+    let vertical = (!print && available < VERTICAL_WIDTH).then(|| vertical_source(source));
+    let normalized = vertical.as_deref().unwrap_or(source);
+    let scene = milly_mermaid::parse(normalized)?;
     let font_size = BODY.round() as u8;
     let mut measure = |text: &str, _size: f64| {
         let layout = make(&Spec::plain(text, Font::Ui(font_size), TEXT));

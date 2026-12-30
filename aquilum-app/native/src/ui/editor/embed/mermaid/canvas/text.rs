@@ -49,87 +49,12 @@ pub(in super::super) struct Text {
     pub width: f64,
 }
 
-impl Text {
-    pub fn height(&self) -> f64 {
-        self.lines.iter().map(|l| tall(l, FONT)).sum()
-    }
-}
-
-pub(in super::super) fn wrap(text: &str, max: f64) -> Text {
-    let mut lines = Vec::new();
-    let text = text.replace("<br/>", "\n").replace("<br>", "\n");
-    let text = if text.contains("$$") { text } else { text.replace("\\n", "\n") };
-    for line in text.split('\n') {
-        if line.contains("$$") {
-            lines.push(line.trim().to_owned());
-            continue;
-        }
-        let mut current = String::new();
-        for word in line.split_whitespace() {
-            let longer = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
-            if current.is_empty() || width(&longer, FONT) <= max {
-                current = longer;
-            } else {
-                lines.push(std::mem::replace(&mut current, word.to_owned()));
-            }
-        }
-        lines.push(current);
-    }
-    let widest = lines.iter().map(|l| width(l, FONT)).fold(0.0, f64::max);
-    Text { lines, width: widest }
-}
-
 pub(in super::super) fn single(text: &str) -> Text {
     Text { lines: vec![text.to_owned()], width: width(text, FONT) }
 }
 
 pub(in super::super) fn chip_rect(at: Point, text: &Text) -> Rect {
     Label::block(at, text, CHIP, SECONDARY).rect().inflate(size::GAP_MD, size::GAP_XS)
-}
-
-pub(in super::super) fn ellipsize(text: &str, max_width: f64, font: f64) -> String {
-    if width(text, font) <= max_width {
-        return text.to_owned();
-    }
-    let mut out = String::new();
-    for ch in text.chars() {
-        let mut probe = out.clone();
-        probe.push(ch);
-        if width(&format!("{probe}…"), font) > max_width {
-            break;
-        }
-        out.push(ch);
-    }
-    out.push('…');
-    out
-}
-
-pub(in super::super) fn fit_lines(text: &str, max_width: f64, max_lines: usize, font: f64) -> Text {
-    let mut lines: Vec<String> = Vec::new();
-    let mut current = String::new();
-    for word in text.split_whitespace() {
-        let candidate = if current.is_empty() { word.to_owned() } else { format!("{current} {word}") };
-        if width(&candidate, font) <= max_width || current.is_empty() {
-            current = candidate;
-        } else {
-            lines.push(ellipsize(&current, max_width, font));
-            current = word.to_owned();
-        }
-    }
-    if !current.is_empty() {
-        lines.push(ellipsize(&current, max_width, font));
-    }
-    if lines.len() > max_lines {
-        lines.truncate(max_lines);
-        if let Some(last) = lines.last_mut() {
-            *last = ellipsize(&format!("{last}…"), max_width, font);
-        }
-    }
-    if lines.is_empty() {
-        lines.push(String::new());
-    }
-    let widest = lines.iter().map(|line| width(line, font)).fold(0.0, f64::max);
-    Text { lines, width: widest }
 }
 
 pub(in super::super) fn clean(line: &str) -> String {

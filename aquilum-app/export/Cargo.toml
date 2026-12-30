@@ -15,7 +15,6 @@ base64.workspace = true
 pulldown-cmark.workspace = true
 zip.workspace = true
 image.workspace = true
-mermaid-rs-renderer = { version = "=0.3.1", default-features = false }
 resvg = { version = "0.47", default-features = false, features = ["text", "system-fonts"] }
 ttf-parser = "0.25"
 ratex-parser.workspace = true

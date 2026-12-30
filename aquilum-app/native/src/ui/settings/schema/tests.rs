@@ -1819,20 +1819,17 @@ fn plugin_advanced_settings_show_safe_mode_and_the_local_journal() {
 }
 
 #[test]
-fn mermaid_engine_setting_offers_classic_and_next_preview() {
+fn mermaid_settings_have_appearance_but_no_engine_selector() {
     let config = AppConfig::default();
     let ctx = Context::new(1.0);
-    let rows: Vec<_> = blocks(Section::Mermaid, &config, &ctx).into_iter().flat_map(|block| block.rows).collect();
-    let row = rows.iter().find(|row| row.label == t("settings.mermaid.engine")).expect("Mermaid engine row");
-    let Control::Segmented { options, selected } = &row.control else { panic!("Mermaid engine must be segmented") };
-    assert_eq!(options.len(), 2);
-    assert_eq!(*selected, 0, "Classic is the default");
-    let Some(Setter::Config(set)) = row.setter else { panic!("Mermaid engine row must update config") };
-    let mut changed = config.clone();
-    set(&mut changed, &Value::Index(1));
-    assert_eq!(changed.editor.mermaid_engine, "next");
-    set(&mut changed, &Value::Index(0));
-    assert_eq!(changed.editor.mermaid_engine, "classic");
+    let blocks = blocks(Section::Mermaid, &config, &ctx);
+    assert_eq!(blocks.len(), 1, "Mermaid settings have one appearance section");
+    let rows: Vec<_> = blocks.into_iter().flat_map(|block| block.rows).collect();
+    assert!(
+        !rows.iter().any(|row| row.label.contains("engine")),
+        "Mermaid no longer offers a Classic/Next engine switch"
+    );
+    assert!(rows.iter().any(|row| row.label == t("settings.mermaid.connectors")));
 }
 
 #[test]

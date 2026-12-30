@@ -1,7 +1,8 @@
 # milly-mermaid
 
-Pure Mermaid syntax/model layer for Milly's Next engine. No Masonry, theme or
-platform dependencies: native UI and export consume the same normalized scene.
+Pure Mermaid syntax/model layer for Milly's single Mermaid engine (Next). No
+Masonry, theme or platform dependencies: native UI and export consume the same
+normalized scene. The former Classic backend was removed on 30.12.2026.
 
 ## Invariants
 

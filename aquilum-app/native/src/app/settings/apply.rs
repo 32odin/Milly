@@ -745,7 +745,6 @@ impl App {
                     || before.editor.show_counter != after.editor.show_counter
                     || before.editor.show_reading_time != after.editor.show_reading_time
                     || before.editor.yaml_properties != after.editor.yaml_properties
-                    || before.editor.mermaid_engine != after.editor.mermaid_engine
                     || mermaid_style_changed;
                 let fonts_changed = before.ui.font != after.ui.font
                     || before.editor.font != after.editor.font
