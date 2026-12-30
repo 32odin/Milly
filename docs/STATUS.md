@@ -6,15 +6,24 @@
 
 ## Where we are
 
-- **Milly 0.7.3 Beta prepared (30.12.2026):** versions `0.7.3` in
+- **Milly 0.7.3 Beta published (30.12.2026):** versions `0.7.3` in
   `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
   `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.3] - 2026-12-30`
   and `docs/RELEASE-NOTES-0.7.3.md` cover the single-engine Mermaid Next
   overhaul, appearance settings, semantic parity/icons/labels, plugin API v18
-  and green Linux CI. Release-candidate gates passed: full workspace tests
-  3348 passed / 0 failed / 61 ignored, clippy new crates and `milly-mermaid`,
-  `milly-cli i18n check` clean, `ui::lint` 5. Tag/release pending Linux
-  What's new reference refresh.
+  and green Linux CI. Release gates passed: full workspace tests 3348 passed /
+  0 failed / 61 ignored, clippy new crates and `milly-mermaid`, `milly-cli
+  i18n check` clean, `ui::lint` 5, visual regression 88/88 with refreshed
+  What's new refs, and the dependency gate after updating `zbus`/`zvariant`
+  for RUSTSEC-2026-0741. Tag `v0.7.3` is at `6dbe593a`; Release run
+  `52778755052` is green with `skip_macos=true` (macOS runners unavailable)
+  across Windows x64/arm64, Linux, Android, signing and manifest. **Milly
+  0.7.3 Beta** is published as latest at
+  https://github.com/32odin/Milly/releases/tag/v0.7.3 with 24 assets (10
+  packages, 10 signatures, PKGBUILD/SRCINFO, `latest.json`,
+  `SHA256SUMS.txt`); local checksums verified 23/23, live feed matches the
+  artifact and the live updater signature test passed. Optional Windows
+  manual smoke remains.
 - **Mermaid icon pack name variants (30.12.2026):** the built-in icon-glyph
   registry resolves pack prefixes, common style suffixes (`-outline`, `-fill`,
   `-sharp`, `-o`, etc.) and semantic name segments, so variants such as

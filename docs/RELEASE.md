@@ -699,9 +699,23 @@ formats without changing the app binary:
 - [x] Refresh Linux visual references for the 0.7.3 What's new changelog
       (`screen-dark-whats-new.png`, `screen-light-whats-new.png` from the
       Linux `visual-references` artifact).
-- [ ] Push tag `v0.7.3` (annotated) and run the **Release** workflow.
-- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.3.md` and verify
-      the live updater feed.
+- [x] Push tag `v0.7.3` (annotated, points at `6dbe593a`; moved from
+      `2058fdb0` before publication to include the deferred-macOS release
+      note) and run the **Release** workflow. The first run (`52775790384`)
+      passed Windows/Linux/Android but its macOS jobs were cancelled after
+      15 minutes waiting for the `macos-26-intel` hosted runner; rerun
+      `52778755052` with `skip_macos=true` is green across preflight, Windows
+      x64/arm64 NSIS + portable ZIP, Linux AppImage/deb/rpm/Flatpak/AUR,
+      Android APK, signing jobs and manifest.
+- [x] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.3.md` and verify
+      the live updater feed. **Milly 0.7.3 Beta** is published as latest at
+      https://github.com/32odin/Milly/releases/tag/v0.7.3 with 24 assets (10
+      packages, 10 signatures, `latest.json`, `SHA256SUMS.txt`, `PKGBUILD`,
+      `SRCINFO`; macOS packages deferred); local `SHA256SUMS.txt` verified
+      23/23 files, live `latest.json` (version `0.7.3`, 9 platform entries)
+      and live `SHA256SUMS.txt` match the artifact byte-for-byte, and the
+      ignored `updater::tests::verifies_real_release_signature` test passed
+      against the live feed and downloaded installer.
 - [ ] Windows debug/manual smoke on the release commit.
 
 ## Next release: 0.7.2 Beta (prepared)

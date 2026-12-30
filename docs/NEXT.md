@@ -10,14 +10,26 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [x] **Milly 0.7.3 Beta prepared (30.12.2026):** versions `0.7.3` in
-  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
-  `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.3] - 2026-12-30`
-  and `docs/RELEASE-NOTES-0.7.3.md`. Release gates passed: full `cargo test
-  --workspace --locked -- --test-threads=8` (3348 passed, 0 failed,
-  61 ignored), clippy for new crates and `milly-mermaid`, `milly-cli i18n
-  check` clean (2 languages), `ui::lint` 5, `git diff --check`. Tag `v0.7.3`
-  and release publication pending Linux What's new reference refresh.
+- [x] **Milly 0.7.3 Beta prepared and published (30.12.2026):** versions
+  `0.7.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+  `package.json`, `package-lock.json`, `Cargo.lock`; `CHANGELOG.md`
+  `[0.7.3] - 2026-12-30` and `docs/RELEASE-NOTES-0.7.3.md` cover the
+  single-engine Mermaid Next overhaul, appearance settings, semantic
+  parity/icons/labels, plugin API v18 and green Linux CI. Release gates
+  passed: full `cargo test --workspace --locked -- --test-threads=8` (3348
+  passed, 0 failed, 61 ignored), clippy for new crates and `milly-mermaid`,
+  `milly-cli i18n check` clean (2 languages), `ui::lint` 5, Linux visual
+  regression 88/88 after refreshing the What's new dark/light references, and
+  `git diff --check`; the dependency gate caught RUSTSEC-2026-0741, fixed by
+  updating `zbus`/`zvariant`, and passed on `2058fdb0`. Tag `v0.7.3` points at
+  `6dbe593a`; Release run `52778755052` is green with `skip_macos=true`
+  (macOS `macos-26-intel` hosted runners were unavailable) across Windows
+  x64/arm64, Linux, Android, signing and manifest. **Milly 0.7.3 Beta** is
+  published as latest at https://github.com/32odin/Milly/releases/tag/v0.7.3
+  with 24 assets (10 packages, 10 signatures, PKGBUILD/SRCINFO, latest.json,
+  SHA256SUMS.txt; macOS deferred to 0.7.2); local checksums verified 23/23,
+  live feed/SHA256SUMS match the artifact, and the live updater signature test
+  passed. Optional Windows manual smoke remains.
 - [x] **Mermaid remaining limits - icon pack name variants (30.12.2026):**
   the shared icon-glyph registry now resolves Iconify/Font Awesome prefixes,
   common style suffixes (`-outline`, `-fill`, `-sharp`, `-o`, etc.) and
@@ -1407,13 +1419,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: **Milly 0.7.2 Beta is published** as the latest release at
-tag `v0.7.2` (`083504fa`) from green Release run `52457208487` across all
-platforms and manifest: 30 assets; local/live checksums and updater signature
-verified. `main` has the single Mermaid Next pipeline with semantic-gap polish
-complete, green Linux Application checks and Visual regression
-(`52758774831`/`52758774956` on `a7266458`), and refreshed docs `80b0ca5f`.
-Optional Windows manual smoke remains; the next milestone scope is open.
+State at handoff: **Milly 0.7.3 Beta is published** as the latest release at
+tag `v0.7.3` (`6dbe593a`) from green Release run `52778755052` with
+`skip_macos=true` across Windows x64/arm64, Linux, Android, signing and
+manifest: 24 assets (macOS packages deferred while the `macos-26-intel`
+hosted runner pool is unavailable); local/live checksums match and the live
+updater signature test passed. `main` has the single Mermaid Next pipeline
+with semantic parity complete, green Linux Application checks and Visual
+regression, and refreshed 0.7.3 docs. Optional Windows manual smoke remains;
+the next milestone scope is open.
 
 ## Now
 
