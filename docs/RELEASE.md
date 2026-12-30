@@ -692,8 +692,10 @@ formats without changing the app binary:
       passed, 0 failed, 61 ignored); clippy `--locked --no-deps -- -D warnings`
       for the new crates and `milly-mermaid` passed; `milly-cli i18n check`
       reported 2 languages with no missing/extra keys; `ui::lint` 5; `git diff
-      --check` passed. Local `cargo deny` is not installed; the Deny workflow
-      runs on push (no dependency changes since 0.7.2).
+      --check` passed. The Deny workflow caught RUSTSEC-2026-0741 on the
+      prepared lockfile; `zbus 5.19.2`/`zvariant 5.15.2` fixed it and the gate
+      is re-run on the final release commit. Local `cargo deny` is not
+      installed.
 - [x] Refresh Linux visual references for the 0.7.3 What's new changelog
       (`screen-dark-whats-new.png`, `screen-light-whats-new.png` from the
       Linux `visual-references` artifact).

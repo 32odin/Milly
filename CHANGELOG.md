@@ -523,6 +523,13 @@ application checks and visual regression are green.
   Sequence boxes/conditions, class annotations, Block vertical arrows and
   requirement/ZenUML branches, with a real-font gallery label-overlap test.
 
+### Security
+
+- **Linux D-Bus advisory RUSTSEC-2026-0741:** updated `zbus` to `5.19.2`,
+  `zbus_macros` to `5.19.2`, `zvariant` to `5.15.2` and `zvariant_utils` to
+  `4.2.1` to fix the untrusted-data memory/panic advisory in `zvariant`;
+  no direct dependencies were added.
+
 ## [0.7.2] - 2026-12-29
 
 Milly 0.7.2 Beta is a follow-up beta for the 0.7 UX line. It closes the

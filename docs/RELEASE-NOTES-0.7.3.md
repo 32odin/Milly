@@ -67,7 +67,10 @@ no WebView. The desktop interface is native Rust on Masonry, winit and
   for new crates and `milly-mermaid` with `-D warnings`, full
   `aquilum-health` (included in the workspace run), `milly-cli i18n check`
   (2 languages, no missing or extra keys), `ui::lint` 5, Linux visual
-  regression 88/88, and `git diff --check`.
+  regression 88/88, and `git diff --check`. The dependency gate caught
+  RUSTSEC-2026-0741 in the Linux D-Bus stack; `zbus`/`zvariant` were updated
+  to the fixed versions and the Deny workflow is re-run on the release
+  commit.
 - `docs/MERMAID-NEXT.md`, `docs/MERMAID-COMPLIANCE.md` and
   `docs/MERMAID-SEMANTICS.md` record the single-engine architecture, family
   matrix and semantic audit; `vault_test/Notes/Галерея Mermaid.md` plus the
