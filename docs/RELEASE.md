@@ -680,6 +680,26 @@ formats without changing the app binary:
 - [ ] Windows debug manual smoke on the release commit (interface, editor,
       sync, export and existing vault compatibility).
 
+## Next release: 0.7.3 Beta (prepared)
+
+- [x] Bump versions to `0.7.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
+      `aquilum-app/package.json`, `aquilum-app/package-lock.json` and
+      `aquilum-app/Cargo.lock` with `scripts/set-version.ps1`.
+- [x] Add `CHANGELOG.md` `[0.7.3] - 2026-12-30` and curated GitHub notes in
+      `docs/RELEASE-NOTES-0.7.3.md`.
+- [x] Run release-candidate gates on the prepared code (2026-12-30):
+      `cargo test --workspace --locked -- --test-threads=8` passed (3348
+      passed, 0 failed, 61 ignored); clippy `--locked --no-deps -- -D warnings`
+      for the new crates and `milly-mermaid` passed; `milly-cli i18n check`
+      reported 2 languages with no missing/extra keys; `ui::lint` 5; `git diff
+      --check` passed. Local `cargo deny` is not installed; the Deny workflow
+      runs on push (no dependency changes since 0.7.2).
+- [ ] Refresh Linux visual references for the 0.7.3 What's new changelog.
+- [ ] Push tag `v0.7.3` (annotated) and run the **Release** workflow.
+- [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.3.md` and verify
+      the live updater feed.
+- [ ] Windows debug/manual smoke on the release commit.
+
 ## Next release: 0.7.2 Beta (prepared)
 
 - [x] Bump versions to `0.7.2` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,

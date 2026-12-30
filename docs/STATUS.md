@@ -6,6 +6,15 @@
 
 ## Where we are
 
+- **Milly 0.7.3 Beta prepared (30.12.2026):** versions `0.7.3` in
+  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
+  `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.3] - 2026-12-30`
+  and `docs/RELEASE-NOTES-0.7.3.md` cover the single-engine Mermaid Next
+  overhaul, appearance settings, semantic parity/icons/labels, plugin API v18
+  and green Linux CI. Release-candidate gates passed: full workspace tests
+  3348 passed / 0 failed / 61 ignored, clippy new crates and `milly-mermaid`,
+  `milly-cli i18n check` clean, `ui::lint` 5. Tag/release pending Linux
+  What's new reference refresh.
 - **Mermaid icon pack name variants (30.12.2026):** the built-in icon-glyph
   registry resolves pack prefixes, common style suffixes (`-outline`, `-fill`,
   `-sharp`, `-o`, etc.) and semantic name segments, so variants such as

@@ -5,10 +5,20 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.7.3] - 2026-12-30
+
+Milly 0.7.3 Beta completes the Mermaid Next overhaul: every official Mermaid
+family renders through one shared model/layout with native and SVG painters,
+global appearance controls, semantic parity fixes and built-in icon/label
+support; plugin scene command hits now pass arguments through API v18; Linux
+application checks and visual regression are green.
 
 ### Added
 
+- **Plugin API v18 - scene command hit arguments:** scene hits
+  `command:<id>|<arg>` run the command with `Host::command_argument()`
+  (Lua `ctx.args.value`); the argument is cleared after each run and the
+  existing permission/owner path is unchanged (ADR-0075).
 - **Mermaid Flowchart subgraph direction:** `direction TB/BT/LR/RL` inside
   isolated top-level subgraphs now reflows their nodes/edges/groups in the
   requested orientation, while subgraphs with node links outside inherit the

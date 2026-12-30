@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Milly 0.7.3 Beta prepared (30.12.2026):** versions `0.7.3` in
+  `aquilum-app/{core,native,android,cli}/Cargo.toml`, `package.json`,
+  `package-lock.json`, `Cargo.lock`; `CHANGELOG.md` `[0.7.3] - 2026-12-30`
+  and `docs/RELEASE-NOTES-0.7.3.md`. Release gates passed: full `cargo test
+  --workspace --locked -- --test-threads=8` (3348 passed, 0 failed,
+  61 ignored), clippy for new crates and `milly-mermaid`, `milly-cli i18n
+  check` clean (2 languages), `ui::lint` 5, `git diff --check`. Tag `v0.7.3`
+  and release publication pending Linux What's new reference refresh.
 - [x] **Mermaid remaining limits - icon pack name variants (30.12.2026):**
   the shared icon-glyph registry now resolves Iconify/Font Awesome prefixes,
   common style suffixes (`-outline`, `-fill`, `-sharp`, `-o`, etc.) and
