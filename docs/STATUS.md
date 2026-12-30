@@ -23,7 +23,8 @@
   hues and the named shape catalog maps aliases with text/triangle geometry;
   Block accepts inline nested group tokens; Use Case actor variants paint
   distinct vector glyphs; built-in icon-glyph registry paints common
-  TreeView/Mindmap icons. Further documented family gaps are next.
+  TreeView/Mindmap icons; Flowchart honors isolated subgraph directions.
+  Further documented family gaps are next.
 - **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
   through the single Next parser/model/layout + native/SVG painter pipeline.
   Removed the Classic backend, engine switch, legacy native renderers, export

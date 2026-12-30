@@ -1,7 +1,7 @@
 //! Deterministic layered layout for the neutral Mermaid scene.
 //! Pure geometry: callers supply text measurement and paint the result.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use crate::{
@@ -2006,6 +2006,18 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             }
         }
     }
+    let mut dimensions = (width, height);
+    apply_subgraph_directions(
+        scene,
+        &mut placed,
+        &mut edges,
+        &mut groups,
+        &mut dimensions,
+        measure,
+        options,
+    );
+    width = dimensions.0;
+    height = dimensions.1;
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups
         .iter()
@@ -2045,6 +2057,236 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         groups,
         model: None,
     }
+}
+
+fn parse_layout_direction(value: &str) -> Option<Direction> {
+    match value.trim().to_ascii_uppercase().as_str() {
+        "TB" | "TD" => Some(Direction::TopDown),
+        "BT" => Some(Direction::BottomTop),
+        "LR" => Some(Direction::LeftRight),
+        "RL" => Some(Direction::RightLeft),
+        _ => None,
+    }
+}
+
+fn apply_subgraph_directions(
+    scene: &Scene,
+    placed: &mut [PlacedNode],
+    edges: &mut [RoutedEdge],
+    groups: &mut [LaidGroup],
+    dimensions: &mut (f64, f64),
+    measure: Measure<'_>,
+    options: Options,
+) {
+    let candidates: Vec<(usize, Direction)> = scene
+        .groups
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.parent.is_none())
+        .filter_map(|(index, group)| {
+            let target = group
+                .metadata
+                .get("direction")
+                .and_then(|value| parse_layout_direction(value))?;
+            (target != scene.direction).then_some((index, target))
+        })
+        .collect();
+    if candidates.is_empty() {
+        return;
+    }
+    let node_ids: HashSet<&str> = scene.nodes.iter().map(|node| node.id.as_str()).collect();
+    let mut moved_any = false;
+    for (group_index, target) in candidates {
+        let group = &scene.groups[group_index];
+        let members: HashSet<String> = group.members.iter().cloned().collect();
+        if members.is_empty() {
+            continue;
+        }
+        let crossing = scene.edges.iter().any(|edge| {
+            if !node_ids.contains(edge.from.as_str()) || !node_ids.contains(edge.to.as_str()) {
+                return false;
+            }
+            members.contains(&edge.from) != members.contains(&edge.to)
+        });
+        if crossing {
+            continue;
+        }
+        let group_id = group.id.as_str();
+        let mut temp_groups = Vec::new();
+        for (index, candidate) in scene.groups.iter().enumerate() {
+            let mut ancestor = candidate.parent.as_deref();
+            let mut inside = index == group_index;
+            while let Some(parent) = ancestor {
+                if parent == group_id {
+                    inside = true;
+                    break;
+                }
+                ancestor = scene
+                    .groups
+                    .iter()
+                    .find(|group| group.id == parent)
+                    .and_then(|group| group.parent.as_deref());
+            }
+            if inside {
+                let mut cloned = candidate.clone();
+                if index == group_index {
+                    cloned.metadata.remove("direction");
+                }
+                temp_groups.push(cloned);
+            }
+        }
+        let temp_scene = Scene {
+            family: "flowchart".to_owned(),
+            direction: target,
+            title: None,
+            metadata: BTreeMap::new(),
+            directives: Vec::new(),
+            nodes: scene
+                .nodes
+                .iter()
+                .filter(|node| members.contains(&node.id))
+                .cloned()
+                .collect(),
+            edges: scene
+                .edges
+                .iter()
+                .filter(|edge| members.contains(&edge.from) && members.contains(&edge.to))
+                .cloned()
+                .collect(),
+            groups: temp_groups,
+            styles: Vec::new(),
+            class_defs: BTreeMap::new(),
+            model: None,
+        };
+        let local = layout(&temp_scene, &mut *measure, options);
+        let mut local_min_x = f64::INFINITY;
+        let mut local_min_y = f64::INFINITY;
+        let mut local_max_x = f64::NEG_INFINITY;
+        let mut local_max_y = f64::NEG_INFINITY;
+        let mut include = |x: f64, y: f64| {
+            local_min_x = local_min_x.min(x);
+            local_min_y = local_min_y.min(y);
+            local_max_x = local_max_x.max(x);
+            local_max_y = local_max_y.max(y);
+        };
+        for node in &local.nodes {
+            include(node.x, node.y);
+            include(node.x + node.w, node.y + node.h);
+        }
+        for group in &local.groups {
+            include(group.x, group.y);
+            include(group.x + group.w, group.y + group.h);
+        }
+        for edge in &local.edges {
+            for point in &edge.points {
+                include(point.x, point.y);
+            }
+            if let Some(point) = edge.label_at {
+                include(point.x, point.y);
+            }
+        }
+        if !local_min_x.is_finite() {
+            continue;
+        }
+        let mut current_bottom = 0.0f64;
+        for node in placed.iter() {
+            current_bottom = current_bottom.max(node.y + node.h);
+        }
+        for group in groups.iter() {
+            current_bottom = current_bottom.max(group.y + group.h);
+        }
+        for edge in edges.iter() {
+            for point in &edge.points {
+                current_bottom = current_bottom.max(point.y);
+            }
+        }
+        let gap = options.rank_gap * 0.5 + options.group_pad * 2.0;
+        let dx = options.margin - local_min_x;
+        let dy = current_bottom + gap - local_min_y;
+        for local_node in &local.nodes {
+            if let Some(node) = placed.iter_mut().find(|node| node.id == local_node.id) {
+                node.x = local_node.x + dx;
+                node.y = local_node.y + dy;
+            }
+        }
+        for local_group in &local.groups {
+            if let Some(group) = groups.iter_mut().find(|group| group.id == local_group.id) {
+                group.x = local_group.x + dx;
+                group.y = local_group.y + dy;
+                group.w = local_group.w;
+                group.h = local_group.h;
+            }
+        }
+        let internal: Vec<usize> = edges
+            .iter()
+            .enumerate()
+            .filter(|(_, edge)| members.contains(&edge.from) && members.contains(&edge.to))
+            .map(|(index, _)| index)
+            .collect();
+        for (index, local_edge) in internal.into_iter().zip(local.edges.iter()) {
+            let edge = &mut edges[index];
+            edge.points = local_edge
+                .points
+                .iter()
+                .map(|point| Point::new(point.x + dx, point.y + dy))
+                .collect();
+            edge.label_at = local_edge
+                .label_at
+                .map(|point| Point::new(point.x + dx, point.y + dy));
+        }
+        moved_any = true;
+    }
+    if !moved_any {
+        return;
+    }
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    let mut include = |x: f64, y: f64| {
+        min_x = min_x.min(x);
+        min_y = min_y.min(y);
+        max_x = max_x.max(x);
+        max_y = max_y.max(y);
+    };
+    for node in placed.iter() {
+        include(node.x, node.y);
+        include(node.x + node.w, node.y + node.h);
+    }
+    for group in groups.iter() {
+        include(group.x, group.y);
+        include(group.x + group.w, group.y + group.h);
+    }
+    for edge in edges.iter() {
+        for point in &edge.points {
+            include(point.x, point.y);
+        }
+        if let Some(point) = edge.label_at {
+            include(point.x, point.y);
+        }
+    }
+    let shift_x = options.margin - min_x;
+    let shift_y = options.margin - min_y;
+    for node in placed.iter_mut() {
+        node.x += shift_x;
+        node.y += shift_y;
+    }
+    for group in groups.iter_mut() {
+        group.x += shift_x;
+        group.y += shift_y;
+    }
+    for edge in edges.iter_mut() {
+        for point in &mut edge.points {
+            point.x += shift_x;
+            point.y += shift_y;
+        }
+        if let Some(point) = &mut edge.label_at {
+            point.x += shift_x;
+            point.y += shift_y;
+        }
+    }
+    dimensions.0 = max_x + shift_x + options.margin;
+    dimensions.1 = max_y + shift_y + options.margin;
 }
 
 fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) -> Layout {

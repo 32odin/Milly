@@ -1271,8 +1271,27 @@ pub fn parse(source: &str) -> Option<Scene> {
             open_groups.push(id);
         } else if statement == "end" {
             open_groups.pop();
-        } else if statement.starts_with("direction ") {
-            // Local subgraph direction is recorded through directives for now.
+        } else if let Some(rest) = statement.strip_prefix("direction ") {
+            let word = rest.trim().to_ascii_uppercase();
+            let canonical = match word.as_str() {
+                "TB" => Some(("TB", Direction::TopDown)),
+                "TD" => Some(("TD", Direction::TopDown)),
+                "BT" => Some(("BT", Direction::BottomTop)),
+                "LR" => Some(("LR", Direction::LeftRight)),
+                "RL" => Some(("RL", Direction::RightLeft)),
+                _ => None,
+            };
+            if let Some((name, direction)) = canonical {
+                if let Some(open) = open_groups.last()
+                    && let Some(group) = scene.groups.iter_mut().find(|group| group.id == *open)
+                {
+                    group
+                        .metadata
+                        .insert("direction".to_owned(), name.to_owned());
+                } else {
+                    scene.direction = direction;
+                }
+            }
             scene.directives.push(statement.to_owned());
         } else if let Some(rest) = statement.strip_prefix("classDef ") {
             parse_class_def(rest, &mut scene.class_defs);
@@ -3158,6 +3177,87 @@ mod tests {
         let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
         assert!(svg.contains("Plain") && svg.contains("Tri"), "{svg}");
         assert!(svg.contains("<polygon"), "{svg}");
+    }
+
+    #[test]
+    fn flowchart_subgraph_direction_reflows_isolated_groups_and_ignores_crossing_groups() {
+        let scene = scene(
+            "flowchart LR\n    subgraph vertical\n        direction TB\n        A[Top] --> B[Bottom]\n    end\n    subgraph horizontal\n        direction LR\n        C[Left] --> D[Right]\n    end\n",
+        );
+        assert_eq!(
+            scene
+                .groups
+                .iter()
+                .find(|group| group.id == "vertical")
+                .and_then(|group| group.metadata.get("direction"))
+                .map(String::as_str),
+            Some("TB")
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let node = |id: &str| {
+            laid.nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing node {id}"))
+        };
+        let (a, b) = (node("A"), node("B"));
+        assert!(
+            a.y + a.h <= b.y + 0.5,
+            "TB subgraph should stack vertically: A={a:?} B={b:?}"
+        );
+        let (c, d) = (node("C"), node("D"));
+        assert!(
+            c.x + c.w <= d.x + 0.5,
+            "LR subgraph should stay horizontal: C={c:?} D={d:?}"
+        );
+        assert!(
+            (c.y - d.y).abs() < 1.0,
+            "LR subgraph rows align: C={c:?} D={d:?}"
+        );
+        for (id, members) in [("vertical", ["A", "B"]), ("horizontal", ["C", "D"])] {
+            let group = laid
+                .groups
+                .iter()
+                .find(|group| group.id == id)
+                .unwrap_or_else(|| panic!("missing group {id}"));
+            for member in members {
+                let placed = node(member);
+                assert!(
+                    placed.x >= group.x
+                        && placed.y >= group.y
+                        && placed.x + placed.w <= group.x + group.w
+                        && placed.y + placed.h <= group.y + group.h,
+                    "{member} leaves group {id}: {placed:?} vs {group:?}"
+                );
+            }
+        }
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        for expected in ["Top", "Bottom", "Left", "Right", "vertical", "horizontal"] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+
+        let crossing = self::scene(
+            "flowchart LR\n    subgraph linked\n        direction TB\n        Top --> Bottom\n    end\n    Outside --> Top\n",
+        );
+        let laid = layout::layout(
+            &crossing,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let top = laid.nodes.iter().find(|node| node.id == "Top").unwrap();
+        let bottom = laid.nodes.iter().find(|node| node.id == "Bottom").unwrap();
+        assert!(
+            top.x + top.w <= bottom.x + 0.5,
+            "external node links must make the subgraph inherit LR: Top={top:?} Bottom={bottom:?}"
+        );
+        assert!(
+            (top.y - bottom.y).abs() < 1.0,
+            "crossing subgraph should not stack vertically: Top={top:?} Bottom={bottom:?}"
+        );
     }
 
     #[test]

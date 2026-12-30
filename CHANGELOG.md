@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Flowchart subgraph direction:** `direction TB/BT/LR/RL` inside
+  isolated top-level subgraphs now reflows their nodes/edges/groups in the
+  requested orientation, while subgraphs with node links outside inherit the
+  parent direction; layout/SVG/native tests and docs updated.
 - **Mermaid built-in icon glyph registry:** common TreeView/Mindmap icon
   pack/name families now resolve to distinct vector glyphs in SVG/native
   (folder/file, code/languages, book/markdown, image, data, config/package,

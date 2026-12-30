@@ -912,6 +912,28 @@ fn flowchart_style_and_link_style_paint_use_resolved_hues() {
 }
 
 #[test]
+fn flowchart_subgraph_direction_reaches_native_layout() {
+    let drawing = draw(
+        "flowchart LR\n    subgraph vertical\n        direction TB\n        Top[Top] --> Bottom[Bottom]\n    end\n",
+        700.0,
+    )
+    .unwrap();
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let center_y = |label: &str| {
+        texts
+            .iter()
+            .find(|(_, text)| text == label)
+            .map(|(rect, _)| (rect.y0 + rect.y1) / 2.0)
+            .unwrap_or_else(|| panic!("missing label {label}"))
+    };
+    assert!(
+        center_y("Bottom") > center_y("Top") + 8.0,
+        "TB subgraph should place Bottom under Top in native paint"
+    );
+}
+
+#[test]
 fn flowchart_min_length_links_reserve_extra_rank_in_native_layout() {
     let short = draw(
         "flowchart TD\n    A[One] --> B[Two]\n    B --> C[Three]\n    A --> C\n",
