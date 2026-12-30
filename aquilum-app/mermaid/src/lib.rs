@@ -2134,6 +2134,7 @@ struct Link {
     from_end: End,
     to_end: End,
     label: Option<String>,
+    length: usize,
 }
 
 fn find_link(statement: &str, from: usize) -> Option<Link> {
@@ -2163,6 +2164,7 @@ struct LinkCore {
     from_end: End,
     to_end: End,
     label: Option<String>,
+    length: usize,
 }
 
 fn marker_end(after: &str, style: EdgeStyle) -> Option<(End, usize)> {
@@ -2199,6 +2201,7 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
                 from_end,
                 to_end,
                 label: None,
+                length: 1,
             });
         }
     }
@@ -2212,6 +2215,7 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
                 from_end: End::None,
                 to_end: End::None,
                 label: None,
+                length: 1,
             });
         }
     }
@@ -2231,6 +2235,7 @@ fn link_at(statement: &str, at: usize) -> Option<Link> {
         from_end: core.from_end,
         to_end: core.to_end,
         label: core.label,
+        length: core.length,
     })
 }
 
@@ -2247,6 +2252,7 @@ fn parse_run_link(rest: &str, marker: u8, style: EdgeStyle) -> Option<LinkCore> 
             from_end: End::None,
             to_end,
             label: None,
+            length: run.saturating_sub(1).max(1),
         });
     }
     if run >= 3 {
@@ -2256,6 +2262,7 @@ fn parse_run_link(rest: &str, marker: u8, style: EdgeStyle) -> Option<LinkCore> 
             from_end: End::None,
             to_end: End::None,
             label: None,
+            length: run.saturating_sub(2).max(1),
         });
     }
     let tail = &rest[2..];
@@ -2288,16 +2295,16 @@ fn parse_run_link(rest: &str, marker: u8, style: EdgeStyle) -> Option<LinkCore> 
             let after_close = &tail[index + close_run..];
             let closing = if let Some((end, extra)) = marker_end(after_close, style) {
                 if close_run >= 2 {
-                    Some((end, close_run + extra))
+                    Some((end, close_run + extra, close_run.saturating_sub(1).max(1)))
                 } else {
                     None
                 }
             } else if close_run >= 3 {
-                Some((End::None, close_run))
+                Some((End::None, close_run, close_run.saturating_sub(2).max(1)))
             } else {
                 None
             };
-            if let Some((to_end, consumed)) = closing {
+            if let Some((to_end, consumed, length)) = closing {
                 let label = unquote(tail[..index].trim());
                 return Some(LinkCore {
                     end: 2 + index + consumed,
@@ -2305,6 +2312,7 @@ fn parse_run_link(rest: &str, marker: u8, style: EdgeStyle) -> Option<LinkCore> 
                     from_end: End::None,
                     to_end,
                     label: (!label.is_empty()).then_some(label),
+                    length,
                 });
             }
             index += close_run;
@@ -2334,6 +2342,7 @@ fn parse_dotted_link(rest: &str) -> Option<LinkCore> {
                 from_end: End::None,
                 to_end: End::Arrow,
                 label: None,
+                length: dots.max(1),
             });
         }
         return Some(LinkCore {
@@ -2342,6 +2351,7 @@ fn parse_dotted_link(rest: &str) -> Option<LinkCore> {
             from_end: End::None,
             to_end: End::None,
             label: None,
+            length: dots.max(1),
         });
     }
     let tail = &rest[after_open..];
@@ -2385,6 +2395,7 @@ fn parse_dotted_link(rest: &str) -> Option<LinkCore> {
                     from_end: End::None,
                     to_end,
                     label: (!label.is_empty()).then_some(label),
+                    length: close_dots.max(1),
                 });
             }
             index += close_dots;
@@ -2432,6 +2443,10 @@ fn parse_chain(
         let segment = strip_edge_id(&statement[cursor..end], edge_ids);
         let current = parse_node_group(segment, scene, open_groups);
         if let Some(link) = pending.take() {
+            let mut metadata = BTreeMap::new();
+            if link.length > 1 {
+                metadata.insert("min_length".to_owned(), link.length.to_string());
+            }
             for from in &previous {
                 for to in &current {
                     scene.edges.push(Edge {
@@ -2441,7 +2456,7 @@ fn parse_chain(
                         style: link.style,
                         start: link.from_end,
                         end: link.to_end,
-                        metadata: BTreeMap::new(),
+                        metadata: metadata.clone(),
                     });
                 }
             }
@@ -2600,22 +2615,61 @@ mod tests {
             (long.style, long.start, long.end),
             (EdgeStyle::Solid, End::None, End::Arrow)
         );
+        assert_eq!(
+            long.metadata.get("min_length").map(String::as_str),
+            Some("3")
+        );
+        assert_eq!(
+            edge("B", "C")
+                .metadata
+                .get("min_length")
+                .map(String::as_str),
+            Some("2")
+        );
         assert_eq!(edge("B", "C").end, End::Arrow);
         assert_eq!(edge("C", "D").end, End::Arrow);
+        assert_eq!(
+            edge("C", "D")
+                .metadata
+                .get("min_length")
+                .map(String::as_str),
+            Some("3")
+        );
         assert_eq!(edge("D", "E").style, EdgeStyle::Dotted);
         assert_eq!(edge("D", "E").end, End::Arrow);
+        assert_eq!(
+            edge("D", "E")
+                .metadata
+                .get("min_length")
+                .map(String::as_str),
+            Some("2")
+        );
         assert_eq!(edge("E", "F").style, EdgeStyle::Dotted);
         assert_eq!(edge("E", "F").end, End::None);
+        assert!(!edge("E", "F").metadata.contains_key("min_length"));
         assert_eq!(edge("F", "G").style, EdgeStyle::Thick);
         assert_eq!(edge("F", "G").end, End::None);
+        assert_eq!(
+            edge("F", "G")
+                .metadata
+                .get("min_length")
+                .map(String::as_str),
+            Some("2")
+        );
         assert_eq!(edge("G", "H").style, EdgeStyle::Thick);
         assert_eq!(edge("G", "H").end, End::None);
+        assert!(!edge("G", "H").metadata.contains_key("min_length"));
         let thick = edge("H", "I");
         assert_eq!(thick.label.as_deref(), Some("thick"));
         assert_eq!((thick.style, thick.end), (EdgeStyle::Thick, End::Arrow));
+        assert!(!thick.metadata.contains_key("min_length"));
         let dotted = edge("I", "J");
         assert_eq!(dotted.label.as_deref(), Some("dotted"));
         assert_eq!((dotted.style, dotted.end), (EdgeStyle::Dotted, End::Arrow));
+        assert_eq!(
+            dotted.metadata.get("min_length").map(String::as_str),
+            Some("2")
+        );
         assert_eq!(edge("J", "K").style, EdgeStyle::Invisible);
         assert!(
             !links
@@ -2642,6 +2696,29 @@ mod tests {
                 tight.nodes
             );
         }
+    }
+
+    #[test]
+    fn flowchart_extra_dash_min_length_extends_rank_span() {
+        let scene = scene("flowchart TD\n    A --> B\n    B --> C\n    A ----> C\n");
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let y = |id: &str| {
+            laid.nodes
+                .iter()
+                .find(|node| node.id == id)
+                .map(|node| node.y)
+                .unwrap_or_else(|| panic!("missing node {id}"))
+        };
+        let short_gap = y("B") - y("A");
+        let long_gap = y("C") - y("B");
+        assert!(
+            long_gap > short_gap + 1.0,
+            "minimum link length must reserve an extra rank: short={short_gap} long={long_gap}"
+        );
     }
 
     #[test]

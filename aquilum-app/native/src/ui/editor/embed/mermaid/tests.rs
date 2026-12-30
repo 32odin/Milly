@@ -870,6 +870,26 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
 }
 
 #[test]
+fn flowchart_min_length_links_reserve_extra_rank_in_native_layout() {
+    let short = draw(
+        "flowchart TD\n    A[One] --> B[Two]\n    B --> C[Three]\n    A --> C\n",
+        700.0,
+    )
+    .unwrap();
+    let long = draw(
+        "flowchart TD\n    A[One] --> B[Two]\n    B --> C[Three]\n    A ----> C\n",
+        700.0,
+    )
+    .unwrap();
+    assert!(
+        long.height > short.height,
+        "extra-dash link should make the native flowchart taller: short={} long={}",
+        short.height,
+        long.height
+    );
+}
+
+#[test]
 fn treeview_row_indent_and_line_thickness_reach_native_paint() {
     let base = draw("treeView\n    root/\n        child.rs\n", 700.0).unwrap();
     let configured = draw(

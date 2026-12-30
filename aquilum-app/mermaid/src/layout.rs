@@ -5964,15 +5964,21 @@ fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> V
         if from == to {
             continue;
         }
-        adjacency[from].push(to);
+        let span = edge
+            .metadata
+            .get("min_length")
+            .and_then(|length| length.parse::<usize>().ok())
+            .unwrap_or(1)
+            .max(1);
+        adjacency[from].push((to, span));
         indegree[to] += 1;
     }
     let mut queue: VecDeque<usize> = (0..count).filter(|&i| indegree[i] == 0).collect();
     let mut processed = vec![false; count];
     while let Some(from) = queue.pop_front() {
         processed[from] = true;
-        for &to in &adjacency[from] {
-            rank[to] = rank[to].max(rank[from] + 1);
+        for &(to, span) in &adjacency[from] {
+            rank[to] = rank[to].max(rank[from] + span);
             indegree[to] -= 1;
             if indegree[to] == 0 {
                 queue.push_back(to);
@@ -5983,8 +5989,12 @@ fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> V
     if !remaining.is_empty() {
         for &to in &remaining {
             for (from, next) in adjacency.iter().enumerate() {
-                if processed[from] && next.contains(&to) {
-                    rank[to] = rank[to].max(rank[from] + 1);
+                if processed[from] {
+                    for &(target, span) in next {
+                        if target == to {
+                            rank[to] = rank[to].max(rank[from] + span);
+                        }
+                    }
                 }
             }
         }
@@ -6001,9 +6011,9 @@ fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> V
             order[node] = position;
         }
         for &node in &finish {
-            for &to in &adjacency[node] {
+            for &(to, span) in &adjacency[node] {
                 if !processed[to] && order[to] > order[node] {
-                    rank[to] = rank[to].max(rank[node] + 1);
+                    rank[to] = rank[to].max(rank[node] + span);
                 }
             }
         }
@@ -6013,13 +6023,13 @@ fn compute_ranks(scene: &Scene, index: &HashMap<&str, usize>, count: usize) -> V
 
 fn rank_dfs(
     node: usize,
-    adjacency: &[Vec<usize>],
+    adjacency: &[Vec<(usize, usize)>],
     processed: &[bool],
     color: &mut [u8],
     finish: &mut Vec<usize>,
 ) {
     color[node] = 1;
-    for &next in &adjacency[node] {
+    for &(next, _) in &adjacency[node] {
         if processed[next] {
             continue;
         }

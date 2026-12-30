@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Flowchart minimum link lengths:** extra dashes/equals/dots in
+  solid, thick and dotted links (including labeled closing sequences) now
+  reserve additional rank spans in shared layout; parser/layout/native tests
+  and docs updated.
 - **Mermaid TreeView layout config:** `treeView.rowIndent` and
   `treeView.lineThickness` now drive per-depth offsets, spine geometry and
   SVG/native connector widths; parser/layout/SVG/native/export tests/docs
