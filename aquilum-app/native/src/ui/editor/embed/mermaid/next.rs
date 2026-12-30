@@ -9,8 +9,8 @@ use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     GanttLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
-    RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
-    VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
+    RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
+    TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -472,6 +472,81 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn sankey_band_path(link: &milly_mermaid::layout::LaidSankeyLink) -> masonry::kurbo::BezPath {
+    use masonry::kurbo::BezPath;
+    let mid = (link.from_x + link.to_x) * 0.5;
+    let top = link.thickness.max(0.1);
+    let mut path = BezPath::new();
+    path.move_to((link.from_x, link.from_y));
+    path.curve_to(
+        (mid, link.from_y),
+        (mid, link.to_y),
+        (link.to_x, link.to_y),
+    );
+    path.line_to((link.to_x, link.to_y + top));
+    path.curve_to(
+        (mid, link.to_y + top),
+        (mid, link.from_y + top),
+        (link.from_x, link.from_y + top),
+    );
+    path.close_path();
+    path
+}
+
+fn paint_sankey(canvas: &mut Canvas, sankey: &SankeyLayout) {
+    for link in &sankey.links {
+        let path = sankey_band_path(link);
+        let source = quadrant_hue(link.source_hue);
+        let target = quadrant_hue(link.target_hue);
+        match link.color {
+            milly_mermaid::SankeyLinkColor::Source => canvas.wash(path, source, None),
+            milly_mermaid::SankeyLinkColor::Target => canvas.wash(path, target, None),
+            milly_mermaid::SankeyLinkColor::Hue(hue) => {
+                canvas.wash(path, quadrant_hue(hue), None)
+            }
+            milly_mermaid::SankeyLinkColor::Gradient => {
+                if style::appearance().gradients && source != target {
+                    canvas.wash(path, source, Some(target));
+                } else {
+                    canvas.wash(path, source, None);
+                }
+            }
+        }
+    }
+    for node in &sankey.nodes {
+        let hue = quadrant_hue(node.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                masonry::kurbo::Rect::new(
+                    node.x,
+                    node.y,
+                    node.x + node.w.max(0.1),
+                    node.y + node.h.max(0.1),
+                ),
+                style::radius(style::SANKEY_NODE_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Bar)),
+            None,
+        );
+        let mut label = Label::new(
+            masonry::kurbo::Point::new(node.label.x, node.label.y),
+            node.label.text.as_str(),
+            node.label.size,
+            TEXT,
+        )
+        .medium();
+        label = match node.label.anchor {
+            XYAnchor::Start => label.start(0.0),
+            XYAnchor::Middle => label,
+            XYAnchor::End => label.beside(-1.0),
+        };
+        if node.label.inside {
+            label = label.backed();
+        }
+        canvas.label(label);
+    }
 }
 
 fn paint_gantt_label(
@@ -2678,6 +2753,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
+            FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

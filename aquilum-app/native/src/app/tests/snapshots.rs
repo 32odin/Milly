@@ -431,6 +431,12 @@ fn mermaid_engine_compare() {
             "gantt\n    title Release plan\n    dateFormat YYYY-MM-DD\n    axisFormat %d.%m\n    excludes weekends\n    section Diagrams\n      Layout :done, a1, 2027-01-10, 3d\n      Rendering :active, a2, after a1, 5d\n    section Check\n      Mobile :a3, after a2, 2d\n      Release :milestone, m1, after a3, 0d\n      Mark :vert, v1, 2027-01-20, 0d",
             "https://mermaid.ai/open-source/syntax/gantt.html",
         ),
+        (
+            "sankey-notes",
+            "Sankey — поток заметок",
+            "---\ntitle: Knowledge flow\nconfig:\n  sankey:\n    showValues: true\n    linkColor: gradient\n---\nsankey-beta\nNotes,Work,120\nNotes,Books,64\nWork,Projects,80\nWork,Meetings,40\nBooks,Quotes,50",
+            "https://mermaid.ai/open-source/syntax/sankey.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

@@ -8,8 +8,8 @@ use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     GanttLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout,
     PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge,
-    TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor,
-    XYChartLayout,
+    SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout,
+    WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -123,6 +123,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Kanban(kanban) => kanban_svg(kanban, theme, &mut out),
             FamilyLayout::XYChart(chart) => xychart_svg(chart, theme, &mut out),
             FamilyLayout::Gantt(gantt) => gantt_svg(gantt, theme, &mut out),
+            FamilyLayout::Sankey(sankey) => sankey_svg(sankey, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1939,6 +1940,107 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn sankey_svg(sankey: &SankeyLayout, theme: &SvgTheme, out: &mut String) {
+    for (index, link) in sankey.links.iter().enumerate() {
+        let mid = (link.from_x + link.to_x) * 0.5;
+        let top = link.thickness.max(0.1);
+        let path = format!(
+            "M {:.2} {:.2} C {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} L {:.2} {:.2} C {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} Z",
+            link.from_x,
+            link.from_y,
+            mid,
+            link.from_y,
+            mid,
+            link.to_y,
+            link.to_x,
+            link.to_y,
+            link.to_x,
+            link.to_y + top,
+            mid,
+            link.to_y + top,
+            mid,
+            link.from_y + top,
+            link.from_x,
+            link.from_y + top
+        );
+        let (from_color, to_color) = match link.color {
+            crate::SankeyLinkColor::Source => (link.source_hue, link.source_hue),
+            crate::SankeyLinkColor::Target => (link.target_hue, link.target_hue),
+            crate::SankeyLinkColor::Hue(hue) => (hue, hue),
+            crate::SankeyLinkColor::Gradient => {
+                if theme.appearance.gradients && link.source_hue != link.target_hue {
+                    (link.source_hue, link.target_hue)
+                } else {
+                    (link.source_hue, link.source_hue)
+                }
+            }
+        };
+        let from = quadrant_color(from_color, theme);
+        let fill = if from_color != to_color {
+            let id = format!("sankey-link-{index}");
+            let to = quadrant_color(to_color, theme);
+            let _ = writeln!(
+                out,
+                "<defs><linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>",
+                link.from_x,
+                link.from_y,
+                link.to_x,
+                link.to_y,
+                escape(from),
+                escape(to)
+            );
+            format!("url(#{id})")
+        } else {
+            from.to_owned()
+        };
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"{}\" fill-opacity=\"0.35\"/>",
+            escape(&fill)
+        );
+    }
+    for node in &sankey.nodes {
+        let color = quadrant_color(node.hue, theme);
+        let radius = 4.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+            node.x,
+            node.y,
+            node.w.max(0.1),
+            node.h.max(0.1),
+            escape(color)
+        );
+        let anchor = match node.label.anchor {
+            XYAnchor::Start => "start",
+            XYAnchor::Middle => "middle",
+            XYAnchor::End => "end",
+        };
+        if node.label.inside {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"500\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+                node.label.x,
+                node.label.y,
+                node.label.size,
+                escape(&theme.text),
+                escape(&theme.background),
+                escape(&node.label.text)
+            );
+        } else {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"500\" fill=\"{}\">{}</text>",
+                node.label.x,
+                node.label.y,
+                node.label.size,
+                escape(&theme.text),
+                escape(&node.label.text)
+            );
+        }
     }
 }
 

@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use crate::{
-    CynefinDomain, Direction, EdgeStyle, End, FamilyModel, Scene, Shape, WardleyLinkKind,
-    WardleyNodeKind,
+    CynefinDomain, Direction, EdgeStyle, End, FamilyModel, SankeyLinkColor, Scene, Shape,
+    WardleyLinkKind, WardleyNodeKind,
 };
 
 pub type Measure<'a> = &'a mut dyn FnMut(&str, f64) -> (f64, f64);
@@ -873,6 +873,44 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidSankeyNode {
+    pub name: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub column: usize,
+    pub label: LaidXYText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidSankeyLink {
+    pub from_x: f64,
+    pub to_x: f64,
+    pub from_y: f64,
+    pub to_y: f64,
+    pub thickness: f64,
+    pub source_hue: usize,
+    pub target_hue: usize,
+    pub color: SankeyLinkColor,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SankeyLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub chart_x: f64,
+    pub chart_y: f64,
+    pub chart_w: f64,
+    pub chart_h: f64,
+    pub nodes: Vec<LaidSankeyNode>,
+    pub links: Vec<LaidSankeyLink>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidGanttProgress {
     pub text: String,
     pub x: f64,
@@ -1094,6 +1132,7 @@ pub enum FamilyLayout {
     Kanban(KanbanLayout),
     XYChart(XYChartLayout),
     Gantt(GanttLayout),
+    Sankey(SankeyLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1229,6 +1268,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Gantt(gantt)) => {
             return layout_gantt(gantt, measure, options);
+        }
+        Some(FamilyModel::Sankey(sankey)) => {
+            return layout_sankey(sankey, measure, options);
         }
         None => {}
     }
@@ -7756,6 +7798,289 @@ fn layout_gantt(gantt: &crate::Gantt, measure: Measure<'_>, options: Options) ->
             ticks,
             excluded,
             markers: markers_out,
+        })),
+    }
+}
+
+fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Sankey(SankeyLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            chart_x: margin,
+            chart_y: margin,
+            chart_w: 1.0,
+            chart_h: 1.0,
+            nodes: Vec::new(),
+            links: Vec::new(),
+        })),
+    };
+    let count = sankey.nodes.len();
+    let links: Vec<&crate::SankeyLink> = sankey
+        .links
+        .iter()
+        .filter(|link| {
+            link.source < count
+                && link.target < count
+                && link.source != link.target
+                && link.value.is_finite()
+                && link.value > 0.0
+        })
+        .collect();
+    if count == 0 || links.is_empty() {
+        return empty();
+    }
+    let mut incoming = vec![0.0f64; count];
+    let mut outgoing = vec![0.0f64; count];
+    for link in &links {
+        outgoing[link.source] += link.value;
+        incoming[link.target] += link.value;
+    }
+    let size: Vec<f64> = (0..count)
+        .map(|node| incoming[node].max(outgoing[node]))
+        .collect();
+    let mut column = vec![0usize; count];
+    for _ in 0..count {
+        for link in &links {
+            let next = (column[link.source] + 1).min(count.saturating_sub(1));
+            if next > column[link.target] {
+                column[link.target] = next;
+            }
+        }
+    }
+    let last_before = column.iter().copied().max().unwrap_or(0);
+    let align_justify = sankey.node_alignment == "justify";
+    if align_justify {
+        for (node, slot) in column.iter_mut().enumerate() {
+            let is_sink = links.iter().all(|link| link.source != node);
+            if is_sink {
+                *slot = last_before;
+            }
+        }
+    }
+    let last = last_before;
+    let mut columns: Vec<Vec<usize>> = vec![Vec::new(); last + 1];
+    for node in 0..count {
+        columns[column[node]].push(node);
+    }
+    let left_side: Vec<bool> = (0..count)
+        .map(|node| {
+            if sankey.label_style == "outlined" {
+                column[node] * 2 > last
+            } else {
+                last > 0 && column[node] == last
+            }
+        })
+        .collect();
+    let labels: Vec<String> = sankey
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| {
+            if sankey.show_values {
+                format!("{}  {}", node.name, pie_number(size[index]))
+            } else {
+                node.name.clone()
+            }
+        })
+        .collect();
+    let left_w = (0..count)
+        .filter(|&node| left_side[node])
+        .map(|node| measure(&labels[node], font).0)
+        .fold(0.0, f64::max);
+    let right_w = (0..count)
+        .filter(|&node| !left_side[node])
+        .map(|node| measure(&labels[node], font).0)
+        .fold(0.0, f64::max);
+    let label_gap = font * 0.45;
+    let left_reserve = if left_w > 0.0 {
+        left_w + label_gap
+    } else {
+        0.0
+    };
+    let right_reserve = if right_w > 0.0 {
+        right_w + label_gap
+    } else {
+        0.0
+    };
+    let wanted_w = sankey.width.unwrap_or(800.0).max(260.0);
+    let wanted_h = sankey.height.unwrap_or(400.0).max(160.0);
+    let node_width = sankey.node_width.unwrap_or(10.0);
+    let node_padding = sankey.node_padding.unwrap_or(12.0);
+    let chart_w = (wanted_w - margin * 2.0 - left_reserve - right_reserve).max(font * 12.0);
+    let chart_h = (wanted_h - margin * 2.0).max(font * 6.0);
+    let chart_x = margin + left_reserve;
+    let chart_y = margin;
+    let total_w = margin * 2.0 + left_reserve + chart_w + right_reserve;
+    let total_h = margin * 2.0 + chart_h;
+    let mut scale = f64::MAX;
+    for column_nodes in &columns {
+        if column_nodes.is_empty() {
+            continue;
+        }
+        let sum: f64 = column_nodes.iter().map(|&node| size[node]).sum();
+        if sum > 0.0 {
+            let available =
+                (chart_h - node_padding * column_nodes.len().saturating_sub(1) as f64).max(1.0);
+            scale = scale.min(available / sum);
+        }
+    }
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        chart_h.max(1.0)
+    };
+    let mut top = vec![0.0f64; count];
+    let stack = |columns: &[Vec<usize>], top: &mut Vec<f64>| {
+        for column_nodes in columns {
+            let total = column_nodes
+                .iter()
+                .map(|&node| size[node] * scale)
+                .sum::<f64>()
+                + node_padding * column_nodes.len().saturating_sub(1) as f64;
+            let mut y = chart_y + (chart_h - total).max(0.0) / 2.0;
+            for &node in column_nodes {
+                top[node] = y;
+                y += size[node] * scale + node_padding;
+            }
+        }
+    };
+    stack(&columns, &mut top);
+    for _ in 0..8 {
+        for column_nodes in &mut columns {
+            let mut keyed: Vec<(f64, usize)> = column_nodes
+                .iter()
+                .map(|&node| {
+                    let near = links.iter().filter_map(|link| {
+                        if link.source == node {
+                            Some((link.target, link.value))
+                        } else if link.target == node {
+                            Some((link.source, link.value))
+                        } else {
+                            None
+                        }
+                    });
+                    let (sum, weight) = near.fold((0.0, 0.0), |(sum, weight), (other, value)| {
+                        (
+                            sum + (top[other] + size[other] * scale * 0.5) * value,
+                            weight + value,
+                        )
+                    });
+                    let centre = if weight > 0.0 {
+                        sum / weight
+                    } else {
+                        top[node]
+                    };
+                    (centre, node)
+                })
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            *column_nodes = keyed.into_iter().map(|(_, node)| node).collect();
+        }
+        stack(&columns, &mut top);
+    }
+    let span = (chart_w - node_width).max(1.0);
+    let step = span / last.max(1) as f64;
+    let x_of = |node: usize| match sankey.node_alignment.as_str() {
+        "left" => chart_x + column[node] as f64 * step,
+        "right" => chart_x + span - (last.saturating_sub(column[node])) as f64 * step,
+        "center" => (chart_x + span * 0.5 + (column[node] as f64 - last as f64 * 0.5) * step)
+            .clamp(chart_x, chart_x + span),
+        _ => chart_x + column[node] as f64 * step,
+    };
+    let outlined = sankey.label_style == "outlined";
+    let nodes: Vec<LaidSankeyNode> = sankey
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| {
+            let x = x_of(index);
+            let y = top[index];
+            let h = (size[index] * scale).max(1.0);
+            let label_x = if left_side[index] {
+                x - label_gap
+            } else {
+                x + node_width + label_gap
+            };
+            LaidSankeyNode {
+                name: node.name.clone(),
+                hue: node.hue.unwrap_or(index % 6),
+                x,
+                y,
+                w: node_width,
+                h,
+                column: column[index],
+                label: LaidXYText {
+                    text: labels[index].clone(),
+                    x: label_x,
+                    y: y + h * 0.5,
+                    size: font,
+                    anchor: if left_side[index] {
+                        XYAnchor::End
+                    } else {
+                        XYAnchor::Start
+                    },
+                    hue: None,
+                    inside: outlined,
+                },
+            }
+        })
+        .collect();
+    let mut out = top.clone();
+    let mut into = top.clone();
+    let mut order: Vec<usize> = (0..links.len()).collect();
+    order.sort_by(|&left, &right| {
+        top[links[left].target]
+            .total_cmp(&top[links[right].target])
+            .then(top[links[left].source].total_cmp(&top[links[right].source]))
+    });
+    let mut laid_links = Vec::with_capacity(links.len());
+    for index in order {
+        let link = links[index];
+        let thickness = link.value * scale;
+        let from_x = x_of(link.source) + node_width;
+        let to_x = x_of(link.target);
+        let from_y = out[link.source];
+        let to_y = into[link.target];
+        laid_links.push(LaidSankeyLink {
+            from_x,
+            to_x,
+            from_y,
+            to_y,
+            thickness,
+            source_hue: nodes[link.source].hue,
+            target_hue: nodes[link.target].hue,
+            color: sankey.link_color,
+        });
+        out[link.source] = from_y + thickness;
+        into[link.target] = to_y + thickness;
+    }
+    Layout {
+        width: total_w,
+        height: total_h,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Sankey(SankeyLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            chart_x,
+            chart_y,
+            chart_w,
+            chart_h,
+            nodes,
+            links: laid_links,
         })),
     }
 }

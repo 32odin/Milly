@@ -9,6 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Sankey:** `sankey`/`sankey-beta` parse CSV rows with quotes,
+  doubled quotes, commas in labels, comments/empty lines and positive finite
+  values (self/zero/negative/3-column violations skipped), plus nested
+  `config.sankey` options (`showValues`, width/height, `linkColor`
+  source/target/gradient/CSS hex/rgb/named mapped to token hues,
+  `nodeAlignment` justify/center/left/right, `labelStyle` legacy/outlined,
+  `nodeWidth`/`nodePadding`, `nodeColors` mapped to token hues); shared layout
+  layers columns/sinks with barycenter passes, proportional node heights,
+  stacked curved bands, alignment modes, reserved outlined/legacy labels and
+  cycle/zero-flow safety; native Next and SVG/export share the layout with
+  shared tokens. Gallery, official fixture, parser/layout/SVG/export tests,
+  comparison case and docs included; Classic keeps its legacy Sankey renderer.
 - **Mermaid Next Gantt:** `gantt` parses frontmatter compact mode, title,
   dateFormat/axisFormat, tickInterval/weekday, excludes (weekends, weekdays,
   specific dates) with weekend layout, sections, task ids, statuses

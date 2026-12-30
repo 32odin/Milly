@@ -24,6 +24,7 @@ mod quadrant;
 mod radar;
 mod railroad;
 mod requirement;
+mod sankey;
 pub mod svg;
 mod timeline;
 mod treemap;
@@ -589,6 +590,41 @@ pub struct Kanban {
     pub ticket_base_url: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SankeyLinkColor {
+    Source,
+    Target,
+    Gradient,
+    Hue(usize),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SankeyNode {
+    pub name: String,
+    pub hue: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SankeyLink {
+    pub source: usize,
+    pub target: usize,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sankey {
+    pub nodes: Vec<SankeyNode>,
+    pub links: Vec<SankeyLink>,
+    pub show_values: bool,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub link_color: SankeyLinkColor,
+    pub node_alignment: String,
+    pub label_style: String,
+    pub node_width: Option<f64>,
+    pub node_padding: Option<f64>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct GanttTask {
     pub id: Option<String>,
@@ -723,6 +759,7 @@ pub enum FamilyModel {
     Kanban(Kanban),
     XYChart(XYChart),
     Gantt(Gantt),
+    Sankey(Sankey),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -804,6 +841,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = gantt::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = sankey::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3870,6 +3910,115 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_sankey_csv_quotes_config_colors_and_layout() {
+        let model = scene(
+            "---\nconfig:\n  sankey:\n    showValues: false\n    width: 720\n    height: 320\n    linkColor: source\n    nodeAlignment: center\n    labelStyle: outlined\n    nodeWidth: 14\n    nodePadding: 18\n    nodeColors:\n      A: '#ff0000'\n      B: rgb(0, 128, 0)\n---\nsankey-beta\n%% comment\nA,B,10\nB,C,5\nA,C,5\nPumped heat,\"Heating and cooling, \"\"homes\"\"\",193\nSelf,Self,4\nZero,Other,0\nBad,Row\nNegative,Link,-3\n",
+        );
+        assert_eq!(model.family, "sankey");
+        let sankey = match &model.model {
+            Some(FamilyModel::Sankey(sankey)) => sankey,
+            _ => panic!("sankey model"),
+        };
+        assert!(!sankey.show_values);
+        assert_eq!(sankey.width, Some(720.0));
+        assert_eq!(sankey.height, Some(320.0));
+        assert_eq!(sankey.link_color, SankeyLinkColor::Source);
+        assert_eq!(sankey.node_alignment, "center");
+        assert_eq!(sankey.label_style, "outlined");
+        assert_eq!(sankey.node_width, Some(14.0));
+        assert_eq!(sankey.node_padding, Some(18.0));
+        assert_eq!(sankey.nodes.len(), 5);
+        assert_eq!(sankey.links.len(), 4);
+        assert!(sankey.links.iter().any(|link| link.value == 193.0));
+        let node = |name: &str| {
+            sankey
+                .nodes
+                .iter()
+                .find(|node| node.name == name)
+                .unwrap_or_else(|| panic!("missing node {name}"))
+        };
+        assert!(node("A").hue.is_some());
+        assert!(node("B").hue.is_some());
+        assert_eq!(node("C").hue, None);
+        assert_eq!(
+            node("Heating and cooling, \"homes\"").name,
+            "Heating and cooling, \"homes\""
+        );
+        assert!(sankey.nodes.iter().all(|node| node.name != "Self"));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let sankey_layout = match &laid.model {
+            Some(layout::FamilyLayout::Sankey(layout)) => layout,
+            _ => panic!("sankey layout"),
+        };
+        assert_eq!(sankey_layout.nodes.len(), 5);
+        assert_eq!(sankey_layout.links.len(), 4);
+        assert!(sankey_layout.chart_w > 100.0 && sankey_layout.chart_h > 100.0);
+        assert!(sankey_layout.nodes.iter().all(|node| node.w == 14.0));
+        assert!(sankey_layout.nodes.iter().all(|node| node.label.inside));
+        assert_renderers_eq(&model, &laid, 720.0);
+        let a = sankey_layout
+            .nodes
+            .iter()
+            .find(|node| node.name == "A")
+            .unwrap();
+        assert_eq!(a.label.text, "A");
+        assert_eq!(a.label.anchor, layout::XYAnchor::Start);
+        assert!(sankey_layout.links.iter().all(|link| link.thickness > 0.0));
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "A",
+            "B",
+            "C",
+            "Pumped heat",
+            "Heating and cooling",
+            "homes",
+            "<path",
+            "<rect",
+            "fill-opacity=\"0.35\"",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "sankey svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let gradient = scene("sankey\nA,B,10\nB,C,5\n");
+        let gradient_sankey = match &gradient.model {
+            Some(FamilyModel::Sankey(sankey)) => sankey,
+            _ => panic!("gradient sankey"),
+        };
+        assert_eq!(gradient_sankey.link_color, SankeyLinkColor::Gradient);
+        assert!(gradient_sankey.show_values);
+        let laid = layout::layout(
+            &gradient,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let gradient_layout = match &laid.model {
+            Some(layout::FamilyLayout::Sankey(layout)) => layout,
+            _ => panic!("gradient sankey layout"),
+        };
+        assert!(
+            gradient_layout
+                .nodes
+                .iter()
+                .any(|node| node.label.text == "A  10")
+        );
+        let svg = svg::to_svg(&gradient, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("linearGradient"), "{svg}");
+    }
+
+    fn assert_renderers_eq(model: &Scene, laid: &layout::Layout, width: f64) {
+        assert!(laid.width >= width * 0.8);
+        assert!(matches!(model.model, Some(FamilyModel::Sankey(_))));
     }
 
     #[test]

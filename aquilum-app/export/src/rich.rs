@@ -690,6 +690,17 @@ mod tests {
         for expected in ["Release plan", "DIAGRAMS", "Layout", "Rendering", "CHECK", "Mobile", "Release", "Mark", "100%", "<rect", "<polygon", "stroke-dasharray"] {
             assert!(gantt.contains(expected), "Next Gantt SVG missing {expected:?}: {gantt}");
         }
+        let sankey = mermaid_svg_with_appearance(
+            "sankey-beta\nA,B,10\nB,C,5\nA,C,5",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("sankey svg");
+        for expected in ["A", "B", "C", "linearGradient", "<path", "<rect"] {
+            assert!(sankey.contains(expected), "Next Sankey SVG missing {expected:?}: {sankey}");
+        }
     }
 
     #[test]

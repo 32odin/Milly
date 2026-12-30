@@ -794,7 +794,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant" | "Radar" | "Treemap" | "User Journey" | "Requirement" | "Pie" | "Kanban" | "XY Chart" | "Gantt") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant" | "Radar" | "Treemap" | "User Journey" | "Requirement" | "Pie" | "Kanban" | "XY Chart" | "Gantt" | "Sankey") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -879,7 +879,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Pie")
             || family.starts_with("Kanban")
             || family.starts_with("XY Chart")
-            || family.starts_with("Gantt"))
+            || family.starts_with("Gantt")
+            || family.starts_with("Sankey"))
         {
             continue;
         }

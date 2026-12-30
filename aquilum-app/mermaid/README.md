@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `sankey`/`sankey-beta` parse CSV flows (quotes, doubled quotes, commas),
+  nested `config.sankey` options (showValues, dimensions, linkColor,
+  nodeAlignment, labelStyle, nodeWidth/Padding, nodeColors→token hues) and
+  lay out layered proportional nodes/bands with barycenter ordering.
 - `gantt` parses date/time formats, tickInterval/weekday, excludes/weekend
   rules with working-day arithmetic, sections, task statuses/ids, explicit/
   after/sequential/until scheduling, milestones and vertical markers; layout

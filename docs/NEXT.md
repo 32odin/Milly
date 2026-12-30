@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 Sankey Next end-to-end slice: `sankey`/`sankey-beta` parse CSV
+    quotes/doubled quotes/commas and positive flows, nested `config.sankey`
+    (`showValues`, dimensions, linkColor mapped to token hues/source/target/
+    gradient, nodeAlignment, labelStyle, nodeWidth/Padding, nodeColors→token
+    hues); shared layout computes layers/sinks, barycenter ordering,
+    proportional nodes and curved bands, and native Next/SVG paint shared
+    tokens. Gallery, official fixture, parser/layout/SVG/export tests,
+    comparison case and docs updated; Classic keeps its legacy Sankey renderer.
   - [x] Wave 2 Gantt Next end-to-end slice: `gantt` parses date/time formats,
     tickInterval/weekday, excludes/weekend rules with working-day arithmetic,
     sections, statuses/ids, explicit/after/sequential/until scheduling,
