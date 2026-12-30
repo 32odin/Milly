@@ -87,15 +87,18 @@ fn headings_and_list_items_get_comfortable_vertical_rhythm() {
 
 #[test]
 fn the_caret_keeps_its_blank_line_visible_and_it_collapses_again() {
+    let collapsed = laid(markdown("a\n\nb"));
+    let collapsed_gap = collapsed.top(2) - collapsed.top(0);
+    let line = collapsed.line_height();
     let mut doc = markdown("a\n\nb");
     let at_blank = 2..2;
     doc.keep = (0.0, 10_000.0);
     doc.layout(&mut FontContext::default(), &mut LayoutContext::new(), &StyleSet::new(16.0), Some(600.0), None, Some(at_blank));
     let expanded = doc.top(2) - doc.top(0);
-    assert!(expanded > doc.line_height() * 0.8, "the blank line under the caret takes height: {expanded}");
+    assert!(expanded > collapsed_gap + line * 0.8, "the blank line under the caret takes height: {expanded} vs {collapsed_gap}");
     let away = 0..0;
     doc.layout(&mut FontContext::default(), &mut LayoutContext::new(), &StyleSet::new(16.0), Some(600.0), None, Some(away));
-    assert!((doc.top(2) - doc.top(0) - doc.line_height() * 1.2).abs() < doc.line_height() * 0.2, "off the caret the blank line collapses again");
+    assert!((doc.top(2) - doc.top(0) - collapsed_gap).abs() < 0.5, "off the caret the blank line collapses again: {} vs {collapsed_gap}", doc.top(2) - doc.top(0));
 }
 
 #[test]

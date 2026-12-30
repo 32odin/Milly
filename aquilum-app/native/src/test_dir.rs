@@ -3,6 +3,17 @@ pub fn tempdir() -> tempfile::TempDir {
     tempfile::Builder::new().tempdir_in(root).expect("временный каталог")
 }
 
+pub fn system_clipboard_available() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
 pub fn command() -> masonry::core::keyboard::Modifiers {
     if cfg!(target_os = "macos") { masonry::core::keyboard::Modifiers::META } else { masonry::core::keyboard::Modifiers::CONTROL }
 }

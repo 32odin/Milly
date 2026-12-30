@@ -126,6 +126,9 @@ fn a_dragged_grip_holds_its_line_until_the_finger_leaves_it_by_half_a_line() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_mouse_selection_fills_the_primary_selection_and_a_middle_click_pastes_it() {
+    if !crate::test_dir::system_clipboard_available() {
+        return;
+    }
     let (mut h, _) = opened(NOTE);
     let (word, end) = (caret_at(&mut h, 3), caret_at(&mut h, NOTE.len()));
     h.press(PointerState { count: 2, ..pointer_at(word.center().x, word.center().y, 1.0) }, PointerButton::Primary, MOUSE);

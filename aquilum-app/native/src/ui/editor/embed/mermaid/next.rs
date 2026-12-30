@@ -2954,11 +2954,10 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             } else if let Some(outline) = (Node { rect, shape: NodeShape::Rectangle }).outline() {
                 canvas.shape(outline, Some(Tone::Panel(hue)), border);
             }
-            let stereo_h = if stereotype.is_some() { style::BODY * 1.2 } else { 0.0 };
             if let Some(text) = stereotype {
                 canvas.label(
                     Label::new(
-                        masonry::kurbo::Point::new(center.x, center.y - style::BODY * 0.6),
+                        masonry::kurbo::Point::new(center.x, center.y - style::BODY * 0.75),
                         format!("<<{text}>>"),
                         SMALL,
                         SECONDARY,
@@ -2966,8 +2965,13 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                     .medium(),
                 );
             }
+            let label_y = if stereotype.is_some() {
+                center.y + style::BODY * 0.5
+            } else {
+                center.y
+            };
             canvas.label(
-                Label::new(masonry::kurbo::Point::new(center.x, center.y + stereo_h * 0.42), label_text(&placed.label), BODY, ink(hue)).bold(),
+                Label::new(masonry::kurbo::Point::new(center.x, label_y), label_text(&placed.label), BODY, ink(hue)).bold(),
             );
             if business {
                 canvas.shape(

@@ -69,8 +69,10 @@ fn each_place_in_the_tree_has_its_own_commands() {
     assert_eq!(commands(&h), [OpenTab, CopyLink, Wrap, Rename, Duplicate, Color, Symbol, Delete]);
     h.escape();
 
-    choose(&mut h, vec![note.clone()], note.clone(), false, CopyLink);
-    assert_eq!(crate::clipboard::text().as_deref(), Some("[[Заметка]]"));
+    if crate::test_dir::system_clipboard_available() {
+        choose(&mut h, vec![note.clone()], note.clone(), false, CopyLink);
+        assert_eq!(crate::clipboard::text().as_deref(), Some("[[Заметка]]"));
+    }
     choose(&mut h, vec![note.clone()], note.clone(), false, OpenTab);
     assert_eq!(h.app.tabs.tabs().len(), 2, "заметка открылась в новой вкладке");
     assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));

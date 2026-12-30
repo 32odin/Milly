@@ -87,6 +87,9 @@ fn page_keys_scroll_the_note_by_a_page_and_carry_the_caret() {
 
 #[test]
 fn copy_and_paste_go_through_the_system_clipboard() {
+    if !crate::test_dir::system_clipboard_available() {
+        return;
+    }
     let before = crate::clipboard::text();
     let mut h = Harness::new();
     h.open(h.write_note("Буфер.md", "первая строка"));
