@@ -1027,6 +1027,19 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: b
     } else {
         12.0
     } * theme.appearance.corner_scale;
+    let stroke_color = group
+        .stroke_hue
+        .or(group.hue)
+        .map(|hue| quadrant_color(hue, theme))
+        .unwrap_or(&theme.border);
+    let label_color = group
+        .hue
+        .map(|hue| quadrant_color(hue, theme))
+        .unwrap_or(if group.lane {
+            &theme.text
+        } else {
+            &theme.muted
+        });
     let _ = writeln!(
         out,
         "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
@@ -1035,7 +1048,7 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: b
         group.w,
         group.h,
         escape(&theme.surface),
-        escape(&theme.border)
+        escape(stroke_color)
     );
     if group.package {
         let head = theme.font_size + 10.0;
@@ -1047,7 +1060,7 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: b
             group.x,
             group.y,
             escape(&theme.surface_alt),
-            escape(&theme.border)
+            escape(stroke_color)
         );
     }
     if group.lane {
@@ -1059,7 +1072,7 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: b
             group.y + head,
             group.x + group.w - 1.0,
             group.y + head,
-            escape(&theme.border)
+            escape(stroke_color)
         );
     }
     let _ = writeln!(
@@ -1067,11 +1080,7 @@ fn group_svg(group: &LaidGroup, theme: &SvgTheme, out: &mut String, agentflow: b
         "<text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-weight=\"600\" font-size=\"{:.1}\">{}</text>",
         group.x + 12.0,
         group.y + theme.font_size + 4.0,
-        escape(if group.lane {
-            &theme.text
-        } else {
-            &theme.muted
-        }),
+        escape(label_color),
         theme.font_size - 2.0,
         escape(&group.label)
     );
@@ -1082,6 +1091,13 @@ fn svg_node_color<'a>(node: &PlacedNode, theme: &'a SvgTheme) -> &'a str {
         return agentflow_color(kind, theme);
     }
     if let Some(kind) = node.metadata.get("uc_kind") {
+        if let Some(hue) = node
+            .metadata
+            .get("uc_hue")
+            .and_then(|hue| hue.parse::<usize>().ok())
+        {
+            return quadrant_color(hue, theme);
+        }
         return match kind.as_str() {
             "actor" => &theme.info,
             "note" => &theme.warning,
@@ -5077,6 +5093,12 @@ fn edge_svg(
 fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut String) {
     let rect = (node.x, node.y, node.w, node.h);
     let center = (node.x + node.w / 2.0, node.y + node.h / 2.0);
+    let hue_color = svg_node_color(node, theme);
+    let stroke_color = node
+        .metadata
+        .get("uc_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue_color, |hue| quadrant_color(hue, theme));
     let stereotype = node.metadata.get("uc_stereotype");
     let business = node
         .metadata
@@ -5107,27 +5129,27 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                     cx - icon / 2.0,
                     node.y + (glyph_h - icon) / 2.0,
                     escape(&theme.surface_alt),
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
                 let _ = writeln!(
                     out,
                     "<circle cx=\"{cx:.1}\" cy=\"{:.1}\" r=\"2\" fill=\"{}\"/>",
                     node.y + glyph_h / 2.0,
-                    escape(&theme.accent)
+                    escape(hue_color)
                 );
             } else {
                 let fill = if actor_type == "hollow" {
                     &theme.surface
                 } else {
-                    &theme.accent
+                    hue_color
                 };
                 let _ = writeln!(
                     out,
                     "<circle cx=\"{cx:.1}\" cy=\"{head_y:.1}\" r=\"{head_r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
                     escape(fill),
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
-                let stroke = escape(&theme.accent);
+                let stroke = escape(stroke_color);
                 let body = (node.y + glyph_h * 0.35, node.y + glyph_h * 0.68);
                 let _ = writeln!(
                     out,
@@ -5166,7 +5188,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                     node.y + glyph_h * 0.85,
                     cx + glyph_h * 0.28,
                     node.y + glyph_h * 0.15,
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
             }
             let bottom = node.y + node.h - 4.0;
@@ -5190,7 +5212,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                 out,
                 "<text x=\"{cx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
                 bottom - label_h / 2.0,
-                escape(&theme.accent),
+                escape(hue_color),
                 escape(&node.label)
             );
         }
@@ -5215,6 +5237,16 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
             );
         }
         "json" => {
+            let fill = node
+                .metadata
+                .get("uc_hue")
+                .and_then(|hue| hue.parse::<usize>().ok())
+                .map_or(theme.surface.as_str(), |hue| quadrant_color(hue, theme));
+            let border = node
+                .metadata
+                .get("uc_stroke_hue")
+                .and_then(|hue| hue.parse::<usize>().ok())
+                .map_or(theme.border.as_str(), |hue| quadrant_color(hue, theme));
             let _ = writeln!(
                 out,
                 "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
@@ -5222,8 +5254,8 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                 rect.1,
                 rect.2,
                 rect.3,
-                escape(&theme.surface),
-                escape(&theme.border)
+                escape(fill),
+                escape(border)
             );
             let row_h = theme.font_size * 1.5;
             let _ = writeln!(
@@ -5233,14 +5265,14 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                 rect.1 + row_h,
                 rect.0 + rect.2,
                 rect.1 + row_h,
-                escape(&theme.border)
+                escape(border)
             );
             let _ = writeln!(
                 out,
                 "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
                 rect.0 + 12.0,
                 rect.1 + row_h / 2.0,
-                escape(&theme.accent),
+                escape(hue_color),
                 escape(&node.label)
             );
             if let Some(rows) = node.metadata.get("uc_rows") {
@@ -5274,7 +5306,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                     node.w / 2.0,
                     node.h / 2.0,
                     escape(&theme.surface),
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
             } else {
                 let _ = writeln!(
@@ -5285,7 +5317,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                     rect.2,
                     rect.3,
                     escape(&theme.surface),
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
             }
             let stereo_h = if stereotype.is_some() {
@@ -5309,7 +5341,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                 "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-weight=\"600\" fill=\"{}\">{}</text>",
                 center.0,
                 center.1 + (stereo_h / 2.0),
-                escape(&theme.accent),
+                escape(hue_color),
                 escape(&node.label)
             );
             if business {
@@ -5320,7 +5352,7 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                     rect.1 + rect.3 * 0.85,
                     rect.0 + rect.2 * 0.85,
                     rect.1 + rect.3 * 0.15,
-                    escape(&theme.accent)
+                    escape(stroke_color)
                 );
             }
         }

@@ -2950,7 +2950,7 @@ mod tests {
 
     #[test]
     fn parses_usecase_actors_boundaries_notes_json_and_relations() {
-        let source = "---\ntitle: \"Ordering use cases\"\n---\nusecase\ndirection LR\naccTitle: Online ordering\nactor Customer(\"Customer\")\nactor Staff(\"Order staff\")@{ type: hollow, business: true } <<Employee>>\nsystemBoundary ordering[\"Ordering System\"]@{ type: package }:::system\n  Browse(\"Browse products\")\n  Checkout(\"Checkout\") <<Core>>:::critical\n  Payment(\"Process payment\")\n  Review[Review order]\nend\njson OrderData@{\n  \"status\": \"pending\",\n  \"items\": [{ \"name\": \"Book\", \"quantity\": 1 }],\n  \"enabled\": true,\n  \"total\": 29.95\n}:::data\nnote for Checkout \"`Validates the **cart** before payment`\"\nCustomer starts@-- \"places order\" ---> Checkout\nCustomer --> Browse\nCheckout pays@..> : include Payment\nStaff --> Review\nReview --> OrderData\nApplyCoupon ..> : extend Checkout\nAdmin --|> Customer\nCustomer --o Payment\n\"Reset password\"\nPayment_service@{ type: package }\nsystemBoundary \"Payment service\"\n  Authorize(\"Authorize payment\")\n  Receipt[Create receipt]\nend\nPayment_service@{ type: package }\nclassDef critical stroke:#c33\nclass Customer,Checkout critical\nstyle Checkout stroke:#c33,stroke-width:4px\n";
+        let source = "---\ntitle: \"Ordering use cases\"\n---\nusecase\ndirection LR\naccTitle: Online ordering\nactor Customer(\"Customer\")\nactor Staff(\"Order staff\")@{ type: hollow, business: true } <<Employee>>\nsystemBoundary ordering[\"Ordering System\"]@{ type: package }:::system\n  Browse(\"Browse products\")\n  Checkout(\"Checkout\") <<Core>>:::critical\n  Payment(\"Process payment\")\n  Review[Review order]\nend\njson OrderData@{\n  \"status\": \"pending\",\n  \"items\": [{ \"name\": \"Book\", \"quantity\": 1 }],\n  \"enabled\": true,\n  \"total\": 29.95\n}:::data\nnote for Checkout \"`Validates the **cart** before payment`\"\nCustomer starts@-- \"places order\" ---> Checkout\nCustomer --> Browse\nCheckout pays@..> : include Payment\nStaff --> Review\nReview --> OrderData\nApplyCoupon ..> : extend Checkout\nAdmin --|> Customer\nCustomer --o Payment\n\"Reset password\"\nPayment_service@{ type: package }\nsystemBoundary \"Payment service\"\n  Authorize(\"Authorize payment\")\n  Receipt[Create receipt]\nend\nPayment_service@{ type: package }\nclassDef critical,external stroke:#c33\nclassDef system fill:#00f,stroke:#f80\nclass Customer,Checkout critical,external\nclass ordering system\nstyle Checkout fill:#f80,stroke:#c33,stroke-width:4px\nstyle ordering stroke:#16a34a\n";
         let scene = scene(source);
         assert_eq!(scene.family, "usecase");
         assert_eq!(scene.direction, Direction::LeftRight);
@@ -2989,6 +2989,26 @@ mod tests {
             Some("Core")
         );
         assert!(node("Checkout").classes.contains(&"critical".to_owned()));
+        assert!(node("Checkout").classes.contains(&"external".to_owned()));
+        assert_eq!(
+            node("Checkout").metadata.get("uc_hue").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            node("Checkout")
+                .metadata
+                .get("uc_stroke_hue")
+                .map(String::as_str),
+            Some("5")
+        );
+        assert_eq!(
+            node("Customer")
+                .metadata
+                .get("uc_stroke_hue")
+                .map(String::as_str),
+            Some("5")
+        );
+        assert!(!node("Customer").metadata.contains_key("uc_hue"));
         assert_eq!(node("Review").shape, Shape::Rectangle);
         assert_eq!(node("Review").label, "Review order");
         assert_eq!(node("Reset_password").label, "Reset password");
@@ -3038,6 +3058,44 @@ mod tests {
             .iter()
             .find(|group| group.id == "ordering")
             .unwrap();
+        assert_eq!(
+            ordering.metadata.get("style_hue").map(String::as_str),
+            Some("0")
+        );
+        assert_eq!(
+            ordering
+                .metadata
+                .get("style_stroke_hue")
+                .map(String::as_str),
+            Some("3")
+        );
+
+        let defaults = self::scene(
+            "usecase\nactor A\nU(\"Use\")\nclassDef default fill:#00f,stroke:#0f0\nclassDef hot stroke:#c33\nclass A hot\nstyle U fill:#f80\nA --> U\n",
+        );
+        let default_node = |id: &str| defaults.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(
+            default_node("A").metadata.get("uc_hue").map(String::as_str),
+            Some("0")
+        );
+        assert_eq!(
+            default_node("A")
+                .metadata
+                .get("uc_stroke_hue")
+                .map(String::as_str),
+            Some("5")
+        );
+        assert_eq!(
+            default_node("U").metadata.get("uc_hue").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            default_node("U")
+                .metadata
+                .get("uc_stroke_hue")
+                .map(String::as_str),
+            Some("3")
+        );
         assert_eq!(ordering.label, "Ordering System");
         assert_eq!(
             ordering.metadata.get("type").map(String::as_str),
@@ -3138,6 +3196,26 @@ mod tests {
             svg.contains("<line"),
             "actor glyph uses vector lines: {svg}"
         );
+    }
+
+    #[test]
+    fn usecase_style_and_class_paint_map_to_shared_token_hues() {
+        let scene = scene(
+            "usecase\nactor Star(\"Star\")\nCheckout(\"Checkout\")\nsystemBoundary Sys\n  Inside(\"Inside\")\nend\njson Data@{ \"a\": 1 }:::data\nclassDef critical stroke:#c33\nclassDef data fill:#f80,stroke:#c33\nclass Checkout critical\nstyle Star fill:#f80,stroke:#16a34a\nstyle Sys fill:#00f,stroke:#f80\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let sys = laid.groups.iter().find(|group| group.id == "Sys").unwrap();
+        assert_eq!(sys.hue, Some(0));
+        assert_eq!(sys.stroke_hue, Some(2));
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("stroke=\"#16a34a\""), "{svg}");
+        assert!(svg.contains("stroke=\"#dc2626\""), "{svg}");
+        assert!(svg.contains("fill=\"#d97706\""), "{svg}");
+        assert!(svg.contains("stroke=\"#d97706\""), "{svg}");
     }
 
     #[test]

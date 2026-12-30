@@ -2644,6 +2644,13 @@ fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
 }
 
 fn usecase_hue(node: &PlacedNode) -> Hue {
+    if let Some(hue) = node
+        .metadata
+        .get("uc_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+    {
+        return quadrant_hue(hue);
+    }
     match node.metadata.get("uc_kind").map(String::as_str) {
         Some("actor") => Hue::Info,
         Some("note") => Hue::Warning,
@@ -2656,6 +2663,11 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
     let center = rect.center();
     let kind = placed.metadata.get("uc_kind").map(String::as_str).unwrap_or("usecase");
+    let stroke_hue = placed
+        .metadata
+        .get("uc_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue, quadrant_hue);
     let stereotype = placed.metadata.get("uc_stereotype");
     let business = placed.metadata.get("uc_business").is_some_and(|value| value == "true");
     match kind {
@@ -2665,7 +2677,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             let glyph_h = (placed.h - label_h - style::NODE_PAD_Y * 0.4).max(16.0);
             let cx = center.x;
             let actor_type = placed.metadata.get("uc_actor").map(String::as_str).unwrap_or("normal");
-            let pen = Pen::new(Tone::Ink(hue), LINK);
+            let pen = Pen::new(Tone::Ink(stroke_hue), LINK);
             if actor_type == "icon" {
                 let icon = glyph_h * 0.45;
                 canvas.shape(
@@ -2674,7 +2686,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                         style::radius(size::RADIUS_SM),
                     ),
                     Some(Tone::Role(hue, Look::Chip)),
-                    Some(Pen::border(Tone::Ink(hue))),
+                    Some(Pen::border(Tone::Ink(stroke_hue))),
                 );
                 canvas.shape(
                     masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, placed.y + glyph_h / 2.0), icon * 0.14),
@@ -2716,7 +2728,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                         masonry::kurbo::Point::new(cx + glyph_h * 0.28, placed.y + glyph_h * 0.15),
                     ),
                     None,
-                    Some(Pen::new(Tone::Ink(hue), LINK)),
+                    Some(Pen::new(Tone::Ink(stroke_hue), LINK)),
                 );
             }
             let bottom = rect.y1 - style::NODE_PAD_Y * 0.4;
@@ -2735,10 +2747,19 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         }
         "note" => warning_box(canvas, rect, &placed.label, false),
         "json" => {
+            let fill = if placed.metadata.contains_key("uc_hue") {
+                Some(Tone::Panel(hue))
+            } else {
+                Some(Tone::SurfaceSubtle)
+            };
+            let border = placed
+                .metadata
+                .contains_key("uc_stroke_hue")
+                .then(|| Pen::border(Tone::Ink(stroke_hue)));
             canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
-                Some(Tone::SurfaceSubtle),
-                Some(Pen::border(Tone::Border)),
+                fill,
+                border,
             );
             let row_h = style::BODY * 1.5;
             let left = rect.x0 + size::GAP_XL;
@@ -2749,7 +2770,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                     masonry::kurbo::Point::new(rect.x1, rect.y0 + row_h),
                 ),
                 None,
-                Some(Pen::border(Tone::Border)),
+                border.or_else(|| Some(Pen::border(Tone::Border))),
             );
             if let Some(rows) = placed.metadata.get("uc_rows") {
                 for (index, row) in rows.lines().enumerate() {
@@ -2761,7 +2782,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             }
         }
         _ => {
-                let border = Some(Pen::border(Tone::Ink(hue)));
+            let border = Some(Pen::border(Tone::Ink(stroke_hue)));
             if placed.shape == ModelShape::Ellipse {
                 canvas.shape(
                     masonry::kurbo::Ellipse::new(center, (rect.width() / 2.0, rect.height() / 2.0), 0.0),
@@ -2793,7 +2814,7 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
                         masonry::kurbo::Point::new(rect.x0 + rect.width() * 0.85, rect.y0 + rect.height() * 0.15),
                     ),
                     None,
-                    Some(Pen::new(Tone::Ink(hue), LINK)),
+                    Some(Pen::new(Tone::Ink(stroke_hue), LINK)),
                 );
             }
         }
@@ -4175,22 +4196,32 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 .start(0.0),
             );
         } else {
-            let group_hue = super::hue(index);
+            let group_hue = group
+                .hue
+                .map(quadrant_hue)
+                .unwrap_or_else(|| super::hue(index));
+            let stroke_hue = group.stroke_hue.map(quadrant_hue);
+            let bound = masonry::kurbo::RoundedRect::from_rect(rect, group_radius);
             canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(rect, group_radius),
+                bound,
                 Some(Tone::Role(group_hue, Look::Bound)),
                 None,
             );
+            if let Some(stroke_hue) = stroke_hue {
+                canvas.shape(bound, None, Some(Pen::border(Tone::Ink(stroke_hue))));
+            }
             let label_y = if group.package {
                 let head_h = style::BODY + size::SIZE_10;
                 let tab_w = (super::canvas::width(&group.label, BODY) + size::GAP_LG * 2.0).min(group.w);
+                let tab = masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(group.x, group.y, group.x + tab_w, group.y + head_h),
+                    style::radius(size::RADIUS_SM),
+                );
+                canvas.shape(tab, Some(Tone::Role(group_hue, Look::Group)), None);
                 canvas.shape(
-                    masonry::kurbo::RoundedRect::from_rect(
-                        masonry::kurbo::Rect::new(group.x, group.y, group.x + tab_w, group.y + head_h),
-                        style::radius(size::RADIUS_SM),
-                    ),
-                    Some(Tone::Role(group_hue, Look::Group)),
-                    Some(Pen::border(Tone::Ink(group_hue))),
+                    tab,
+                    None,
+                    Some(Pen::border(Tone::Ink(stroke_hue.unwrap_or(group_hue)))),
                 );
                 group.y + head_h / 2.0
             } else {

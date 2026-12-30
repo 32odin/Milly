@@ -72,6 +72,8 @@ pub struct LaidGroup {
     pub h: f64,
     pub lane: bool,
     pub package: bool,
+    pub hue: Option<usize>,
+    pub stroke_hue: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -6660,6 +6662,14 @@ fn layout_groups(
                 .metadata
                 .get("type")
                 .is_some_and(|kind| kind == "package"),
+            hue: group
+                .metadata
+                .get("style_hue")
+                .and_then(|hue| hue.parse::<usize>().ok()),
+            stroke_hue: group
+                .metadata
+                .get("style_stroke_hue")
+                .and_then(|hue| hue.parse::<usize>().ok()),
         });
     }
     groups.sort_by_key(|group| {

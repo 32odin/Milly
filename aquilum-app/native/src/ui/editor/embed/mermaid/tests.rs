@@ -1045,6 +1045,29 @@ fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_re
 }
 
 #[test]
+fn usecase_style_and_class_paint_use_resolved_token_hues() {
+    let drawing = draw(
+        "usecase\nactor Star(\"Star\")\nCheckout(\"Checkout\")\nsystemBoundary Sys\n  Inside(\"Inside\")\nend\njson Data@{ \"a\": 1 }:::data\nclassDef critical stroke:#c33\nclassDef data fill:#f80,stroke:#c33\nclass Checkout critical\nstyle Star fill:#f80,stroke:#16a34a\nstyle Sys fill:#00f,stroke:#f80\n",
+        900.0,
+    )
+    .unwrap();
+    use crate::ui::editor::embed::panel::Tone as Hue;
+    use crate::ui::editor::embed::shade::{Look, Shade};
+    let has_stroke = |hue: Hue| {
+        drawing.items.iter().any(|item| {
+            matches!(
+                item,
+                Item::Path(_, Paint::Shade(Shade { hue: found, look: Look::Line(None), .. }), _)
+                    if *found == hue
+            )
+        })
+    };
+    assert!(has_stroke(Hue::Success), "actor style stroke should use success hue");
+    assert!(has_stroke(Hue::Danger), "class stroke should use danger hue");
+    assert!(has_stroke(Hue::Warning), "boundary style stroke should use warning hue");
+}
+
+#[test]
 fn event_modeling_swimlane_layout_rotates_lane_headers() {
     let drawing = draw(
         "---\nconfig:\n  layout: swimlane\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n",

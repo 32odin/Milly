@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Use Case style/class paint:** `classDef`/`class`/`style`
+  declarations now resolve fill/stroke colors to shared token hues (default
+  class, multi-class definitions/assignments and direct overrides) for actors,
+  use cases, JSON tables and system boundaries in SVG/native; tests/docs
+  updated.
 - **Mermaid Event Modeling swimlane layout:** `layout: swimlane` in top-level
   or `config:` YAML frontmatter packs frames into shared time-order columns
   with vertical rotated lane headers and orthogonal inter-lane edges in shared

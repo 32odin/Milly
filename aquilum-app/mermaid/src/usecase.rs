@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, Style};
+use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, Style, color_hue};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
@@ -59,7 +59,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         model: None,
     };
     let mut open_boundary: Option<usize> = None;
-    let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
+    let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut in_accessibility_block = false;
     let body_lines = logical_lines(&body[header_index + 1..]);
     let mut index = 0;
@@ -165,21 +165,81 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
         parse_declaration(line, &mut scene, open_boundary);
     }
-    for (ids, class) in class_assignments {
+    for (ids, classes) in class_assignments {
         for id in ids {
             if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == id) {
-                if !node.classes.contains(&class) {
-                    node.classes.push(class.clone());
+                for class in &classes {
+                    if !node.classes.contains(class) {
+                        node.classes.push(class.clone());
+                    }
                 }
             } else if let Some(group) = scene.groups.iter_mut().find(|group| group.id == id) {
                 let entry = group.metadata.entry("classes".to_owned()).or_default();
-                if !entry.split(',').any(|item| item == class) {
-                    if !entry.is_empty() {
-                        entry.push(',');
+                for class in &classes {
+                    if !entry.split(',').any(|item| item == class) {
+                        if !entry.is_empty() {
+                            entry.push(',');
+                        }
+                        entry.push_str(class);
                     }
-                    entry.push_str(&class);
                 }
             }
+        }
+    }
+    let class_styles: BTreeMap<String, (Option<usize>, Option<usize>)> = scene
+        .class_defs
+        .iter()
+        .map(|(name, declarations)| (name.clone(), style_hues(declarations)))
+        .collect();
+    let mut direct_styles: BTreeMap<String, (Option<usize>, Option<usize>)> = BTreeMap::new();
+    for style in &scene.styles {
+        let entry = direct_styles.entry(style.selector.clone()).or_default();
+        merge_style(entry, style_hues(&style.declarations));
+    }
+    let default_style = class_styles.get("default").copied().unwrap_or_default();
+    for node in &mut scene.nodes {
+        let mut style = default_style;
+        for class in &node.classes {
+            if let Some(&class_style) = class_styles.get(class) {
+                merge_style(&mut style, class_style);
+            }
+        }
+        if let Some(&direct) = direct_styles.get(&node.id) {
+            merge_style(&mut style, direct);
+        }
+        if let Some(hue) = style.0 {
+            node.metadata.insert("uc_hue".to_owned(), hue.to_string());
+        }
+        if let Some(stroke) = style.1 {
+            node.metadata
+                .insert("uc_stroke_hue".to_owned(), stroke.to_string());
+        }
+    }
+    for group in &mut scene.groups {
+        let mut style = default_style;
+        if let Some(classes) = group.metadata.get("classes") {
+            for class in classes
+                .split(',')
+                .map(str::trim)
+                .filter(|class| !class.is_empty())
+            {
+                if let Some(&class_style) = class_styles.get(class) {
+                    merge_style(&mut style, class_style);
+                }
+            }
+        }
+        if let Some(&direct) = direct_styles.get(&group.id) {
+            merge_style(&mut style, direct);
+        }
+        if let Some(hue) = style.0 {
+            group
+                .metadata
+                .insert("style_hue".to_owned(), hue.to_string());
+        }
+        if let Some(stroke) = style.1 {
+            group
+                .metadata
+                .insert("style_stroke_hue".to_owned(), stroke.to_string());
         }
     }
     Some(scene)
@@ -842,14 +902,17 @@ fn find_closing_relation(text: &str) -> Option<(usize, usize, End)> {
 fn parse_class_def(rest: &str, defs: &mut BTreeMap<String, Vec<(String, String)>>) {
     let rest = rest.trim();
     let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-    let name = &rest[..name_end];
-    if name.is_empty() {
-        return;
+    let parsed = declarations(&rest[name_end..]);
+    for name in rest[..name_end]
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+    {
+        defs.insert(name.to_owned(), parsed.clone());
     }
-    defs.insert(name.to_owned(), declarations(&rest[name_end..]));
 }
 
-fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String)>) {
+fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, Vec<String>)>) {
     let rest = rest.trim();
     let words: Vec<&str> = rest.split_whitespace().collect();
     if words.len() < 2 {
@@ -861,8 +924,38 @@ fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String
         .map(|id| id.trim().to_owned())
         .filter(|id| !id.is_empty())
         .collect::<Vec<_>>();
-    if !ids.is_empty() {
-        assignments.push((ids, words[words.len() - 1].to_owned()));
+    let classes = words[words.len() - 1]
+        .split(',')
+        .map(|class| class.trim().to_owned())
+        .filter(|class| !class.is_empty())
+        .collect::<Vec<_>>();
+    if !ids.is_empty() && !classes.is_empty() {
+        assignments.push((ids, classes));
+    }
+}
+
+fn style_hues(declarations: &[(String, String)]) -> (Option<usize>, Option<usize>) {
+    let mut fill = None;
+    let mut stroke = None;
+    for (key, value) in declarations {
+        match key.to_ascii_lowercase().as_str() {
+            "fill" | "color" if fill.is_none() => fill = color_hue(value),
+            "stroke" => stroke = color_hue(value),
+            _ => {}
+        }
+    }
+    (fill, stroke)
+}
+
+fn merge_style(
+    target: &mut (Option<usize>, Option<usize>),
+    source: (Option<usize>, Option<usize>),
+) {
+    if source.0.is_some() {
+        target.0 = source.0;
+    }
+    if source.1.is_some() {
+        target.1 = source.1;
     }
 }
 
