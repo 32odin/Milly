@@ -7,7 +7,7 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    JourneyLayout, Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
+    JourneyLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
     VennItemKind, VennLayout, WardleyLayout,
 };
@@ -471,6 +471,130 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn pie_slice_path(
+    cx: f64,
+    cy: f64,
+    radius: f64,
+    hole: f64,
+    start: f64,
+    end: f64,
+) -> masonry::kurbo::BezPath {
+    use masonry::kurbo::{Arc, BezPath, Point};
+    use std::f64::consts::TAU;
+    let center = Point::new(cx, cy);
+    let mut path = BezPath::new();
+    let sweep = end - start;
+    if sweep >= TAU - 1e-6 {
+        path.move_to(Point::new(cx + radius, cy));
+        path.extend(Arc::new(center, (radius, radius), 0.0, TAU, 0.0).append_iter(0.1));
+        path.close_path();
+        if hole > 0.0 {
+            path.move_to(Point::new(cx + hole, cy));
+            path.extend(Arc::new(center, (hole, hole), 0.0, -TAU, 0.0).append_iter(0.1));
+            path.close_path();
+        }
+        return path;
+    }
+    let at = |r: f64, angle: f64| {
+        Point::new(cx + angle.cos() * r, cy + angle.sin() * r)
+    };
+    if hole <= 0.0 {
+        path.move_to(center);
+        path.line_to(at(radius, start));
+        path.extend(Arc::new(center, (radius, radius), start, sweep, 0.0).append_iter(0.1));
+        path.close_path();
+    } else {
+        path.move_to(at(radius, start));
+        path.extend(Arc::new(center, (radius, radius), start, sweep, 0.0).append_iter(0.1));
+        path.line_to(at(hole, end));
+        path.extend(Arc::new(center, (hole, hole), end, -sweep, 0.0).append_iter(0.1));
+        path.close_path();
+    }
+    path
+}
+
+fn paint_pie(canvas: &mut Canvas, pie: &PieLayout) {
+    for slice in &pie.slices {
+        if !slice.drawn {
+            continue;
+        }
+        let cx = pie.center.x + slice.mid.cos() * slice.pull;
+        let cy = pie.center.y + slice.mid.sin() * slice.pull;
+        let hue = quadrant_hue(slice.hue);
+        let path = pie_slice_path(cx, cy, pie.radius, pie.hole, slice.start, slice.end);
+        canvas.shape(
+            path,
+            Some(Tone::Solid(hue)),
+            Some(Pen::new(
+                if slice.pulled { Tone::Ink(hue) } else { Tone::Editor },
+                style::PIE_SEAM,
+            )),
+        );
+    }
+    for slice in &pie.slices {
+        if !slice.drawn {
+            continue;
+        }
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(slice.label_x, slice.label_y),
+                slice.label_text.as_str(),
+                slice.label_size,
+                ON_FILL,
+            )
+            .bold(),
+        );
+    }
+    if pie.hole > 0.0 && pie.total > 0.0 {
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(pie.center.x, pie.center.y),
+                super::number(pie.total),
+                style::PIE_TOTAL,
+                TEXT,
+            )
+            .bold(),
+        );
+    }
+    for item in &pie.legend {
+        let hue = quadrant_hue(item.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                masonry::kurbo::Rect::new(
+                    item.marker_x,
+                    item.marker_y,
+                    item.marker_x + item.marker_size,
+                    item.marker_y + item.marker_size,
+                ),
+                style::radius(style::PIE_SWATCH_RADIUS),
+            ),
+            Some(Tone::Solid(hue)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(item.text_x, item.text_y),
+                item.label.as_str(),
+                item.text_size,
+                TEXT,
+            )
+            .medium()
+            .start(0.0),
+        );
+        if let Some(detail) = &item.detail {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(item.detail_x, item.text_y),
+                    detail.as_str(),
+                    item.text_size,
+                    SECONDARY,
+                )
+                .start(0.0),
+            );
+        }
+    }
 }
 
 fn paint_treemap(canvas: &mut Canvas, treemap: &TreemapLayout) {
@@ -2108,6 +2232,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Radar(radar) => paint_radar(&mut canvas, radar),
             FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap),
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey),
+            FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

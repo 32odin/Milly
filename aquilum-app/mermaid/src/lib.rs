@@ -17,6 +17,7 @@ mod ishikawa;
 mod journey;
 pub mod layout;
 mod packet;
+mod pie;
 mod quadrant;
 mod radar;
 mod railroad;
@@ -563,6 +564,22 @@ pub struct JourneyStep {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct PieSlice {
+    pub label: String,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pie {
+    pub slices: Vec<PieSlice>,
+    pub show_data: bool,
+    pub text_position: Option<f64>,
+    pub donut_hole: Option<f64>,
+    pub legend_position: String,
+    pub highlight_slice: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Journey {
     pub sections: Vec<String>,
     pub actors: Vec<String>,
@@ -585,6 +602,7 @@ pub enum FamilyModel {
     Radar(Radar),
     Treemap(Treemap),
     Journey(Journey),
+    Pie(Pie),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -654,6 +672,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = requirement::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = pie::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3720,6 +3741,69 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_pie_slices_config_donut_highlight_and_renders_legend() {
+        let model = scene(
+            "---\ntitle: Work split\nconfig:\n  pie:\n    textPosition: 0.5\n    donutHole: 0.4\n    legendPosition: bottom\n    highlightSlice: Bugs\n---\npie showData title Key elements\n    \"Bugs\" : 42.5\n    \"Docs\" : 30\n    \"Tiny\" : 0.1\n    \"Bugs\" : 99\n    \"Neg\" : -5\n",
+        );
+        assert_eq!(model.family, "pie");
+        assert_eq!(model.title.as_deref(), Some("Key elements"));
+        let pie = match &model.model {
+            Some(FamilyModel::Pie(pie)) => pie,
+            _ => panic!("pie model"),
+        };
+        assert!(pie.show_data);
+        assert_eq!(pie.text_position, Some(0.5));
+        assert_eq!(pie.donut_hole, Some(0.4));
+        assert_eq!(pie.legend_position, "bottom");
+        assert_eq!(pie.highlight_slice.as_deref(), Some("Bugs"));
+        assert_eq!(pie.slices.len(), 3);
+        assert_eq!(pie.slices[0].label, "Bugs");
+        assert_eq!(pie.slices[0].value, 42.5);
+        assert_eq!(pie.slices[1].label, "Docs");
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let pie_layout = match &laid.model {
+            Some(layout::FamilyLayout::Pie(layout)) => layout,
+            _ => panic!("pie layout"),
+        };
+        assert!((pie_layout.total - 72.6).abs() < 1e-6);
+        assert!((pie_layout.hole - pie_layout.radius * 0.4).abs() < 1e-6);
+        assert_eq!(pie_layout.slices.len(), 3);
+        assert!(pie_layout.slices[0].drawn);
+        assert!(pie_layout.slices[1].drawn);
+        assert!(!pie_layout.slices[2].drawn, "slices below 1% are hidden");
+        assert!(pie_layout.slices[0].pulled);
+        assert!(pie_layout.slices[0].pull > 0.0);
+        assert_eq!(pie_layout.slices[0].label_text, "59%");
+        assert_eq!(pie_layout.slices[1].label_text, "41%");
+        assert_eq!(pie_layout.legend.len(), 3);
+        assert_eq!(pie_layout.legend[0].detail.as_deref(), Some("42.5"));
+        assert!(pie_layout.legend[0].text_y > pie_layout.center.y + pie_layout.radius);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Key elements",
+            "Bugs",
+            "Docs",
+            "Tiny",
+            "42.5",
+            "72.6",
+            "59%",
+            "41%",
+            "<path",
+            "<rect",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "pie svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

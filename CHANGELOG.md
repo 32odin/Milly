@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Pie:** `pie` parses title, `showData`, quoted positive
+  slices (first duplicate wins, non-positive values skipped), flattened
+  frontmatter config (`textPosition`, `donutHole`, `legendPosition`,
+  `highlightSlice`) into `Pie`/`FamilyModel::Pie`; layout renders clockwise
+  slices with token hues, whole-number percentage labels (slices under 1%
+  hidden), donut hole and total, pulled highlighted slices, top/bottom/left/
+  right/center legends with optional raw values; native Next and SVG/export
+  share the layout with shared tokens. Gallery, official fixture, parser/
+  layout/SVG/export tests, comparison case and docs included; Classic keeps
+  its legacy Pie renderer.
 - **Mermaid Next Requirement:** `requirementDiagram` now parses all SysML
   requirement/element types, metadata fields, quoted values, directions,
   forward/reversed typed relationships and class/style hues through

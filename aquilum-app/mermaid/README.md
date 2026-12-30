@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `pie` parses title/showData and quoted positive slices with flattened
+  `textPosition`/`donutHole`/`legendPosition`/`highlightSlice` config into
+  `Pie`/`FamilyModel::Pie`; layout draws token-hued clockwise slices, percentage
+  labels, donut total, pulled highlight and positioned legends.
 - `requirementDiagram` parses SysML requirement/element blocks, fields,
   directions, typed relations and class/style token hues into shared graph
   nodes/edges with metadata-driven requirement cards (`<kind>`, name, aligned

@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    JourneyLayout, LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
-    RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, TreemapLayout,
-    VennItemKind, VennLayout, WardleyLayout,
+    JourneyLayout, LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout,
+    RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout,
+    TreemapLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -32,6 +32,7 @@ pub struct SvgTheme {
     pub danger: String,
     pub font_family: String,
     pub font_size: f64,
+    pub on_fill: String,
     pub appearance: Appearance,
 }
 
@@ -53,6 +54,7 @@ impl Default for SvgTheme {
             danger: "#dc2626".into(),
             font_family: "Inter, system-ui, sans-serif".into(),
             font_size: 14.0,
+            on_fill: "#ffffff".into(),
             appearance: Appearance::default(),
         }
     }
@@ -116,6 +118,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Radar(radar) => radar_svg(radar, theme, &mut out),
             FamilyLayout::Treemap(treemap) => treemap_svg(treemap, theme, &mut out),
             FamilyLayout::Journey(journey) => journey_svg(journey, theme, &mut out),
+            FamilyLayout::Pie(pie) => pie_svg(pie, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1932,6 +1935,157 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn pie_slice_path(cx: f64, cy: f64, radius: f64, hole: f64, start: f64, end: f64) -> String {
+    let sweep = end - start;
+    if sweep >= std::f64::consts::TAU - 1e-6 {
+        if hole <= 0.0 {
+            return format!(
+                "M {:.2} {:.2} A {:.2} {:.2} 0 1 1 {:.2} {:.2} A {:.2} {:.2} 0 1 1 {:.2} {:.2} Z",
+                cx - radius,
+                cy,
+                radius,
+                radius,
+                cx + radius,
+                cy,
+                radius,
+                radius,
+                cx - radius,
+                cy
+            );
+        }
+        return format!(
+            "M {:.2} {:.2} A {:.2} {:.2} 0 1 1 {:.2} {:.2} A {:.2} {:.2} 0 1 1 {:.2} {:.2} Z M {:.2} {:.2} A {:.2} {:.2} 0 1 0 {:.2} {:.2} A {:.2} {:.2} 0 1 0 {:.2} {:.2} Z",
+            cx - radius,
+            cy,
+            radius,
+            radius,
+            cx + radius,
+            cy,
+            radius,
+            radius,
+            cx - radius,
+            cy,
+            cx - hole,
+            cy,
+            hole,
+            hole,
+            cx + hole,
+            cy,
+            hole,
+            hole,
+            cx - hole,
+            cy
+        );
+    }
+    let outer_start = (cx + start.cos() * radius, cy + start.sin() * radius);
+    let outer_end = (cx + end.cos() * radius, cy + end.sin() * radius);
+    let large = i32::from(sweep > std::f64::consts::PI);
+    if hole <= 0.0 {
+        return format!(
+            "M {:.2} {:.2} L {:.2} {:.2} A {:.2} {:.2} 0 {large} 1 {:.2} {:.2} Z",
+            cx, cy, outer_start.0, outer_start.1, radius, radius, outer_end.0, outer_end.1
+        );
+    }
+    let inner_start = (cx + start.cos() * hole, cy + start.sin() * hole);
+    let inner_end = (cx + end.cos() * hole, cy + end.sin() * hole);
+    format!(
+        "M {:.2} {:.2} A {:.2} {:.2} 0 {large} 1 {:.2} {:.2} L {:.2} {:.2} A {:.2} {:.2} 0 {large} 0 {:.2} {:.2} Z",
+        outer_start.0,
+        outer_start.1,
+        radius,
+        radius,
+        outer_end.0,
+        outer_end.1,
+        inner_end.0,
+        inner_end.1,
+        hole,
+        hole,
+        inner_start.0,
+        inner_start.1
+    )
+}
+
+fn pie_svg(pie: &PieLayout, theme: &SvgTheme, out: &mut String) {
+    for slice in &pie.slices {
+        if !slice.drawn {
+            continue;
+        }
+        let cx = pie.center.x + slice.mid.cos() * slice.pull;
+        let cy = pie.center.y + slice.mid.sin() * slice.pull;
+        let color = quadrant_color(slice.hue, theme);
+        let path = pie_slice_path(cx, cy, pie.radius, pie.hole, slice.start, slice.end);
+        let stroke = if slice.pulled {
+            theme.text.as_str()
+        } else {
+            theme.background.as_str()
+        };
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"2\"/>",
+            escape(color),
+            escape(stroke)
+        );
+    }
+    for slice in &pie.slices {
+        if !slice.drawn {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            slice.label_x,
+            slice.label_y,
+            slice.label_size,
+            escape(&theme.on_fill),
+            escape(&slice.label_text)
+        );
+    }
+    if pie.hole > 0.0 && pie.total > 0.0 {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            pie.center.x,
+            pie.center.y,
+            theme.font_size * 1.6,
+            escape(&theme.text),
+            escape(&crate::layout::pie_number(pie.total))
+        );
+    }
+    for item in &pie.legend {
+        let color = quadrant_color(item.hue, theme);
+        let radius = 3.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+            item.marker_x,
+            item.marker_y,
+            item.marker_size,
+            item.marker_size,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            item.text_x,
+            item.text_y,
+            item.text_size,
+            escape(&theme.text),
+            escape(&item.label)
+        );
+        if let Some(detail) = &item.detail {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                item.detail_x,
+                item.text_y,
+                item.text_size,
+                escape(&theme.muted),
+                escape(detail)
+            );
+        }
     }
 }
 

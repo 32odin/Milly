@@ -788,6 +788,52 @@ pub struct JourneyLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidPieSlice {
+    pub label: String,
+    pub value: f64,
+    pub percent: f64,
+    pub hue: usize,
+    pub start: f64,
+    pub end: f64,
+    pub mid: f64,
+    pub drawn: bool,
+    pub pulled: bool,
+    pub pull: f64,
+    pub label_text: String,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub label_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidPieLegendItem {
+    pub label: String,
+    pub detail: Option<String>,
+    pub hue: usize,
+    pub marker_x: f64,
+    pub marker_y: f64,
+    pub marker_size: f64,
+    pub text_x: f64,
+    pub text_y: f64,
+    pub detail_x: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PieLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub center: Point,
+    pub radius: f64,
+    pub hole: f64,
+    pub total: f64,
+    pub slices: Vec<LaidPieSlice>,
+    pub legend: Vec<LaidPieLegendItem>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -803,6 +849,7 @@ pub enum FamilyLayout {
     Radar(RadarLayout),
     Treemap(TreemapLayout),
     Journey(JourneyLayout),
+    Pie(PieLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -926,6 +973,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Journey(journey)) => {
             return layout_journey(journey, measure, options);
+        }
+        Some(FamilyModel::Pie(pie)) => {
+            return layout_pie(pie, measure, options);
         }
         None => {}
     }
@@ -6010,6 +6060,252 @@ fn midpoint(points: &[Point]) -> Point {
         remaining -= length;
     }
     points[0]
+}
+
+pub(crate) fn pie_number(value: f64) -> String {
+    let text = format!("{value:.2}");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+struct PieLegendStyle {
+    key_size: f64,
+    marker: f64,
+    row: f64,
+    gap: f64,
+    margin: f64,
+}
+
+fn pie_legend_layout(
+    pie: &crate::Pie,
+    radius: f64,
+    style: &PieLegendStyle,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+) -> (Vec<LaidPieLegendItem>, f64, f64) {
+    let PieLegendStyle {
+        key_size,
+        marker,
+        row,
+        gap,
+        margin,
+    } = *style;
+    let mut item_width = |label: &str, detail: Option<&str>| {
+        let label_w = measure(label, key_size).0;
+        let detail_w = detail.map_or(0.0, |detail| measure(detail, key_size).0 + gap * 0.5);
+        marker + gap * 0.6 + label_w + detail_w
+    };
+    let rows: Vec<(&str, Option<String>, usize, f64)> = pie
+        .slices
+        .iter()
+        .enumerate()
+        .map(|(index, slice)| {
+            let detail = pie.show_data.then(|| pie_number(slice.value));
+            let width = item_width(&slice.label, detail.as_deref());
+            (slice.label.as_str(), detail, index % 6, width)
+        })
+        .collect();
+    let vertical = matches!(pie.legend_position.as_str(), "left" | "right");
+    if vertical {
+        let col_w = rows.iter().map(|row| row.3).fold(0.0, f64::max);
+        let (legend_x, legend_top) = if pie.legend_position == "left" {
+            (margin, margin + radius - rows.len() as f64 * row / 2.0)
+        } else {
+            (
+                margin + radius * 2.0 + gap,
+                margin + radius - rows.len() as f64 * row / 2.0,
+            )
+        };
+        let items = rows
+            .into_iter()
+            .enumerate()
+            .map(|(index, (label, detail, hue, _width))| {
+                let y = legend_top + index as f64 * row;
+                let detail_x =
+                    legend_x + marker + gap * 0.6 + measure(label, key_size).0 + gap * 0.5;
+                LaidPieLegendItem {
+                    label: label.to_owned(),
+                    detail,
+                    hue,
+                    marker_x: legend_x,
+                    marker_y: y - marker / 2.0,
+                    marker_size: marker,
+                    text_x: legend_x + marker + gap * 0.6,
+                    text_y: y,
+                    detail_x,
+                    text_size: key_size,
+                }
+            })
+            .collect::<Vec<_>>();
+        let count = items.len();
+        (items, col_w, count as f64 * row)
+    } else {
+        let max_row_w = radius * 2.0;
+        let mut lines: Vec<Vec<(usize, f64)>> = vec![Vec::new()];
+        let mut line_w = 0.0;
+        for (index, row_item) in rows.iter().enumerate() {
+            let width = row_item.3;
+            if !lines.last().unwrap().is_empty() && line_w + width + gap * 0.8 > max_row_w {
+                lines.push(Vec::new());
+                line_w = 0.0;
+            }
+            if !lines.last().unwrap().is_empty() {
+                line_w += gap * 0.8;
+            }
+            line_w += width;
+            lines.last_mut().unwrap().push((index, width));
+        }
+        let grid_w = lines
+            .iter()
+            .map(|line| {
+                line.iter().map(|item| item.1).sum::<f64>()
+                    + gap * 0.8 * (line.len().saturating_sub(1)) as f64
+            })
+            .fold(0.0, f64::max);
+        let grid_h = lines.len() as f64 * row;
+        let top = if pie.legend_position == "top" {
+            margin
+        } else {
+            margin + radius * 2.0 + gap
+        };
+        let left = margin + (radius * 2.0 - grid_w).max(0.0) / 2.0;
+        let mut items = Vec::new();
+        for (row_index, line) in lines.iter().enumerate() {
+            let y = top + row_index as f64 * row + row / 2.0;
+            let mut x = left
+                + ((radius * 2.0
+                    - line.iter().map(|item| item.1).sum::<f64>()
+                    - gap * 0.8 * (line.len().saturating_sub(1)) as f64)
+                    .max(0.0))
+                    / 2.0;
+            for &(index, width) in line {
+                let (label, detail, hue, _) = &rows[index];
+                let detail_x = x + marker + gap * 0.6 + measure(label, key_size).0 + gap * 0.5;
+                items.push(LaidPieLegendItem {
+                    label: (*label).to_owned(),
+                    detail: detail.clone(),
+                    hue: *hue,
+                    marker_x: x,
+                    marker_y: y - marker / 2.0,
+                    marker_size: marker,
+                    text_x: x + marker + gap * 0.6,
+                    text_y: y,
+                    detail_x,
+                    text_size: key_size,
+                });
+                x += width + gap * 0.8;
+            }
+        }
+        (items, grid_w, grid_h)
+    }
+}
+
+fn layout_pie(pie: &crate::Pie, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let radius = font * 7.3;
+    let gap = font * 2.0;
+    let key_size = font * 1.08;
+    let marker = font * 0.83;
+    let row = font * 2.33;
+    let total: f64 = pie.slices.iter().map(|slice| slice.value).sum();
+    let hole_ratio = pie.donut_hole.unwrap_or(0.0).clamp(0.0, 0.9);
+    let hole = radius * hole_ratio;
+    let text_position = pie.text_position.unwrap_or(0.75).clamp(0.0, 1.0);
+    let legend_style = PieLegendStyle {
+        key_size,
+        marker,
+        row,
+        gap,
+        margin,
+    };
+    let (legend, legend_w, legend_h) = pie_legend_layout(pie, radius, &legend_style, &mut measure);
+    let (center, width, height) = match pie.legend_position.as_str() {
+        "left" => (
+            Point::new(margin + legend_w + gap + radius, margin + radius),
+            margin * 2.0 + legend_w + gap + radius * 2.0,
+            margin * 2.0 + radius * 2.0,
+        ),
+        "right" => (
+            Point::new(margin + radius, margin + radius),
+            margin * 2.0 + radius * 2.0 + gap + legend_w,
+            margin * 2.0 + radius * 2.0,
+        ),
+        "top" => (
+            Point::new(margin + radius, margin + legend_h + gap + radius),
+            margin * 2.0 + radius * 2.0,
+            margin * 2.0 + legend_h + gap + radius * 2.0,
+        ),
+        "bottom" | "center" => (
+            Point::new(margin + radius, margin + radius),
+            margin * 2.0 + radius * 2.0,
+            margin * 2.0 + radius * 2.0 + gap + legend_h,
+        ),
+        _ => (
+            Point::new(margin + radius, margin + radius),
+            margin * 2.0 + radius * 2.0 + gap + legend_w,
+            margin * 2.0 + radius * 2.0,
+        ),
+    };
+    let mut slices = Vec::new();
+    let mut angle = -FRAC_PI_2;
+    for (index, slice) in pie.slices.iter().enumerate() {
+        let sweep = if total > 0.0 {
+            slice.value / total * TAU
+        } else {
+            0.0
+        };
+        let start = angle;
+        let end = angle + sweep;
+        let mid = start + sweep / 2.0;
+        let percent = if total > 0.0 {
+            slice.value / total * 100.0
+        } else {
+            0.0
+        };
+        let pulled = pie
+            .highlight_slice
+            .as_deref()
+            .is_some_and(|label| label == slice.label);
+        let pull = if pulled { font * 0.7 } else { 0.0 };
+        let label_radius = radius * text_position;
+        let label_x = center.x + mid.cos() * (label_radius + pull);
+        let label_y = center.y + mid.sin() * (label_radius + pull);
+        slices.push(LaidPieSlice {
+            label: slice.label.clone(),
+            value: slice.value,
+            percent,
+            hue: index % 6,
+            start,
+            end,
+            mid,
+            drawn: percent >= 1.0 && sweep > 0.0,
+            pulled,
+            pull,
+            label_text: format!("{:.0}%", percent),
+            label_x,
+            label_y,
+            label_size: key_size,
+        });
+        angle = end;
+    }
+    Layout {
+        width: width.max(margin * 2.0),
+        height: height.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Pie(PieLayout {
+            x: margin,
+            y: margin,
+            w: (width - margin * 2.0).max(1.0),
+            h: (height - margin * 2.0).max(1.0),
+            center,
+            radius,
+            hole,
+            total,
+            slices,
+            legend,
+        })),
+    }
 }
 
 #[cfg(test)]

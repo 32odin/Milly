@@ -309,6 +309,7 @@ fn next_mermaid_svg(
         danger: hex(&colors.highlight_red),
         font_family: "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"DejaVu Sans\", sans-serif".into(),
         font_size: font,
+        on_fill: "#ffffff".into(),
         appearance,
     };
     Some(milly_mermaid::svg::to_svg(&scene, &laid, &theme))
@@ -644,6 +645,17 @@ mod tests {
         .expect("requirement svg");
         for expected in ["&lt;requirement&gt;", "test_req", "the test text.", "high", "simulation", "reqs/test_entity", "&lt;satisfies&gt;", "&lt;traces&gt;"] {
             assert!(requirement.contains(expected), "Next Requirement SVG missing {expected:?}: {requirement}");
+        }
+        let pie = mermaid_svg_with_appearance(
+            "---\nconfig:\n  pie:\n    donutHole: 0.4\n    legendPosition: bottom\n    highlightSlice: Bugs\n---\npie showData title Work split\n \"Bugs\" : 42.5\n \"Docs\" : 30\n \"Tiny\" : 0.1",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("pie svg");
+        for expected in ["Work split", "Bugs", "Docs", "Tiny", "42.5", "59%", "41%", "<path", "<rect"] {
+            assert!(pie.contains(expected), "Next Pie SVG missing {expected:?}: {pie}");
         }
     }
 

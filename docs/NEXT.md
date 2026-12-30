@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 Pie Next end-to-end slice: `pie` parses title, `showData`,
+    ordered positive slices (first duplicate wins) and flattened frontmatter
+    config (`textPosition`, `donutHole`, `legendPosition`, `highlightSlice`);
+    layout renders token-hued clockwise slices, rounded percentage labels with
+    under-1% slices kept only in the legend, donut total, pulled highlight and
+    positioned legends; native Next and SVG/export share the layout. Gallery,
+    official fixture, parser/layout/SVG/export tests, comparison case and docs
+    updated; Classic keeps its legacy Pie renderer.
   - [x] Wave 1 Requirement Next end-to-end slice: `requirementDiagram` parses
     all SysML requirement types and elements, id/text/risk/verifymethod/type/
     docRef fields, quoted names/values, direction, forward/reversed typed

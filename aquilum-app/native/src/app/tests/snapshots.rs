@@ -407,6 +407,12 @@ fn mermaid_engine_compare() {
             "requirementDiagram\ndirection LR\nrequirement sync {\n    id: 1\n    text: Notes sync with cloud\n    risk: high\n    verifymethod: test\n}\nfunctionalRequirement offline {\n    id: 2\n    text: Work offline\n    risk: medium\n    verifymethod: inspection\n}\nelement dropbox {\n    type: service\n    docRef: docs/dropbox\n}\ndropbox - satisfies -> sync\ndropbox - satisfies -> offline\nsync <- traces - offline",
             "https://mermaid.ai/open-source/syntax/requirementDiagram.html",
         ),
+        (
+            "pie-work-split",
+            "Pie — распределение работы",
+            "pie showData title Work split\n    \"Bugs\" : 42.5\n    \"Docs\" : 30\n    \"Tests\" : 20\n    \"Other\" : 7.5",
+            "https://mermaid.ai/open-source/syntax/pie.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

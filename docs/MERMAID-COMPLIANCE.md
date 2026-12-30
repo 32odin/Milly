@@ -34,7 +34,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | State | `stateDiagram.html` | yes | `stateDiagram-v2`; start markers, composite states |
 | Entity Relationship | `entityRelationshipDiagram.html` | yes | `erDiagram`; attribute columns |
 | Mindmap | `mindmap.html` | yes | tree layout |
-| Pie Chart | `pie.html` | yes | `pie.rs` |
+| Pie Chart | `pie.html` | Next preview | `pie` parser/model/layout/SVG: title, `showData`, ordered positive slices (first duplicate wins, non-positive skipped), `textPosition`, `donutHole`, `legendPosition` (top/bottom/left/right/center), `highlightSlice`, token-hued clockwise slices with rounded percentage labels (under 1% hidden), donut total and positioned legends; native Next and export share the layout; Classic keeps its legacy Pie renderer |
 | Gantt | `gantt.html` | yes | `gantt.rs`; statuses and milestones |
 | User Journey | `userJourney.html` | Next preview | `journey` parser/model/layout/SVG: title, sections as colored bands, tasks with clamped 1–5 scores and comma-separated actor lists, mood faces (success/warning/danger), score guides 5→1, stems, axis arrow and actor legend; native Next and export share the layout; Classic keeps its legacy Journey renderer |
 | Quadrant Chart | `quadrantChart.html` | Next preview | `quadrantChart` parser/model/layout/SVG: title, x/y axis low/high labels, quadrant-1..4 text, clamped `[x,y]` points, direct/class point styles mapped to token hues and radii/strokes, `chartWidth`/`chartHeight`/`quadrantPadding`/`pointRadius`/`yAxisPosition` config; native Next and export consume the shared layout; Classic keeps its legacy Quadrant renderer |
@@ -88,7 +88,7 @@ exists.
   labels and shape paths for every fixture, and the Next test covers its
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
   Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
-  Treemap/User Journey/Requirement fixtures.
+  Treemap/User Journey/Requirement/Pie fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -103,7 +103,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -167,8 +167,8 @@ The default-engine decision is tracked here while Next is stabilized:
   SVG from the shared model, not only the hand-picked examples.
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
-  JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey and
-  Requirement (Wave 1). Sequence, Class, State, ER, Mindmap, Pie, Gantt,
+  JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey,
+  Requirement and Pie (Wave 1/2). Sequence, Class, State, ER, Mindmap, Gantt,
   Sankey, C4, Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still
   render through the Classic fallback inside `Engine::Next` (Wave 1 families
   keep their legacy Classic renderers); making Next the default requires
