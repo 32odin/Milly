@@ -701,6 +701,17 @@ mod tests {
         for expected in ["A", "B", "C", "linearGradient", "<path", "<rect"] {
             assert!(sankey.contains(expected), "Next Sankey SVG missing {expected:?}: {sankey}");
         }
+        let gitgraph = mermaid_svg_with_appearance(
+            "---\ntitle: Release flow\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout main\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("gitgraph svg");
+        for expected in ["Release flow", "init", "feat", "hotfix", "merge", "release", "v1.0", "v2.0", "<circle", "<path", "<rect"] {
+            assert!(gitgraph.contains(expected), "Next GitGraph SVG missing {expected:?}: {gitgraph}");
+        }
     }
 
     #[test]

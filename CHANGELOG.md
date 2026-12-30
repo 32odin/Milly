@@ -9,6 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next GitGraph:** `gitGraph` parses LR/TB/BT orientations,
+  frontmatter `config.gitGraph` (`showBranches`, `showCommitLabel`,
+  `mainBranchName`, `mainBranchOrder`, `parallelCommits`,
+  `rotateCommitLabel`) and title, branches with `order`, checkout/switch,
+  commit id/tag/type (NORMAL/REVERSE/HIGHLIGHT), merge id/tag/type with parent
+  links and cherry-pick id/parent validation with source tag and dashed
+  parent links; shared layout renders ordered branch lanes, branch labels
+  and guide lines, curved/straight commit edges, normal/reverse/highlight/
+  merge/cherry marks, commit labels and tag chips across orientations; native
+  Next and SVG/export share the layout with shared tokens. Gallery, official
+  fixture, parser/layout/SVG/export tests, comparison case and docs included;
+  Classic keeps its legacy GitGraph renderer. Documented gap: rotateCommitLabel
+  parsed but commit labels render horizontally in both engines.
 - **Mermaid Next Sankey:** `sankey`/`sankey-beta` parse CSV rows with quotes,
   doubled quotes, commas in labels, comments/empty lines and positive finite
   values (self/zero/negative/3-column violations skipped), plus nested

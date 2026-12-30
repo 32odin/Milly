@@ -36,6 +36,11 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `gitGraph` parses LR/TB/BT orientations, frontmatter gitGraph config
+  (branch/label visibility, main branch name/order, parallel commits) and
+  commit/branch/checkout/merge/cherry-pick commands with ids, tags, types,
+  branch order and parent validation; layout orders branches, lays lanes,
+  curves parent links, commit marks, labels and tag chips.
 - `sankey`/`sankey-beta` parse CSV flows (quotes, doubled quotes, commas),
   nested `config.sankey` options (showValues, dimensions, linkColor,
   nodeAlignment, labelStyle, nodeWidth/Padding, nodeColors→token hues) and

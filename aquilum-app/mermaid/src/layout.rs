@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use crate::{
-    CynefinDomain, Direction, EdgeStyle, End, FamilyModel, SankeyLinkColor, Scene, Shape,
+    CynefinDomain, Direction, EdgeStyle, End, FamilyModel, GitMark, SankeyLinkColor, Scene, Shape,
     WardleyLinkKind, WardleyNodeKind,
 };
 
@@ -873,6 +873,74 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidGitLabel {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+    pub anchor: XYAnchor,
+    pub hue: Option<usize>,
+    pub backed: bool,
+    pub bold: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGitTag {
+    pub text: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub text_x: f64,
+    pub text_y: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGitCommit {
+    pub lane: usize,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub radius: f64,
+    pub mark: GitMark,
+    pub label: Option<LaidGitLabel>,
+    pub tag: Option<LaidGitTag>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGitEdge {
+    pub from: Point,
+    pub c1: Point,
+    pub c2: Point,
+    pub to: Point,
+    pub hue: usize,
+    pub dashed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGitBranch {
+    pub name: String,
+    pub hue: usize,
+    pub line_from: Point,
+    pub line_to: Point,
+    pub label: LaidGitLabel,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GitGraphLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub orientation: String,
+    pub branches: Vec<LaidGitBranch>,
+    pub edges: Vec<LaidGitEdge>,
+    pub commits: Vec<LaidGitCommit>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidSankeyNode {
     pub name: String,
     pub hue: usize,
@@ -1133,6 +1201,7 @@ pub enum FamilyLayout {
     XYChart(XYChartLayout),
     Gantt(GanttLayout),
     Sankey(SankeyLayout),
+    GitGraph(GitGraphLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1271,6 +1340,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Sankey(sankey)) => {
             return layout_sankey(sankey, measure, options);
+        }
+        Some(FamilyModel::GitGraph(git)) => {
+            return layout_gitgraph(git, measure, options);
         }
         None => {}
     }
@@ -8081,6 +8153,430 @@ fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options)
             chart_h,
             nodes,
             links: laid_links,
+        })),
+    }
+}
+
+fn layout_gitgraph(git: &crate::GitGraph, measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let small = font * 0.92;
+    let caption = font * 0.83;
+    let radius = font * 0.58;
+    let lane_step = font * 6.0;
+    let step = font * 4.0;
+    let gap_md = font * 0.5;
+    let gap_lg = font * 0.75;
+    let gap_xl = font * 1.0;
+    let chip_pad_x = font * 0.6;
+    let chip_h = caption * 1.5;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::GitGraph(GitGraphLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            orientation: git.orientation.clone(),
+            branches: Vec::new(),
+            edges: Vec::new(),
+            commits: Vec::new(),
+        })),
+    };
+    if git.commits.is_empty() || git.branches.is_empty() {
+        return empty();
+    }
+    let lane_count = git.branches.len();
+    let mut order: Vec<usize> = (0..lane_count).collect();
+    let branch_key = |idx: usize| -> (u8, f64, usize) {
+        if idx == 0 {
+            if git.main_branch_order == 0.0 {
+                (0, 0.0, 0)
+            } else {
+                (2, git.main_branch_order, 0)
+            }
+        } else if let Some(value) = git.branches[idx].order {
+            (2, value, idx)
+        } else {
+            (1, idx as f64, idx)
+        }
+    };
+    order.sort_by(|&a, &b| {
+        let (ka, kb) = (branch_key(a), branch_key(b));
+        ka.0.cmp(&kb.0)
+            .then(ka.1.total_cmp(&kb.1))
+            .then(ka.2.cmp(&kb.2))
+    });
+    let mut rank = vec![0usize; lane_count];
+    for (visual, &lane) in order.iter().enumerate() {
+        rank[lane] = visual;
+    }
+    let lane_hue = |lane: usize| rank[lane] % 6;
+    let tag_size: Vec<Option<(f64, f64)>> = git
+        .commits
+        .iter()
+        .map(|commit| {
+            commit
+                .tag
+                .as_ref()
+                .map(|tag| (measure(tag, caption).0 * 1.08 + chip_pad_x * 2.0, chip_h))
+        })
+        .collect();
+    let room: Vec<f64> = git
+        .commits
+        .iter()
+        .enumerate()
+        .map(|(index, commit)| {
+            let id_room = if git.show_commit_label {
+                commit.id.as_ref().map_or(0.0, |id| measure(id, small).0)
+            } else {
+                0.0
+            };
+            let tag_room = tag_size[index].map_or(0.0, |(width, _)| width);
+            id_room.max(tag_room)
+        })
+        .collect();
+    let mut level = vec![0usize; git.commits.len()];
+    for (index, commit) in git.commits.iter().enumerate() {
+        if git.parallel_commits {
+            let parent_level = commit
+                .parents
+                .iter()
+                .filter(|&&parent| parent < index)
+                .map(|&parent| level[parent] + 1)
+                .max();
+            level[index] = parent_level.unwrap_or(0);
+        } else {
+            level[index] = index;
+        }
+    }
+    let max_level = level.iter().copied().max().unwrap_or(0);
+    let mut level_room = vec![0.0f64; max_level + 1];
+    for (index, &commit_level) in level.iter().enumerate() {
+        level_room[commit_level] = level_room[commit_level].max(room[index]);
+    }
+    let horizontal = git.orientation == "LR";
+    let mut along_level = vec![0.0f64; max_level + 1];
+    if horizontal {
+        for index in 1..=max_level {
+            let gap = step.max((level_room[index - 1] + level_room[index]) * 0.5 + gap_lg);
+            along_level[index] = along_level[index - 1] + gap;
+        }
+    } else {
+        for (index, value) in along_level.iter_mut().enumerate() {
+            *value = index as f64 * step;
+        }
+    }
+    let along_max = along_level[max_level];
+    let along: Vec<f64> = level.iter().map(|&l| along_level[l]).collect();
+    let branch_label_w = if git.show_branches {
+        git.branches
+            .iter()
+            .map(|branch| measure(&branch.name, small).0 * 1.08)
+            .fold(0.0, f64::max)
+    } else {
+        0.0
+    };
+    let max_room = room.iter().copied().fold(0.0, f64::max);
+    let lane_spread =
+        lane_step.max((max_room * 2.0 + radius * 2.0 + gap_md * 2.0).max(branch_label_w + gap_md));
+    let mut commits_out: Vec<LaidGitCommit> = Vec::with_capacity(git.commits.len());
+    let mut edges_out: Vec<LaidGitEdge> = Vec::new();
+    let mut branches_out: Vec<LaidGitBranch> = Vec::new();
+    let mut positions: Vec<Point> = vec![Point::new(0.0, 0.0); git.commits.len()];
+    let (total_w, total_h);
+    if git.orientation == "LR" {
+        let names_w = if git.show_branches {
+            branch_label_w + gap_xl
+        } else {
+            0.0
+        };
+        let x0 = margin + names_w + step * 0.5;
+        let has_tag = git.commits.iter().any(|commit| commit.tag.is_some());
+        let has_id = git.show_commit_label && git.commits.iter().any(|commit| commit.id.is_some());
+        let top_pad = margin + radius + gap_md + if has_tag { chip_h } else { 0.0 };
+        let bottom_pad = margin + radius + gap_md + if has_id { small * 1.5 } else { 0.0 };
+        let lane_y = |lane: usize| top_pad + rank[lane] as f64 * lane_step;
+        let last_x = x0 + along_max;
+        let branch_end = last_x + step * 0.5;
+        total_h = top_pad + (lane_count.saturating_sub(1)) as f64 * lane_step + bottom_pad;
+        total_w = (branch_end + margin).max(last_x + max_room * 0.5 + margin);
+        for commit in 0..git.commits.len() {
+            positions[commit] = Point::new(x0 + along[commit], lane_y(git.commits[commit].lane));
+        }
+        if git.show_branches {
+            for (lane, branch) in git.branches.iter().enumerate() {
+                let hue = lane_hue(lane);
+                let y = lane_y(lane);
+                branches_out.push(LaidGitBranch {
+                    name: branch.name.clone(),
+                    hue,
+                    line_from: Point::new(margin + names_w, y),
+                    line_to: Point::new(branch_end, y),
+                    label: LaidGitLabel {
+                        text: branch.name.clone(),
+                        x: margin + names_w * 0.5,
+                        y,
+                        size: small,
+                        anchor: XYAnchor::Middle,
+                        hue: Some(hue),
+                        backed: true,
+                        bold: true,
+                    },
+                });
+            }
+        }
+        for (index, commit) in git.commits.iter().enumerate() {
+            let point = positions[index];
+            let hue = lane_hue(commit.lane);
+            let label = (git.show_commit_label && commit.id.is_some()).then(|| {
+                let id = commit.id.clone().unwrap_or_default();
+                LaidGitLabel {
+                    text: id,
+                    x: point.x,
+                    y: point.y + radius + gap_md + small * 0.6,
+                    size: small,
+                    anchor: XYAnchor::Middle,
+                    hue: None,
+                    backed: true,
+                    bold: false,
+                }
+            });
+            let tag = tag_size[index]
+                .zip(commit.tag.as_ref())
+                .map(|((w, h), text)| {
+                    let cx = point.x;
+                    let cy = point.y - radius - gap_md - h * 0.5;
+                    LaidGitTag {
+                        text: text.clone(),
+                        hue,
+                        x: cx - w * 0.5,
+                        y: cy - h * 0.5,
+                        w,
+                        h,
+                        text_x: cx,
+                        text_y: cy,
+                        text_size: caption,
+                    }
+                });
+            commits_out.push(LaidGitCommit {
+                lane: commit.lane,
+                hue,
+                x: point.x,
+                y: point.y,
+                radius,
+                mark: commit.mark,
+                label,
+                tag,
+            });
+        }
+        for (index, commit) in git.commits.iter().enumerate() {
+            for (parent_ordinal, &parent) in commit.parents.iter().enumerate() {
+                if parent >= git.commits.len() {
+                    continue;
+                }
+                let from = positions[parent];
+                let to = positions[index];
+                let edge_hue = lane_hue(if parent_ordinal == 0 {
+                    commit.lane
+                } else {
+                    git.commits[parent].lane
+                });
+                let curved = git.commits[parent].lane != commit.lane;
+                let (c1, c2) = if curved {
+                    let control = (to.x - from.x).abs().max(0.0) * 0.45;
+                    let control = control.max(step * 0.5);
+                    (
+                        Point::new(from.x + control, from.y),
+                        Point::new(to.x - control, to.y),
+                    )
+                } else {
+                    (
+                        Point::new(from.x + (to.x - from.x) / 3.0, from.y),
+                        Point::new(from.x + (to.x - from.x) * 2.0 / 3.0, from.y),
+                    )
+                };
+                edges_out.push(LaidGitEdge {
+                    from,
+                    c1,
+                    c2,
+                    to,
+                    hue: edge_hue,
+                    dashed: commit.mark == GitMark::Pick && parent_ordinal > 0,
+                });
+            }
+        }
+    } else {
+        let node_pad = radius.max(chip_h * 0.5);
+        let left_extra = margin + radius + gap_md + max_room;
+        let right_extra = margin + radius + gap_md + max_room;
+        let lane_x = |lane: usize| left_extra + rank[lane] as f64 * lane_spread;
+        total_w = left_extra + (lane_count.saturating_sub(1)) as f64 * lane_spread + right_extra;
+        if git.orientation == "TB" {
+            let branch_y = margin + small * 0.75;
+            let top_offset = margin + small * 1.5 + gap_lg + node_pad;
+            let y_at = |a: f64| top_offset + a;
+            total_h = y_at(along_max) + step * 0.5 + margin;
+            for commit in 0..git.commits.len() {
+                positions[commit] =
+                    Point::new(lane_x(git.commits[commit].lane), y_at(along[commit]));
+            }
+            if git.show_branches {
+                for (lane, branch) in git.branches.iter().enumerate() {
+                    let hue = lane_hue(lane);
+                    let x = lane_x(lane);
+                    branches_out.push(LaidGitBranch {
+                        name: branch.name.clone(),
+                        hue,
+                        line_from: Point::new(x, top_offset - gap_lg),
+                        line_to: Point::new(x, y_at(along_max) + step * 0.35),
+                        label: LaidGitLabel {
+                            text: branch.name.clone(),
+                            x,
+                            y: branch_y,
+                            size: small,
+                            anchor: XYAnchor::Middle,
+                            hue: Some(hue),
+                            backed: true,
+                            bold: true,
+                        },
+                    });
+                }
+            }
+        } else {
+            let top_offset = margin + node_pad;
+            let bottom_offset = top_offset + along_max;
+            let branch_y = bottom_offset + step * 0.45 + small * 0.75;
+            total_h = branch_y + small * 0.75 + margin;
+            for commit in 0..git.commits.len() {
+                positions[commit] = Point::new(
+                    lane_x(git.commits[commit].lane),
+                    bottom_offset - along[commit],
+                );
+            }
+            if git.show_branches {
+                for (lane, branch) in git.branches.iter().enumerate() {
+                    let hue = lane_hue(lane);
+                    let x = lane_x(lane);
+                    branches_out.push(LaidGitBranch {
+                        name: branch.name.clone(),
+                        hue,
+                        line_from: Point::new(x, top_offset),
+                        line_to: Point::new(x, bottom_offset + step * 0.35),
+                        label: LaidGitLabel {
+                            text: branch.name.clone(),
+                            x,
+                            y: branch_y,
+                            size: small,
+                            anchor: XYAnchor::Middle,
+                            hue: Some(hue),
+                            backed: true,
+                            bold: true,
+                        },
+                    });
+                }
+            }
+        }
+        for (index, commit) in git.commits.iter().enumerate() {
+            let point = positions[index];
+            let hue = lane_hue(commit.lane);
+            let label = (git.show_commit_label && commit.id.is_some()).then(|| {
+                let id = commit.id.clone().unwrap_or_default();
+                LaidGitLabel {
+                    text: id,
+                    x: point.x + radius + gap_md,
+                    y: point.y,
+                    size: small,
+                    anchor: XYAnchor::Start,
+                    hue: None,
+                    backed: true,
+                    bold: false,
+                }
+            });
+            let tag = tag_size[index]
+                .zip(commit.tag.as_ref())
+                .map(|((w, h), text)| {
+                    let cx = point.x - radius - gap_md - w * 0.5;
+                    LaidGitTag {
+                        text: text.clone(),
+                        hue,
+                        x: cx - w * 0.5,
+                        y: point.y - h * 0.5,
+                        w,
+                        h,
+                        text_x: cx,
+                        text_y: point.y,
+                        text_size: caption,
+                    }
+                });
+            commits_out.push(LaidGitCommit {
+                lane: commit.lane,
+                hue,
+                x: point.x,
+                y: point.y,
+                radius,
+                mark: commit.mark,
+                label,
+                tag,
+            });
+        }
+        for (index, commit) in git.commits.iter().enumerate() {
+            for (parent_ordinal, &parent) in commit.parents.iter().enumerate() {
+                if parent >= git.commits.len() {
+                    continue;
+                }
+                let from = positions[parent];
+                let to = positions[index];
+                let edge_hue = lane_hue(if parent_ordinal == 0 {
+                    commit.lane
+                } else {
+                    git.commits[parent].lane
+                });
+                let curved = git.commits[parent].lane != commit.lane;
+                let (c1, c2) = if curved {
+                    let control = (to.y - from.y).abs() * 0.45;
+                    let control = control.max(step * 0.5);
+                    let direction = if git.orientation == "TB" { 1.0 } else { -1.0 };
+                    (
+                        Point::new(from.x, from.y + control * direction),
+                        Point::new(to.x, to.y - control * direction),
+                    )
+                } else {
+                    (
+                        Point::new(from.x, from.y + (to.y - from.y) / 3.0),
+                        Point::new(from.x, from.y + (to.y - from.y) * 2.0 / 3.0),
+                    )
+                };
+                edges_out.push(LaidGitEdge {
+                    from,
+                    c1,
+                    c2,
+                    to,
+                    hue: edge_hue,
+                    dashed: commit.mark == GitMark::Pick && parent_ordinal > 0,
+                });
+            }
+        }
+    }
+    Layout {
+        width: total_w.max(margin * 2.0),
+        height: total_h.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::GitGraph(GitGraphLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            orientation: git.orientation.clone(),
+            branches: branches_out,
+            edges: edges_out,
+            commits: commits_out,
         })),
     }
 }

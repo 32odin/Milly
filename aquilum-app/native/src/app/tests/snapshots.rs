@@ -437,6 +437,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Knowledge flow\nconfig:\n  sankey:\n    showValues: true\n    linkColor: gradient\n---\nsankey-beta\nNotes,Work,120\nNotes,Books,64\nWork,Projects,80\nWork,Meetings,40\nBooks,Quotes,50",
             "https://mermaid.ai/open-source/syntax/sankey.html",
         ),
+        (
+            "gitgraph-flow",
+            "GitGraph — release flow",
+            "---\ntitle: Release flow\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout main\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT",
+            "https://mermaid.ai/open-source/syntax/gitgraph.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

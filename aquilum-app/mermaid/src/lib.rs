@@ -14,6 +14,7 @@ mod cynefin;
 mod data;
 mod event;
 mod gantt;
+mod gitgraph;
 mod ishikawa;
 mod journey;
 mod kanban;
@@ -598,6 +599,42 @@ pub enum SankeyLinkColor {
     Hue(usize),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GitMark {
+    Normal,
+    Reverse,
+    Highlight,
+    Merge,
+    Pick,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GitCommit {
+    pub lane: usize,
+    pub parents: Vec<usize>,
+    pub id: Option<String>,
+    pub tag: Option<String>,
+    pub mark: GitMark,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GitBranch {
+    pub name: String,
+    pub order: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GitGraph {
+    pub branches: Vec<GitBranch>,
+    pub commits: Vec<GitCommit>,
+    pub orientation: String,
+    pub show_branches: bool,
+    pub show_commit_label: bool,
+    pub parallel_commits: bool,
+    pub rotate_commit_label: bool,
+    pub main_branch_order: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SankeyNode {
     pub name: String,
@@ -760,6 +797,7 @@ pub enum FamilyModel {
     XYChart(XYChart),
     Gantt(Gantt),
     Sankey(Sankey),
+    GitGraph(GitGraph),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -844,6 +882,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = sankey::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = gitgraph::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3910,6 +3951,175 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_gitgraph_branches_merges_cherry_pick_config_and_orientations() {
+        let model = scene(
+            "---\ntitle: Example Git diagram\nconfig:\n  gitGraph:\n    mainBranchName: trunk\n    mainBranchOrder: 2\n    showBranches: true\n    showCommitLabel: true\n    parallelCommits: false\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature order: 1\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout trunk\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT\n",
+        );
+        assert_eq!(model.family, "gitgraph");
+        assert_eq!(model.title.as_deref(), Some("Example Git diagram"));
+        let git = match &model.model {
+            Some(FamilyModel::GitGraph(git)) => git,
+            _ => panic!("gitgraph model"),
+        };
+        assert_eq!(git.orientation, "LR");
+        assert_eq!(git.branches.len(), 2);
+        assert_eq!(git.branches[0].name, "trunk");
+        assert_eq!(git.branches[1].name, "feature");
+        assert_eq!(git.branches[1].order, Some(1.0));
+        assert!(git.show_branches && git.show_commit_label);
+        assert!(!git.parallel_commits);
+        assert!(git.rotate_commit_label);
+        assert_eq!(git.main_branch_order, 2.0);
+        assert_eq!(git.commits.len(), 5);
+        assert_eq!(git.commits[0].id.as_deref(), Some("init"));
+        assert_eq!(git.commits[1].lane, 1);
+        assert_eq!(git.commits[1].tag.as_deref(), Some("v1.0"));
+        assert_eq!(git.commits[2].mark, GitMark::Reverse);
+        assert_eq!(git.commits[3].mark, GitMark::Merge);
+        assert_eq!(git.commits[3].id.as_deref(), Some("merge"));
+        assert_eq!(git.commits[3].tag.as_deref(), Some("v2.0"));
+        assert_eq!(git.commits[3].parents, [2, 1]);
+        assert_eq!(git.commits[4].mark, GitMark::Highlight);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let git_layout = match &laid.model {
+            Some(layout::FamilyLayout::GitGraph(layout)) => layout,
+            _ => panic!("gitgraph layout"),
+        };
+        assert_eq!(git_layout.orientation, "LR");
+        assert_eq!(git_layout.branches.len(), 2);
+        let feature_branch = git_layout
+            .branches
+            .iter()
+            .find(|branch| branch.name == "feature")
+            .unwrap();
+        let trunk_branch = git_layout
+            .branches
+            .iter()
+            .find(|branch| branch.name == "trunk")
+            .unwrap();
+        assert_eq!(feature_branch.hue, 0);
+        assert_eq!(trunk_branch.hue, 1);
+        assert!(feature_branch.label.y < trunk_branch.label.y);
+        assert_eq!(git_layout.commits.len(), 5);
+        assert_eq!(git_layout.commits[0].hue, 1);
+        assert_eq!(git_layout.commits[1].hue, 0);
+        assert_eq!(git_layout.commits[2].mark, GitMark::Reverse);
+        assert!(git_layout.commits[3].tag.is_some());
+        assert_eq!(git_layout.edges.len(), 5);
+        assert!(git_layout.edges.iter().all(|edge| !edge.dashed));
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Example Git diagram",
+            "init",
+            "feat",
+            "hotfix",
+            "merge",
+            "release",
+            "v1.0",
+            "v2.0",
+            "<circle",
+            "<path",
+            "<rect",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "gitgraph svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let cherry = scene(
+            "gitGraph TB:\n    commit id: \"ZERO\"\n    branch develop\n    branch release\n    commit id: \"A\"\n    checkout main\n    commit id: \"ONE\"\n    checkout develop\n    commit id: \"B\"\n    checkout main\n    merge develop id: \"MERGE\"\n    commit id: \"TWO\"\n    checkout release\n    cherry-pick id: \"MERGE\" parent: \"B\"\n    commit id: \"THREE\"\n",
+        );
+        let cherry_git = match &cherry.model {
+            Some(FamilyModel::GitGraph(git)) => git,
+            _ => panic!("cherry gitgraph"),
+        };
+        assert_eq!(cherry_git.orientation, "TB");
+        assert_eq!(cherry_git.branches.len(), 3);
+        assert_eq!(cherry_git.commits.len(), 8);
+        let pick = cherry_git
+            .commits
+            .iter()
+            .find(|commit| commit.mark == GitMark::Pick)
+            .unwrap();
+        assert_eq!(pick.tag.as_deref(), Some("MERGE"));
+        let merge_index = cherry_git
+            .commits
+            .iter()
+            .position(|commit| commit.id.as_deref() == Some("MERGE"))
+            .unwrap();
+        assert_eq!(pick.parents, [1, merge_index]);
+        let laid = layout::layout(
+            &cherry,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let cherry_layout = match &laid.model {
+            Some(layout::FamilyLayout::GitGraph(layout)) => layout,
+            _ => panic!("cherry gitgraph layout"),
+        };
+        assert_eq!(cherry_layout.orientation, "TB");
+        assert!(cherry_layout.edges.iter().any(|edge| edge.dashed));
+        assert!(cherry_layout.commits[0].y < cherry_layout.commits.last().unwrap().y);
+        assert!(cherry_layout.commits[0].x != cherry_layout.commits[1].x);
+        let svg = svg::to_svg(&cherry, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "ZERO",
+            "ONE",
+            "TWO",
+            "THREE",
+            "MERGE",
+            "stroke-dasharray",
+            "<path",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "cherry gitgraph svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let hidden = scene(
+            "---\nconfig:\n  gitGraph:\n    showBranches: false\n    showCommitLabel: false\n    mainBranchName: MetroLine1\n    rotateCommitLabel: false\n---\ngitGraph\n    commit id: \"Hidden\"\n",
+        );
+        let hidden_git = match &hidden.model {
+            Some(FamilyModel::GitGraph(git)) => git,
+            _ => panic!("hidden gitgraph"),
+        };
+        assert_eq!(hidden_git.branches[0].name, "MetroLine1");
+        assert!(!hidden_git.show_branches);
+        assert!(!hidden_git.show_commit_label);
+        assert!(!hidden_git.rotate_commit_label);
+        let laid = layout::layout(
+            &hidden,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let hidden_layout = match &laid.model {
+            Some(layout::FamilyLayout::GitGraph(layout)) => layout,
+            _ => panic!("hidden gitgraph layout"),
+        };
+        assert!(hidden_layout.branches.is_empty());
+        assert!(hidden_layout.commits[0].label.is_none());
+        let svg = svg::to_svg(&hidden, &laid, &svg::SvgTheme::default());
+        assert!(!svg.contains("MetroLine1"));
+        assert!(!svg.contains("Hidden"));
+
+        let up = scene("gitGraph BT:\n    commit id: \"a\"\n    commit id: \"b\"\n");
+        let laid = layout::layout(&up, &mut layout::approx_measure, layout::Options::default());
+        let up_layout = match &laid.model {
+            Some(layout::FamilyLayout::GitGraph(layout)) => layout,
+            _ => panic!("bt gitgraph layout"),
+        };
+        assert_eq!(up_layout.orientation, "BT");
+        assert!(up_layout.commits[0].y > up_layout.commits[1].y);
     }
 
     #[test]

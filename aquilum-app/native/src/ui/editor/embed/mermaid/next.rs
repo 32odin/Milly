@@ -7,13 +7,13 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    GanttLayout,
+    GanttLayout, GitGraphLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use milly_mermaid::{
-    CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
+    CynefinDomain, EdgeStyle, End, EventFrameKind, GitMark, Shape as ModelShape, WardleyLinkKind,
     WardleyNodeKind,
 };
 use mermaid_rs_renderer::NodeShape;
@@ -472,6 +472,157 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn paint_git_label(canvas: &mut Canvas, label: &milly_mermaid::layout::LaidGitLabel) {
+    let brush = match label.hue {
+        Some(hue) => ink(quadrant_hue(hue)),
+        None => SECONDARY,
+    };
+    let mut text = Label::new(
+        masonry::kurbo::Point::new(label.x, label.y),
+        label.text.as_str(),
+        label.size,
+        brush,
+    );
+    if label.bold {
+        text = text.bold();
+    }
+    text = match label.anchor {
+        XYAnchor::Start => text.start(0.0),
+        XYAnchor::Middle => text,
+        XYAnchor::End => text.beside(-1.0),
+    };
+    if label.backed {
+        text = text.backed();
+    }
+    canvas.label(text);
+}
+
+fn git_ring(
+    canvas: &mut Canvas,
+    center: masonry::kurbo::Point,
+    radius: f64,
+    hue: Hue,
+) {
+    canvas.shape(
+        masonry::kurbo::Circle::new(center, radius),
+        Some(Tone::Editor),
+        Some(Pen::new(Tone::Ink(hue), style::GIT_EDGE)),
+    );
+}
+
+fn paint_gitgraph(canvas: &mut Canvas, git: &GitGraphLayout) {
+    for branch in &git.branches {
+        let hue = quadrant_hue(branch.hue);
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(branch.line_from.x, branch.line_from.y),
+                masonry::kurbo::Point::new(branch.line_to.x, branch.line_to.y),
+            ),
+            None,
+            Some(Pen::new(Tone::Role(hue, Look::Faint), style::GIT_BRANCH_LINE)),
+        );
+        paint_git_label(canvas, &branch.label);
+    }
+    for edge in &git.edges {
+        let hue = quadrant_hue(edge.hue);
+        let mut path = masonry::kurbo::BezPath::new();
+        path.move_to((edge.from.x, edge.from.y));
+        path.curve_to(
+            (edge.c1.x, edge.c1.y),
+            (edge.c2.x, edge.c2.y),
+            (edge.to.x, edge.to.y),
+        );
+        let pen = Pen::new(Tone::Ink(hue), style::GIT_EDGE);
+        let pen = if edge.dashed {
+            pen.dashed()
+        } else {
+            pen.softened()
+        };
+        canvas.shape(path, None, Some(pen));
+    }
+    for commit in &git.commits {
+        let hue = quadrant_hue(commit.hue);
+        let center = masonry::kurbo::Point::new(commit.x, commit.y);
+        let radius = commit.radius;
+        match commit.mark {
+            GitMark::Normal => {
+                canvas.shape(
+                    masonry::kurbo::Circle::new(center, radius),
+                    Some(Tone::Solid(hue)),
+                    None,
+                );
+            }
+            GitMark::Highlight => {
+                canvas.shape(
+                    masonry::kurbo::RoundedRect::from_rect(
+                        masonry::kurbo::Rect::new(
+                            commit.x - radius,
+                            commit.y - radius,
+                            commit.x + radius,
+                            commit.y + radius,
+                        ),
+                        style::radius(style::GIT_HIGHLIGHT_RADIUS),
+                    ),
+                    Some(Tone::Solid(hue)),
+                    None,
+                );
+            }
+            GitMark::Merge | GitMark::Pick => {
+                git_ring(canvas, center, radius, hue);
+                canvas.shape(
+                    masonry::kurbo::Circle::new(center, radius / 2.5),
+                    Some(Tone::Solid(hue)),
+                    None,
+                );
+            }
+            GitMark::Reverse => {
+                git_ring(canvas, center, radius, hue);
+                let d = radius * 0.5;
+                let pen = Some(Pen::new(Tone::Ink(hue), style::GIT_EDGE));
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(commit.x - d, commit.y - d),
+                        masonry::kurbo::Point::new(commit.x + d, commit.y + d),
+                    ),
+                    None,
+                    pen,
+                );
+                canvas.shape(
+                    masonry::kurbo::Line::new(
+                        masonry::kurbo::Point::new(commit.x - d, commit.y + d),
+                        masonry::kurbo::Point::new(commit.x + d, commit.y - d),
+                    ),
+                    None,
+                    pen,
+                );
+            }
+        }
+        if let Some(label) = &commit.label {
+            paint_git_label(canvas, label);
+        }
+        if let Some(tag) = &commit.tag {
+            let tag_hue = quadrant_hue(tag.hue);
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(tag.x, tag.y, tag.x + tag.w, tag.y + tag.h),
+                    style::radius(style::GIT_TAG_RADIUS),
+                ),
+                Some(Tone::Role(tag_hue, Look::Chip)),
+                None,
+            );
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(tag.text_x, tag.text_y),
+                    tag.text.as_str(),
+                    tag.text_size,
+                    ink(tag_hue),
+                )
+                .bold(),
+            );
+        }
+    }
 }
 
 fn sankey_band_path(link: &milly_mermaid::layout::LaidSankeyLink) -> masonry::kurbo::BezPath {
@@ -2754,6 +2905,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
+            FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

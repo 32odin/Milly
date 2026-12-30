@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    GanttLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout,
-    PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge,
-    SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout,
+    GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout,
+    PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout,
+    RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout,
     WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
@@ -124,6 +124,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::XYChart(chart) => xychart_svg(chart, theme, &mut out),
             FamilyLayout::Gantt(gantt) => gantt_svg(gantt, theme, &mut out),
             FamilyLayout::Sankey(sankey) => sankey_svg(sankey, theme, &mut out),
+            FamilyLayout::GitGraph(git) => gitgraph_svg(git, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1940,6 +1941,178 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn git_label_svg(label: &crate::layout::LaidGitLabel, theme: &SvgTheme, out: &mut String) {
+    let color = match label.hue {
+        Some(hue) => quadrant_color(hue, theme).to_owned(),
+        None => theme.muted.clone(),
+    };
+    let weight = if label.bold { "700" } else { "500" };
+    let anchor = match label.anchor {
+        XYAnchor::Start => "start",
+        XYAnchor::Middle => "middle",
+        XYAnchor::End => "end",
+    };
+    if label.backed {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+            label.x,
+            label.y,
+            label.size,
+            escape(&color),
+            escape(&theme.background),
+            escape(&label.text)
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            label.x,
+            label.y,
+            label.size,
+            escape(&color),
+            escape(&label.text)
+        );
+    }
+}
+
+fn gitgraph_svg(git: &GitGraphLayout, theme: &SvgTheme, out: &mut String) {
+    for branch in &git.branches {
+        let color = quadrant_color(branch.hue, theme);
+        let width = 3.0 * theme.appearance.line_scale * 0.75;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.35\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\"/>",
+            branch.line_from.x,
+            branch.line_from.y,
+            branch.line_to.x,
+            branch.line_to.y,
+            escape(color)
+        );
+    }
+    for branch in &git.branches {
+        git_label_svg(&branch.label, theme, out);
+    }
+    for edge in &git.edges {
+        let color = quadrant_color(edge.hue, theme);
+        let width = 1.5 * theme.appearance.line_scale;
+        let dash = if edge.dashed {
+            " stroke-dasharray=\"5 4\""
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            out,
+            "<path d=\"M {:.2} {:.2} C {:.2} {:.2} {:.2} {:.2} {:.2} {:.2}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\"{dash}/>",
+            edge.from.x,
+            edge.from.y,
+            edge.c1.x,
+            edge.c1.y,
+            edge.c2.x,
+            edge.c2.y,
+            edge.to.x,
+            edge.to.y,
+            escape(color)
+        );
+    }
+    for commit in &git.commits {
+        let color = quadrant_color(commit.hue, theme);
+        let r = commit.radius;
+        let ring_width = 1.5 * theme.appearance.line_scale;
+        match commit.mark {
+            crate::GitMark::Normal => {
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{r:.1}\" fill=\"{}\"/>",
+                    commit.x,
+                    commit.y,
+                    escape(color)
+                );
+            }
+            crate::GitMark::Highlight => {
+                let radius = 3.0 * theme.appearance.corner_scale;
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+                    commit.x - r,
+                    commit.y - r,
+                    r * 2.0,
+                    r * 2.0,
+                    escape(color)
+                );
+            }
+            crate::GitMark::Merge | crate::GitMark::Pick => {
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{ring_width:.2}\"/>",
+                    commit.x,
+                    commit.y,
+                    escape(&theme.background),
+                    escape(color)
+                );
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                    commit.x,
+                    commit.y,
+                    r / 2.5,
+                    escape(color)
+                );
+            }
+            crate::GitMark::Reverse => {
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{ring_width:.2}\"/>",
+                    commit.x,
+                    commit.y,
+                    escape(&theme.background),
+                    escape(color)
+                );
+                let d = r * 0.5;
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{ring_width:.2}\"/><line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{ring_width:.2}\"/>",
+                    commit.x - d,
+                    commit.y - d,
+                    commit.x + d,
+                    commit.y + d,
+                    escape(color),
+                    commit.x - d,
+                    commit.y + d,
+                    commit.x + d,
+                    commit.y - d,
+                    escape(color)
+                );
+            }
+        }
+        if let Some(label) = &commit.label {
+            git_label_svg(label, theme, out);
+        }
+        if let Some(tag) = &commit.tag {
+            let tag_color = quadrant_color(tag.hue, theme);
+            let radius = tag.h * 0.5;
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.16\"/>",
+                tag.x,
+                tag.y,
+                tag.w,
+                tag.h,
+                escape(tag_color)
+            );
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                tag.text_x,
+                tag.text_y,
+                tag.text_size,
+                escape(tag_color),
+                escape(&tag.text)
+            );
+        }
     }
 }
 

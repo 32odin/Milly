@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 GitGraph Next end-to-end slice: `gitGraph` parses LR/TB/BT
+    orientations, frontmatter gitGraph config, branches/order, checkout/switch,
+    commits with ids/tags/types, merges with parent links and cherry-pick with
+    parent validation; shared layout orders branch lanes and renders guides,
+    curved/straight edges, commit marks/labels/tag chips across orientations;
+    native Next and SVG/export share the layout. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy GitGraph renderer. Documented gap: rotateCommitLabel
+    labels render horizontally.
   - [x] Wave 2 Sankey Next end-to-end slice: `sankey`/`sankey-beta` parse CSV
     quotes/doubled quotes/commas and positive flows, nested `config.sankey`
     (`showValues`, dimensions, linkColor mapped to token hues/source/target/
