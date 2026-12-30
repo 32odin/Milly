@@ -893,9 +893,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `latest.json` and `SHA256SUMS.txt` match the artifact byte-for-byte,
   `/releases/latest` redirects to `v0.7.0`, and the ignored live updater
   signature test passed.
-- [ ] **Known CI gap (pre-existing):** main Application checks on Linux still
-  fails three clipboard/X11 tests and the caret blank-line font-metric test;
-  local Windows full workspace tests and the Release workflow are green.
+- [x] **Linux CI green (30.12.2026):** Application checks (`52758774831`) and
+  Visual regression (`52758774956`) are green on Linux `main`: clipboard/X11
+  tests skip headless Linux (`system_clipboard_available()`), the blank-line
+  caret test compares a font-independent baseline, the large-document relayout
+  guard allows slow runners, Use Case stereotype and label spacing no longer
+  overlap with Linux fallback fonts, the CLI open test uses platform executable
+  names, the Git plugin manifest declares API version 18, sync OAuth tests
+  accept the local `secrets.key.local` filename, the reader loose-book test
+  waits 20s for the search index, and 26 Cyrillic/UI visual references were
+  refreshed from the Linux `visual-references` artifact. `docs/TESTING.md`
+  documents Linux-canonical visual references.
 - [x] **Reader paper card and progress (27.12.2026):** flow reader pages draw
   a rounded `bg_surface` paper sheet with `border_subtle` and `elevation_md`
   shadow around the visible text columns; PDF keeps its page fill. A thin top

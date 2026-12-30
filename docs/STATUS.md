@@ -6,6 +6,17 @@
 
 ## Where we are
 
+- **Linux CI green (30.12.2026):** Application checks (`52758774831`) and
+  Visual regression (`52758774956`) pass on Linux `main` (`a7266458`).
+  Clipboard/X11 tests skip headless Linux (`system_clipboard_available()`),
+  the blank-line caret test compares a font-independent baseline, the
+  large-document relayout guard allows slow runners, Use Case stereotype and
+  label spacing avoid Linux fallback-font overlap, the CLI open test uses
+  platform executable names, the Git plugin manifest declares API version 18,
+  sync OAuth tests accept the local `secrets.key.local` filename, the reader
+  loose-book test waits 20s for the search index, and 26 Cyrillic/UI visual
+  references were refreshed from the Linux `visual-references` artifact
+  (`docs/TESTING.md` now documents the Linux-canonical refresh flow).
 - **Mermaid gap polish (30.12.2026):** XY Chart `labelRotation` rotates axis
   labels end-to-end; Gantt draws the today marker (`todayMarker off`,
   injectable `Options.now`); GitGraph rotates commit labels for
@@ -290,8 +301,9 @@
   signature test passed. Packaging fixes shipped in `9d45f1b1`/`530951c2`
   (NSIS uninstall iterates `association.extensions`, macOS `.app.tar.gz`
   created explicitly, Android license `yes` tolerates SIGPIPE). Pre-existing
-  Linux Application-checks clipboard/X11 and caret font-metric failures remain
-  in main CI.
+  Linux Application-checks clipboard/X11 and caret font-metric failures
+  remained in main CI until they were fixed on 30.12.2026 (see Linux CI green
+  above).
 - **Reader paper card and progress (27.12.2026):** flow reader pages sit on a
   rounded `bg_surface` sheet with `border_subtle` and `elevation_md` shadow
   fitted to visible columns; a `READER_PROGRESS_HEIGHT` top bar fills with

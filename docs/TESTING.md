@@ -79,6 +79,9 @@ references. Freeze the UI first and run it once: compare if unsure, otherwise
 refresh and review the changed PNGs. Do not run compare, refresh and compare
 again for one slice.
 
+The committed references are canonical for the Linux visual-regression job
+(font fallback differs on Windows). Refresh them on Linux:
+
 ```bash
 # compare the gallery and key app screens with committed references
 AQUILUM_VISUAL_OUT=../.artifacts/visual \
@@ -88,6 +91,11 @@ AQUILUM_VISUAL_OUT=../.artifacts/visual \
 AQUILUM_VISUAL_UPDATE=1 \
   cargo test -p aquilum-native --lib visual_regression -- --ignored --nocapture
 ```
+
+From a non-Linux workstation, run the `Visual regression` workflow manually
+with `update-references=true`, download the `visual-references` artifact, and
+copy its PNGs into `aquilum-app/native/testdata/visual/` instead of committing
+Windows-rendered frames.
 
 CI workflows pin third-party actions by full commit SHA and Rust to `1.100.1`;
 Rust jobs print `rustc -Vv` and `cargo -V` so the selected toolchain is visible
