@@ -794,7 +794,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant" | "Radar" | "Treemap" | "User Journey" | "Requirement" | "Pie" | "Kanban" | "XY Chart" | "Gantt" | "Sankey" | "GitGraph" | "Block" | "Architecture" | "Mindmap" | "Class") || family.starts_with("C4") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant" | "Radar" | "Treemap" | "User Journey" | "Requirement" | "Pie" | "Kanban" | "XY Chart" | "Gantt" | "Sankey" | "GitGraph" | "Block" | "Architecture" | "Mindmap" | "Class" | "State") || family.starts_with("C4") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -849,7 +849,10 @@ fn next_engine_directly_handles_every_migrated_gallery_official_and_corpus_block
         }
     }
     assert!(migrated >= 50, "expected broad Next-migrated corpus coverage, got {migrated}");
-    assert!(classic_only >= 20, "expected Classic-only families to stay on fallback, got {classic_only}");
+    assert!(
+        classic_only <= 20,
+        "unexpected growth in Classic-only fallback corpus, got {classic_only}"
+    );
 }
 
 #[test]
@@ -886,7 +889,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Architecture")
             || family.starts_with("C4")
             || family.starts_with("Mindmap")
-            || family.starts_with("Class"))
+            || family.starts_with("Class")
+            || family.starts_with("State"))
         {
             continue;
         }

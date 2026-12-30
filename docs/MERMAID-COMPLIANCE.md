@@ -31,7 +31,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Flowchart / Graph | `flowchart.html` | yes | `flowchart.rs` normalizer + layout; gallery and corpus tests |
 | Sequence | `sequenceDiagram.html` | yes | `sequence/`; activation bars, frames, notes |
 | Class | `classDiagram.html` | Next preview | `classDiagram`/`classDiagram-v2` parser into shared graph: direction, class blocks/stereotypes, attribute/method sections, generics, inline/inferred classes, relation markers (`<|--`/`--|>`/`*--`/`o--`/`-->`/`..>`/`<--`/dotted/bidirectional), multiplicities with labels, classDef/cssClass/style token hues, titles; metadata-sized class cards and shared edges; native Next and export share layout; Classic keeps its legacy Class renderer; composition marker approximated as cross until dedicated diamond marker |
-| State | `stateDiagram.html` | yes | `stateDiagram-v2`; start markers, composite states |
+| State | `stateDiagram.html` | Next preview | `stateDiagram`/`stateDiagram-v2` parser/model over shared graph groups/edges: directions, state description/alias forms, nested composite `state X { ... }` groups, scope-local start/end pseudostates, choice/fork/join indicators, labelled transitions, attached left/right/over notes (invisible anchor edges), classDef/class/style token hues, titles; custom pseudostate/note/state sizing and native Next/SVG painters; shared layout and connector routing; Classic keeps its legacy State renderer |
 | Entity Relationship | `entityRelationshipDiagram.html` | yes | `erDiagram`; attribute columns |
 | Mindmap | `mindmap.html` | Next preview | `mindmap`/`mindmap-beta` parser/model/layout/SVG: indentation hierarchy, square/rounded/circle/bang/cloud/hexagon/default shapes, `<br>`/markdown-string labels, `::icon(...)`/`:::classes` (inline and following line), classDef/class token hues, nested `config.mindmap` (`colorBy` branch/depth, `padding`, `maxNodeWidth`); shared tidy tree layout with depth columns, wrapped lines, branch/depth hues and curved edges; native Next and export share the layout; Classic keeps its legacy Mindmap renderer |
 | Pie Chart | `pie.html` | Next preview | `pie` parser/model/layout/SVG: title, `showData`, ordered positive slices (first duplicate wins, non-positive skipped), `textPosition`, `donutHole`, `legendPosition` (top/bottom/left/right/center), `highlightSlice`, token-hued clockwise slices with rounded percentage labels (under 1% hidden), donut total and positioned legends; native Next and export share the layout; Classic keeps its legacy Pie renderer |
@@ -89,7 +89,7 @@ exists.
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
   Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
   Treemap/User Journey/Requirement/Pie/Kanban/XY Chart/Gantt/Sankey/GitGraph/
-  Block/Architecture/C4/Mindmap/Class fixtures.
+  Block/Architecture/C4/Mindmap/Class/State fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -104,7 +104,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud,c4-banking,mindmap-milly,class-shapes`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud,c4-banking,mindmap-milly,class-shapes,state-lifecycle`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -170,7 +170,7 @@ The default-engine decision is tracked here while Next is stabilized:
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
   JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey,
   Requirement, Pie, Kanban, XY Chart, Gantt, Sankey, GitGraph, Block and
-  Architecture, C4, Mindmap and Class (Waves 1–4). Sequence, State, ER and
+  Architecture, C4, Mindmap, Class and State (Waves 1–4). Sequence, ER and
   ZenUML still
   render through the Classic fallback inside `Engine::Next` (Wave 1 families
   keep their legacy Classic renderers); making Next the default requires

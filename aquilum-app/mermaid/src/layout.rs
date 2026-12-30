@@ -1692,10 +1692,12 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         .map(|(i, node)| (node.id.as_str(), i))
         .collect();
     let mut edges = route_edges(scene, &placed, &by_id, &rank, vertical);
-    if scene.family == "agentflow" {
+    if matches!(scene.family.as_str(), "agentflow" | "state") {
         edges.extend(route_group_edges(
             scene, &placed, &by_id, &groups, &rank, vertical,
         ));
+    }
+    if scene.family == "agentflow" {
         separate_agentflow_edges(
             &mut edges,
             &placed,
@@ -1704,8 +1706,8 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             options.font_size * 2.0,
         );
     }
-    if matches!(scene.family.as_str(), "c4" | "class") {
-        avoid_edge_label_overlaps(&mut edges, options.font_size);
+    if matches!(scene.family.as_str(), "c4" | "class" | "state") {
+        avoid_edge_label_overlaps(&mut edges, &placed, options.font_size);
     }
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups
@@ -5677,6 +5679,37 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
                     }
                 }
             }
+            if let Some(kind) = node.metadata.get("st_kind") {
+                let font = options.font_size;
+                let side = font * 1.4;
+                match kind.as_str() {
+                    "start" | "end" => return (side, side),
+                    "choice" => return (font * 2.4, font * 2.4),
+                    "fork" | "join" => {
+                        let horizontal =
+                            matches!(scene.direction, Direction::TopDown | Direction::BottomTop);
+                        return if horizontal {
+                            (font * 3.6, font * 0.5)
+                        } else {
+                            (font * 0.5, font * 3.6)
+                        };
+                    }
+                    "note" => {
+                        let (tw, th) = measure(&node.label, font * 0.92);
+                        return (
+                            (tw + font * 1.6).max(font * 5.0),
+                            (th + font * 1.2).max(font * 2.2),
+                        );
+                    }
+                    _ => {
+                        let (tw, th) = measure(&node.label, font);
+                        return (
+                            (tw + font * 1.6).max(font * 4.8),
+                            (th + font * 1.3).max(font * 2.6),
+                        );
+                    }
+                }
+            }
             if node.metadata.contains_key("cls_kind") {
                 let font = options.font_size;
                 let pad_x = font * 0.85;
@@ -6501,8 +6534,21 @@ fn route(
     (std::mem::take(&mut points), Some(label_at))
 }
 
-fn avoid_edge_label_overlaps(edges: &mut [RoutedEdge], font: f64) {
-    let mut occupied: Vec<(f64, f64, f64, f64)> = Vec::new();
+fn avoid_edge_label_overlaps(edges: &mut [RoutedEdge], placed: &[PlacedNode], font: f64) {
+    let mut occupied: Vec<(f64, f64, f64, f64)> = placed
+        .iter()
+        .map(|node| {
+            let center = node.center();
+            let half_w = node.label.chars().count() as f64 * font * 0.34 + 4.0;
+            let half_h = font * 0.72;
+            (
+                center.x - half_w,
+                center.y - half_h,
+                center.x + half_w,
+                center.y + half_h,
+            )
+        })
+        .collect();
     for edge in edges {
         let (Some(label), Some(at)) = (edge.label.as_ref(), edge.label_at) else {
             continue;
@@ -6510,7 +6556,7 @@ fn avoid_edge_label_overlaps(edges: &mut [RoutedEdge], font: f64) {
         let half_w = label.chars().count() as f64 * font * 0.62 + 6.0;
         let half_h = font * 0.75;
         let mut chosen = at;
-        'search: for step in 0..=12 {
+        'search: for step in 0..=18 {
             let offsets: Vec<f64> = if step == 0 {
                 vec![0.0]
             } else {

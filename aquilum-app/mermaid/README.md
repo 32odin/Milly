@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `stateDiagram`/`stateDiagram-v2` parse nested composites, start/end/choice/
+  fork/join pseudostates, transitions and attached notes into shared graph
+  groups/edges with custom state/note rendering metadata.
 - `classDiagram`/`classDiagram-v2` parse class blocks, stereotypes,
   attributes/methods, generics, implicit classes, relation markers and
   multiplicities, class/styles into shared graph metadata cards.

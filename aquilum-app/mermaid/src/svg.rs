@@ -4038,6 +4038,119 @@ fn class_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
 }
 
+fn state_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut String) {
+    let hue = node
+        .metadata
+        .get("st_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(0);
+    let stroke_hue = node
+        .metadata
+        .get("st_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(hue);
+    let color = quadrant_color(hue, theme);
+    let stroke = quadrant_color(stroke_hue, theme);
+    let cx = node.x + node.w * 0.5;
+    let cy = node.y + node.h * 0.5;
+    match kind {
+        "start" => {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                node.w.min(node.h) * 0.5,
+                escape(color)
+            );
+        }
+        "end" => {
+            let r = node.w.min(node.h) * 0.5;
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{r:.1}\" fill=\"{}\" stroke=\"{stroke}\" stroke-width=\"1.8\"/>",
+                escape(&theme.background)
+            );
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                r * 0.45,
+                escape(color)
+            );
+        }
+        "choice" => {
+            let points = [
+                (cx, node.y),
+                (node.x + node.w, cy),
+                (cx, node.y + node.h),
+                (node.x, cy),
+            ]
+            .iter()
+            .map(|(x, y)| format!("{x:.1},{y:.1}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+            let _ = writeln!(
+                out,
+                "<polygon points=\"{points}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{stroke}\" stroke-opacity=\"0.85\"/>",
+                escape(color)
+            );
+        }
+        "fork" | "join" => {
+            let radius = 2.0 * theme.appearance.corner_scale;
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+                node.x,
+                node.y,
+                node.w,
+                node.h,
+                escape(&theme.accent)
+            );
+        }
+        "note" => {
+            let radius = 8.0 * theme.appearance.corner_scale;
+            let warning = escape(&theme.warning);
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{warning}\" fill-opacity=\"0.12\"/>",
+                node.x, node.y, node.w, node.h
+            );
+            let text = node.label.replace('\n', " ");
+            let _ = writeln!(
+                out,
+                "<text x=\"{cx:.1}\" y=\"{cy:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                theme.font_size * 0.92,
+                escape(&theme.text),
+                escape(&text)
+            );
+        }
+        _ => {
+            let radius = 12.0 * theme.appearance.corner_scale;
+            if theme.appearance.shadows {
+                let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+            }
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.14\" stroke=\"{stroke}\"/>",
+                node.x,
+                node.y,
+                node.w,
+                node.h,
+                escape(color)
+            );
+            if theme.appearance.shadows {
+                let _ = writeln!(out, "</g>");
+            }
+            let text = node.label.replace('\n', " ");
+            let _ = writeln!(
+                out,
+                "<text x=\"{cx:.1}\" y=\"{cy:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                theme.font_size,
+                escape(color),
+                escape(&text)
+            );
+        }
+    }
+}
+
 fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     if let Some(kind) = node.metadata.get("uc_kind") {
         usecase_node_svg(node, kind, theme, out);
@@ -4053,6 +4166,10 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
     if node.metadata.contains_key("cls_kind") {
         class_node_svg(node, theme, out);
+        return;
+    }
+    if let Some(kind) = node.metadata.get("st_kind") {
+        state_node_svg(node, kind, theme, out);
         return;
     }
     let fill = if matches!(node.shape, Shape::Diamond | Shape::Hexagon) {

@@ -473,6 +473,12 @@ fn mermaid_engine_compare() {
             "classDiagram\n    direction LR\n    class Animal {\n        +String name\n        +eat() void\n    }\n    class Dog {\n        +bark() void\n    }\n    class Owner {\n        +String name\n    }\n    Animal <|-- Dog\n    Owner \"1\" --> \"*\" Animal : владеет\n    Dog ..> Owner : слушается",
             "https://mermaid.ai/open-source/syntax/classDiagram.html",
         ),
+        (
+            "state-lifecycle",
+            "State — жизненный цикл",
+            "stateDiagram-v2\n    direction TB\n    [*] --> Idle\n    Idle --> Active: start\n    state Active {\n        [*] --> Loading\n        Loading --> Ready: loaded\n    }\n    Active --> Error: fail\n    Error --> [*]\n    state Check <<choice>>\n    Error --> Check\n    Check --> Done\n    note right of Idle: waiting",
+            "https://mermaid.ai/open-source/syntax/stateDiagram.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

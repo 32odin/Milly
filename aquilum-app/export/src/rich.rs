@@ -767,6 +767,17 @@ mod tests {
         for expected in ["Animal", "+String name", "+eat() void", "Repository&lt;T&gt;", "&lt;&lt;interface&gt;&gt;", "+find(id) T", "inherits", "implements", "obeys", "<path", "stroke-dasharray"] {
             assert!(class.contains(expected), "Next Class SVG missing {expected:?}: {class}");
         }
+        let state = mermaid_svg_with_appearance(
+            "stateDiagram-v2\n    [*] --> Idle\n    Idle --> Active: start\n    state Active {\n        [*] --> Loading\n        Loading --> Ready: loaded\n        state Ready {\n            [*] --> Viewing\n            Viewing --> Editing: edit\n        }\n    }\n    Active --> Error: fail\n    Error --> [*]\n    state Check <<choice>>\n    Error --> Check\n    Check --> Done\n    state split <<fork>>\n    Done --> split\n    note right of Idle: idle note",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("state svg");
+        for expected in ["Idle", "Active", "Loading", "Ready", "Viewing", "Editing", "Error", "Done", "start", "loaded", "edit", "fail", "idle note", "<polygon", "<circle", "<rect"] {
+            assert!(state.contains(expected), "Next State SVG missing {expected:?}: {state}");
+        }
     }
 
     #[test]

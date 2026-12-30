@@ -98,6 +98,10 @@ pub(super) const RADAR_GRATICULE: f64 = BORDER;
 pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const STATE_NODE_RADIUS: f64 = size::RADIUS_2XL;
+pub(super) const STATE_RING: f64 = LINK * 4.0 / 3.0;
+pub(super) const STATE_BAR_RADIUS: f64 = size::RADIUS_SM;
+
 pub(super) const CLASS_CARD_RADIUS: f64 = size::RADIUS_2XL;
 
 pub(super) const MINDMAP_NODE_RADIUS: f64 = size::RADIUS_2XL;

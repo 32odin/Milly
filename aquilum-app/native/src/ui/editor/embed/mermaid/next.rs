@@ -561,6 +561,92 @@ fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
     }
 }
 
+fn paint_state_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let kind = placed
+        .metadata
+        .get("st_kind")
+        .map_or("state", String::as_str);
+    let stroke_hue = placed
+        .metadata
+        .get("st_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue, quadrant_hue);
+    let rect = placed_rect(placed);
+    let center = rect.center();
+    match kind {
+        "start" => {
+            canvas.shape(
+                masonry::kurbo::Circle::new(center, placed.w.min(placed.h) * 0.5),
+                Some(Tone::Solid(hue)),
+                None,
+            );
+        }
+        "end" => {
+            let radius = placed.w.min(placed.h) * 0.5;
+            canvas.shape(
+                masonry::kurbo::Circle::new(center, radius),
+                Some(Tone::Editor),
+                Some(Pen::new(Tone::Ink(hue), style::STATE_RING)),
+            );
+            canvas.shape(
+                masonry::kurbo::Circle::new(center, radius * 0.45),
+                Some(Tone::Solid(hue)),
+                None,
+            );
+        }
+        "choice" => {
+            let points = [
+                masonry::kurbo::Point::new(center.x, rect.y0),
+                masonry::kurbo::Point::new(rect.x1, center.y),
+                masonry::kurbo::Point::new(center.x, rect.y1),
+                masonry::kurbo::Point::new(rect.x0, center.y),
+            ];
+            canvas.shape(
+                polygon(&points, true),
+                Some(Tone::Role(hue, Look::Sheet)),
+                Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+            );
+        }
+        "fork" | "join" => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect,
+                    style::radius(style::STATE_BAR_RADIUS),
+                ),
+                Some(Tone::Solid(Hue::Accent)),
+                None,
+            );
+        }
+        "note" => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect,
+                    style::radius(style::NOTE_RADIUS),
+                ),
+                Some(Tone::Panel(Hue::Warning)),
+                None,
+            );
+            canvas.label(
+                Label::new(center, placed.label.as_str(), BODY, ink(Hue::Warning)).medium(),
+            );
+        }
+        _ => {
+            node_shadow(canvas, rect, style::radius(style::STATE_NODE_RADIUS));
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect,
+                    style::radius(style::STATE_NODE_RADIUS),
+                ),
+                Some(Tone::Role(hue, Look::Sheet)),
+                Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+            );
+            canvas.label(
+                Label::new(center, placed.label.as_str(), BODY, ink(hue)).bold(),
+            );
+        }
+    }
+}
+
 fn paint_class_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     let font = BODY;
     let pad_x = font * 0.85;
@@ -3618,6 +3704,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let requirement = scene.family == "requirement";
     let c4 = scene.family == "c4";
     let class = scene.family == "class";
+    let state = scene.family == "state";
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
@@ -3626,6 +3713,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 usecase_hue(node)
             } else if requirement {
                 requirement_node_hue(node)
+            } else if state {
+                node.metadata
+                    .get("st_hue")
+                    .and_then(|hue| hue.parse::<usize>().ok())
+                    .map_or_else(|| shape_hue(node.shape), quadrant_hue)
             } else if class {
                 node.metadata
                     .get("cls_hue")
@@ -3674,6 +3766,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         }
         if class {
             paint_class_node(&mut canvas, placed, hue);
+            continue;
+        }
+        if state {
+            paint_state_node(&mut canvas, placed, hue);
             continue;
         }
         if agentflow {

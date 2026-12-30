@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next State:** `stateDiagram`/`stateDiagram-v2` parse directions,
+  states with descriptions/aliases, nested composite `state X { ... }` groups,
+  scope-local start/end pseudostates, choice/fork/join pseudostates, labelled
+  transitions, single- and multi-line left/right/over notes as attached note
+  nodes, classDef/class/style token hues and titles; shared graph layout sizes
+  pseudostates/notes/states, routes composite-group edges, keeps invisible
+  note links hidden, and native Next/SVG custom painters render state cards,
+  start/end rings, choice diamonds, fork/join bars and warning notes. Gallery,
+  official fixture, parser/layout/SVG/export tests, comparison case and docs
+  included; Classic keeps its legacy State renderer.
 - **Mermaid Next Class:** `classDiagram`/`classDiagram-v2` parse directions,
   class blocks with stereotype annotations, attribute/method sections,
   generics (`~T~` → `<T>`), inline `Class : member` members, implicit classes,

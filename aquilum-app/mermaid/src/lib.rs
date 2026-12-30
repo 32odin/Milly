@@ -31,6 +31,7 @@ mod radar;
 mod railroad;
 mod requirement;
 mod sankey;
+mod state;
 pub mod svg;
 mod timeline;
 mod treemap;
@@ -1034,6 +1035,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = class::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = state::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4100,6 +4104,145 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_state_composites_pseudostates_notes_and_layout() {
+        let model = scene(
+            "---\ntitle: Lifecycle\n---\nstateDiagram-v2\n    [*] --> Idle\n    Idle --> Active: start\n    state Active {\n        [*] --> Loading\n        Loading --> Ready: loaded\n        state Ready {\n            [*] --> Viewing\n            Viewing --> Editing: edit\n            Editing --> Viewing: save\n        }\n    }\n    Active --> Idle: stop\n    Active --> Error: fail\n    Error --> [*]\n    state Check <<choice>>\n    Error --> Check\n    state split <<fork>>\n    Check --> split\n    state merge <<join>>\n    split --> Done\n    Done --> merge\n    note right of Idle: idle note\n    note left of Error: check note\n",
+        );
+        assert_eq!(model.family, "state");
+        assert_eq!(model.title.as_deref(), Some("Lifecycle"));
+        assert_eq!(model.direction, Direction::TopDown);
+        assert_eq!(model.groups.len(), 2);
+        let active = model
+            .groups
+            .iter()
+            .find(|group| group.id == "Active")
+            .unwrap();
+        assert_eq!(active.label, "Active");
+        assert!(active.members.contains(&"Loading".to_owned()));
+        let ready = model
+            .groups
+            .iter()
+            .find(|group| group.id == "Ready")
+            .unwrap();
+        assert_eq!(ready.parent.as_deref(), Some("Active"));
+        assert!(
+            ready
+                .members
+                .iter()
+                .any(|member| member.starts_with("__start_"))
+        );
+        assert_eq!(model.nodes.len(), 15);
+        assert_eq!(model.edges.len(), 16);
+        let node = |id: &str| {
+            model
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing state {id}"))
+        };
+        assert_eq!(
+            node("Check").metadata.get("st_kind").map(String::as_str),
+            Some("choice")
+        );
+        assert_eq!(
+            node("split").metadata.get("st_kind").map(String::as_str),
+            Some("fork")
+        );
+        assert_eq!(
+            node("merge").metadata.get("st_kind").map(String::as_str),
+            Some("join")
+        );
+        assert!(
+            node("__start_root")
+                .metadata
+                .get("st_kind")
+                .map(String::as_str)
+                == Some("start")
+        );
+        assert!(
+            node("__end_root")
+                .metadata
+                .get("st_kind")
+                .map(String::as_str)
+                == Some("end")
+        );
+        assert!(
+            model
+                .nodes
+                .iter()
+                .filter(|node| node.metadata.get("st_kind").map(String::as_str) == Some("note"))
+                .count()
+                == 2
+        );
+        assert!(
+            model
+                .edges
+                .iter()
+                .any(|edge| edge.label.as_deref() == Some("loaded")
+                    && edge.from == "Loading"
+                    && edge.to == "Ready")
+        );
+        assert!(
+            model
+                .edges
+                .iter()
+                .filter(|edge| edge.style == EdgeStyle::Invisible)
+                .count()
+                == 2
+        );
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 15);
+        assert_eq!(laid.groups.len(), 2);
+        assert_eq!(laid.edges.len(), 16);
+        let laid_node = |id: &str| laid.nodes.iter().find(|node| node.id == id).unwrap();
+        assert!(laid_node("__start_root").w <= 24.0);
+        assert!(laid_node("Check").w <= 40.0);
+        let active_group = laid
+            .groups
+            .iter()
+            .find(|group| group.id == "Active")
+            .unwrap();
+        let ready_group = laid
+            .groups
+            .iter()
+            .find(|group| group.id == "Ready")
+            .unwrap();
+        assert!(active_group.w >= ready_group.w && active_group.h >= ready_group.h);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Lifecycle",
+            "Idle",
+            "Active",
+            "Loading",
+            "Ready",
+            "Viewing",
+            "Editing",
+            "Error",
+            "Done",
+            "loaded",
+            "edit",
+            "save",
+            "stop",
+            "fail",
+            "idle note",
+            "check note",
+            "<polygon",
+            "<circle",
+            "<rect",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "state svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

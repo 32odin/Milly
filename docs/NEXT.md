@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 4 State Next end-to-end slice: `stateDiagram`/`stateDiagram-v2`
+    parse directions, state alias/description forms, nested composite groups,
+    scope-local start/end and choice/fork/join pseudostates, labelled
+    transitions, attached notes and class/style token hues into shared graph
+    structures; custom state/note sizing and native Next/SVG pseudostate
+    painters; composite-group edges routed. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy State renderer.
   - [x] Wave 4 Class Next end-to-end slice: `classDiagram`/`classDiagram-v2`
     parse direction, class blocks/stereotypes/attrs/methods, generics, inline
     members, implicit classes, relation markers/multiplicities and
