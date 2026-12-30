@@ -173,13 +173,12 @@ fn paint_requirement_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         .get("req_stroke_hue")
         .and_then(|hue| hue.parse::<usize>().ok())
         .map_or(hue, quadrant_hue);
-    let rect = placed_rect(placed);
-    let radius = style::radius(style::REQUIREMENT_CARD_RADIUS);
-    node_shadow(canvas, rect, radius);
-    canvas.shape(
-        masonry::kurbo::RoundedRect::from_rect(rect, radius),
-        Some(Tone::Role(hue, Look::Sheet)),
-        Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+    let rect = paint_placed_sheet(
+        canvas,
+        placed,
+        hue,
+        stroke_hue,
+        style::REQUIREMENT_CARD_RADIUS,
     );
     let kind_size = font * 0.78;
     let field_size = font * 0.82;
@@ -472,6 +471,113 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn paint_placed_sheet(
+    canvas: &mut Canvas,
+    placed: &PlacedNode,
+    hue: Hue,
+    stroke_hue: Hue,
+    radius_base: f64,
+) -> masonry::kurbo::Rect {
+    let rect = placed_rect(placed);
+    let radius = style::radius(radius_base);
+    node_shadow(canvas, rect, radius);
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        Some(Tone::Role(hue, Look::Sheet)),
+        Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+    );
+    rect
+}
+
+fn paint_c4_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let font = BODY;
+    let stereo_size = font * 0.72;
+    let name_size = font * 1.05;
+    let meta_size = font * 0.82;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let stroke_hue = placed
+        .metadata
+        .get("c4_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue, quadrant_hue);
+    let rect = paint_placed_sheet(
+        canvas,
+        placed,
+        hue,
+        stroke_hue,
+        style::C4_CARD_RADIUS,
+    );
+    let left = rect.x0 + pad_x;
+    let mut y = rect.y0 + pad_y;
+    let stereotype = placed
+        .metadata
+        .get("c4_stereotype")
+        .map(String::as_str)
+        .unwrap_or("");
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(left, y + stereo_size * 0.6),
+            stereotype,
+            stereo_size,
+            ink(hue),
+        )
+        .bold()
+        .start(0.0),
+    );
+    y += stereo_size * 1.45;
+    let name = placed
+        .metadata
+        .get("c4_name")
+        .map_or(placed.label.as_str(), String::as_str);
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(left, y + name_size * 0.55),
+            name,
+            name_size,
+            TEXT,
+        )
+        .bold()
+        .start(0.0),
+    );
+    y += name_size * 1.35;
+    if let Some(tech) = placed.metadata.get("c4_tech") {
+        y += font * 0.28;
+        let text = format!("[{tech}]");
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(left, y + meta_size * 0.55),
+                text,
+                meta_size,
+                SECONDARY,
+            )
+            .medium()
+            .start(0.0),
+        );
+        y += meta_size * 1.25;
+    }
+    if let Some(descr) = placed.metadata.get("c4_descr") {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(left, y + font * 0.25),
+                masonry::kurbo::Point::new(rect.x1 - pad_x, y + font * 0.25),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid)),
+        );
+        y += font * 0.7;
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(left, y + meta_size * 0.6),
+                descr.as_str(),
+                meta_size,
+                TEXT,
+            )
+            .start(0.0),
+        );
+    }
 }
 
 fn paint_arch_icon(
@@ -3355,6 +3461,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     let usecase = scene.family == "usecase";
     let requirement = scene.family == "requirement";
+    let c4 = scene.family == "c4";
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
@@ -3363,6 +3470,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 usecase_hue(node)
             } else if requirement {
                 requirement_node_hue(node)
+            } else if c4 {
+                node.metadata
+                    .get("c4_hue")
+                    .and_then(|hue| hue.parse::<usize>().ok())
+                    .map_or_else(|| shape_hue(node.shape), quadrant_hue)
             } else if agentflow {
                 agentflow_hue(node)
             } else {
@@ -3393,6 +3505,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         }
         if requirement {
             paint_requirement_node(&mut canvas, placed, hue);
+            continue;
+        }
+        if c4 {
+            paint_c4_node(&mut canvas, placed, hue);
             continue;
         }
         if agentflow {

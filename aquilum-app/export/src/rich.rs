@@ -734,6 +734,17 @@ mod tests {
         for expected in ["Computer", "Editor", "Index", "Cloud", "<circle", "<path", "<rect", "marker-end"] {
             assert!(architecture.contains(expected), "Next Architecture SVG missing {expected:?}: {architecture}");
         }
+        let c4 = mermaid_svg_with_appearance(
+            "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("c4 svg");
+        for expected in ["Milly", "User", "&lt;person&gt;", "App", "Editor", "Live preview", "Index", "Dropbox", "Syncs [HTTPS]", "<rect", "<path"] {
+            assert!(c4.contains(expected), "Next C4 SVG missing {expected:?}: {c4}");
+        }
     }
 
     #[test]

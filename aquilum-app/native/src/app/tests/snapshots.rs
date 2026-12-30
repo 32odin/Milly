@@ -455,6 +455,12 @@ fn mermaid_engine_compare() {
             "architecture\n    group local(cloud)[Computer]\n    service editor(server)[Editor] in local\n    service index(database)[Index] in local\n    service files(disk)[Files] in local\n    service sync(internet)[Cloud]\n    editor:R --> L:index\n    editor:B --> T:files\n    files:R --> L:sync",
             "https://mermaid.ai/open-source/syntax/architecture.html",
         ),
+        (
+            "c4-banking",
+            "C4 — контекст Milly",
+            "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")",
+            "https://mermaid.ai/open-source/syntax/c4.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

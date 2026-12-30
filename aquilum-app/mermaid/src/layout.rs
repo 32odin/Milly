@@ -1659,6 +1659,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             options.font_size * 2.0,
         );
     }
+    if scene.family == "c4" {
+        avoid_edge_label_overlaps(&mut edges, options.font_size);
+    }
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups
         .iter()
@@ -5629,6 +5632,35 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
                     }
                 }
             }
+            if let Some(stereotype) = node.metadata.get("c4_stereotype") {
+                let font = options.font_size;
+                let pad_x = font * 0.85;
+                let pad_y = font * 0.7;
+                let stereo_size = font * 0.72;
+                let name_size = font * 1.05;
+                let meta_size = font * 0.82;
+                let name = node
+                    .metadata
+                    .get("c4_name")
+                    .map_or(node.label.as_str(), String::as_str);
+                let mut widest = measure(stereotype, stereo_size)
+                    .0
+                    .max(measure(name, name_size).0);
+                let mut height = pad_y * 2.0 + stereo_size * 1.45 + name_size * 1.35;
+                if let Some(tech) = node.metadata.get("c4_tech") {
+                    let text = format!("[{tech}]");
+                    widest = widest.max(measure(&text, meta_size).0);
+                    height += font * 0.28 + meta_size * 1.25;
+                }
+                if let Some(descr) = node.metadata.get("c4_descr") {
+                    widest = widest.max(measure(descr, meta_size).0);
+                    height += font * 0.35 + font * 0.35 + meta_size * 1.3;
+                }
+                return (
+                    (widest + pad_x * 2.0).max(font * 10.5),
+                    height.max(font * 4.6),
+                );
+            }
             if let Some(kind) = node.metadata.get("req_kind") {
                 let font = options.font_size;
                 let kind_size = font * 0.78;
@@ -6382,6 +6414,37 @@ fn route(
     }
     let label_at = midpoint(&points);
     (std::mem::take(&mut points), Some(label_at))
+}
+
+fn avoid_edge_label_overlaps(edges: &mut [RoutedEdge], font: f64) {
+    let mut occupied: Vec<(f64, f64, f64, f64)> = Vec::new();
+    for edge in edges {
+        let (Some(label), Some(at)) = (edge.label.as_ref(), edge.label_at) else {
+            continue;
+        };
+        let half_w = label.chars().count() as f64 * font * 0.62 + 6.0;
+        let half_h = font * 0.75;
+        let mut chosen = at;
+        'search: for step in 0..=12 {
+            let offsets: Vec<f64> = if step == 0 {
+                vec![0.0]
+            } else {
+                vec![step as f64, -(step as f64)]
+            };
+            for offset in offsets {
+                let y = at.y + offset * half_h * 2.2;
+                let rect = (at.x - half_w, y - half_h, at.x + half_w, y + half_h);
+                if !occupied.iter().any(|other| {
+                    rect.0 < other.2 && rect.2 > other.0 && rect.1 < other.3 && rect.3 > other.1
+                }) {
+                    chosen = Point::new(at.x, y);
+                    occupied.push(rect);
+                    break 'search;
+                }
+            }
+        }
+        edge.label_at = Some(chosen);
+    }
 }
 
 fn segment_hits_node(a: Point, b: Point, node: &PlacedNode) -> bool {

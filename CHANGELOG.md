@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next C4:** `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/
+  `C4Deployment` parse all Person/System/Container/Component (+Db/Queue/_Ext)
+  elements with stereotypes, names, tech and descriptions, nested boundary/
+  deployment nodes, Rel/BiRel/Rel_Back/RelIndex relations with tech labels,
+  UpdateElementStyle hex colors mapped to token hues and titles/accessibility;
+  elements flow through the shared Next graph layout with metadata-driven
+  cards, tokenized hue mapping per element/external kind, nested frames and
+  shared edges; native Next and SVG/export share the layout. Gallery, official
+  fixtures, parser/layout/SVG/export tests, comparison case and docs included;
+  Classic keeps its legacy C4 renderer. Documented gap: UpdateRelStyle offsets
+  and UpdateLayoutConfig layout hints are parsed but not applied.
 - **Mermaid Next Architecture:** `architecture`/`architecture-beta` parse
   groups/services with icons, labels, `in` parents and nesting, junctions,
   side-anchored edges (`:L/:R/:T/:B`) with `{group}` anchors and arrowheads on

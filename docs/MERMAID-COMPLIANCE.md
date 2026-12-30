@@ -43,7 +43,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Packet | `packet.html` | Next preview | `packet`/`packet-beta` parser/model/layout/SVG: explicit `start-end`/single-bit ranges, `+count` auto ranges, title, `bitsPerRow`, `showBits` and `bitOrder: descending` mirroring with per-row bit labels; native Next and export consume the shared layout; Classic keeps its legacy Packet renderer |
 | Treemap | `treemap.html` | Next preview | `treemap`/`treemap-beta` parser/model/layout/SVG: quoted parent/leaf hierarchy by indentation/tabs, `:::class` and `classDef` fill/stroke mapped to token hues, parent value summation, squarified layout proportional to values, class hue overrides, `padding`/`diagramPadding`/`showValues`/`valueFormat` (`,`/`$`/decimal/percent patterns)/`borderWidth`/font sizes/`nodeWidth`/`nodeHeight` config; shared native Next and export layout; Classic keeps its legacy Treemap renderer |
 | Requirement | `requirementDiagram.html` | Next preview | `requirementDiagram` parser/model into shared graph nodes/edges: all SysML requirement types and elements, id/text/risk/verifymethod/type/docRef fields, `test_entity - satisfies -> req` and reversed `<-` relations, direction, classDef/class/::: /direct-style hues mapped to tokens, risk-coloured field, tokenized card nodes and shared graph layout/SVG; Classic keeps its legacy Requirement renderer |
-| C4 | `c4.html` | yes | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` |
+| C4 | `c4.html` | Next preview | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` parser into shared graph: Person/System/Container/Component (+Db/Queue/_Ext) stereotypes/name/tech/description, nested boundaries/deployment nodes, Rel/BiRel/Rel_Back/RelIndex with tech labels, UpdateElementStyle colors mapped to token hues, title/accessibility; metadata-sized C4 cards, hue roles, nested frames and shared edges in native Next and export; Classic keeps its legacy C4 renderer; UpdateRelStyle/UpdateLayoutConfig hints parsed but not applied |
 | Architecture | `architecture.html` | Next preview | `architecture`/`architecture-beta` parser/model/layout/SVG: groups/services with vector icons, labels, `in` parents/nesting, junctions, side-anchored edges (`:L/:R/:T/:B`) with `{group}` anchors and arrowheads at either end, `align row/column` directives parsed, title/accessibility; shared side-guided grid layout, nested group frames and non-member push-out, orthogonal routed edges; native Next and export share the layout; Classic keeps its legacy Architecture renderer; align directives not used by layout |
 | Block | `block.html` | Next preview | `block`/`block-beta` parser/model/layout/SVG: explicit `columns`, `:span` cells, leaf shapes/aliases, `space`, nested `block:id[...]` groups with inner columns, left/right/up/down block arrows, `-->`/`==>`/`---` labeled links, `classDef`/`class`/`style` token hue overrides, title; shared grid layout with nested group frames, fitted circle/diamond nodes and routed connectors; native Next and export share the layout; Classic keeps its legacy Block renderer |
 | Kanban | `kanban.html` | Next preview | `kanban` parser/model/layout/SVG: id/bracket columns and cards, bare `[Title]` fallback ids, indentation nesting, `@{...}` ticket/assigned/priority metadata and extra keys, `ticketBaseUrl` config, wrapped task text, token-hued columns/headers/counts/cards/tag chips/priority bars; native Next and export share the layout; Classic keeps its legacy Kanban renderer |
@@ -89,7 +89,7 @@ exists.
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
   Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
   Treemap/User Journey/Requirement/Pie/Kanban/XY Chart/Gantt/Sankey/GitGraph/
-  Block/Architecture fixtures.
+  Block/Architecture/C4 fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -104,7 +104,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud,c4-banking`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -170,7 +170,7 @@ The default-engine decision is tracked here while Next is stabilized:
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
   JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey,
   Requirement, Pie, Kanban, XY Chart, Gantt, Sankey, GitGraph, Block and
-  Architecture (Waves 1–3). Sequence, Class, State, ER, Mindmap, C4 and
+  Architecture and C4 (Waves 1–3). Sequence, Class, State, ER, Mindmap and
   ZenUML still
   render through the Classic fallback inside `Engine::Next` (Wave 1 families
   keep their legacy Classic renderers); making Next the default requires

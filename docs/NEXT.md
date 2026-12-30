@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 3 C4 Next end-to-end slice: all five C4 headers parse elements
+    (+Db/Queue/_Ext variants), nested boundaries/deployment nodes, Rel/BiRel/
+    Rel_Back/RelIndex relations, UpdateElementStyle token hues, titles and
+    accessibility into the shared graph; layout sizes metadata-driven C4 cards
+    and native Next/SVG paint stereo/name/tech/description cards. Gallery,
+    official fixtures, parser/layout/SVG/export tests, comparison case and docs
+    updated; Classic keeps its legacy C4 renderer. Documented gap:
+    UpdateRelStyle/UpdateLayoutConfig hints parsed only.
   - [x] Wave 3 Architecture Next end-to-end slice: `architecture`/
     `architecture-beta` parse groups/services/icons/in parents/junctions,
     side-anchored edges with group modifiers/arrows, align directives and

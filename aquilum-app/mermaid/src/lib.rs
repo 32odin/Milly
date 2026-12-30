@@ -11,6 +11,7 @@ pub use connector::{Appearance, PathOp, connector_path, rounded_closed_path};
 mod agentflow;
 mod architecture;
 mod block;
+mod c4;
 mod connector;
 mod cynefin;
 mod data;
@@ -988,6 +989,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = architecture::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = c4::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4054,6 +4058,151 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_c4_elements_boundaries_relations_styles_and_layout() {
+        let model = scene(
+            "C4Container\n    title Container diagram\n    Person(customer, \"Customer\", \"A customer\")\n    System_Boundary(c1, \"Banking\") {\n        Container(web, \"Web App\", \"Java\", \"Delivers\")\n        ContainerDb(db, \"Database\", \"SQL\", \"Stores\")\n        System_Boundary(inner, \"Inner\") {\n            Component(comp, \"Comp\", \"Rust\", \"Component desc\")\n        }\n    }\n    Person_Ext(ext, \"External\")\n    Rel(customer, web, \"Uses\", \"HTTPS\")\n    BiRel(web, db, \"Reads\")\n    Rel_Back(ext, web, \"Calls\")\n    UpdateElementStyle(web, $bgColor=\"#ff0000\", $borderColor=\"#0000ff\")\n",
+        );
+        assert_eq!(model.family, "c4");
+        assert_eq!(model.title.as_deref(), Some("Container diagram"));
+        assert_eq!(model.nodes.len(), 5);
+        assert_eq!(model.groups.len(), 2);
+        assert_eq!(model.edges.len(), 3);
+        let node = |id: &str| {
+            model
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing node {id}"))
+        };
+        let web = node("web");
+        assert_eq!(
+            web.metadata.get("c4_stereotype").map(String::as_str),
+            Some("<container>")
+        );
+        assert_eq!(
+            web.metadata.get("c4_name").map(String::as_str),
+            Some("Web App")
+        );
+        assert_eq!(
+            web.metadata.get("c4_tech").map(String::as_str),
+            Some("Java")
+        );
+        assert_eq!(
+            web.metadata.get("c4_descr").map(String::as_str),
+            Some("Delivers")
+        );
+        assert!(web.metadata.contains_key("c4_hue"));
+        assert!(web.metadata.contains_key("c4_stroke_hue"));
+        assert_eq!(
+            node("db").metadata.get("c4_tech").map(String::as_str),
+            Some("SQL")
+        );
+        assert_eq!(
+            node("comp")
+                .metadata
+                .get("c4_stereotype")
+                .map(String::as_str),
+            Some("<component>")
+        );
+        let external = node("ext");
+        assert_eq!(
+            external.metadata.get("c4_stereotype").map(String::as_str),
+            Some("<external_person>")
+        );
+        assert_eq!(
+            external.metadata.get("c4_hue").map(String::as_str),
+            Some("2")
+        );
+        let outer = model.groups.iter().find(|group| group.id == "c1").unwrap();
+        assert_eq!(outer.label, "Banking");
+        assert!(outer.parent.is_none());
+        assert!(outer.members.contains(&"web".to_owned()));
+        assert!(outer.members.contains(&"comp".to_owned()));
+        let inner = model
+            .groups
+            .iter()
+            .find(|group| group.id == "inner")
+            .unwrap();
+        assert_eq!(inner.parent.as_deref(), Some("c1"));
+        assert_eq!(inner.members, ["comp"]);
+        let rel = model
+            .edges
+            .iter()
+            .find(|edge| edge.from == "customer")
+            .unwrap();
+        assert_eq!(rel.label.as_deref(), Some("Uses [HTTPS]"));
+        assert_eq!(rel.start, End::None);
+        assert_eq!(rel.end, End::Arrow);
+        let bi = model
+            .edges
+            .iter()
+            .find(|edge| edge.from == "web" && edge.to == "db")
+            .unwrap();
+        assert_eq!(bi.start, End::Arrow);
+        assert_eq!(bi.end, End::Arrow);
+        let back = model
+            .edges
+            .iter()
+            .find(|edge| edge.label.as_deref() == Some("Calls"))
+            .unwrap();
+        assert_eq!(back.from, "web");
+        assert_eq!(back.to, "ext");
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 5);
+        assert_eq!(laid.groups.len(), 2);
+        assert_eq!(laid.edges.len(), 3);
+        assert!(
+            laid.nodes
+                .iter()
+                .all(|node| node.w >= 120.0 && node.h >= 44.0)
+        );
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Container diagram",
+            "Banking",
+            "Inner",
+            "Customer",
+            "Web App",
+            "[Java]",
+            "Delivers",
+            "Database",
+            "Component desc",
+            "External",
+            "Uses [HTTPS]",
+            "Reads",
+            "Calls",
+            "&lt;container&gt;",
+            "&lt;external_person&gt;",
+            "<rect",
+            "<path",
+        ] {
+            assert!(svg.contains(expected), "c4 svg missing {expected:?}: {svg}");
+        }
+
+        let dynamic = scene(
+            "C4Dynamic\n    title Dynamic diagram\n    Component(a, \"Component A\", \"Tech\", \"Description\")\n    Component(b, \"Component B\", \"Tech\", \"Description\")\n    RelIndex(1, a, b, \"Calls\")\n",
+        );
+        assert_eq!(dynamic.title.as_deref(), Some("Dynamic diagram"));
+        assert_eq!(dynamic.edges.len(), 1);
+        assert_eq!(dynamic.edges[0].from, "a");
+        assert_eq!(dynamic.edges[0].to, "b");
+        assert_eq!(dynamic.edges[0].label.as_deref(), Some("Calls"));
+
+        let deployment = scene(
+            "C4Deployment\n    title Deployment diagram\n    Deployment_Node(node, \"Node A\", \"Server\") {\n        Container(a, \"Component A\", \"Tech\", \"Description\")\n    }\n",
+        );
+        assert_eq!(deployment.title.as_deref(), Some("Deployment diagram"));
+        assert_eq!(deployment.groups[0].label, "Node A [Server]");
+        assert_eq!(deployment.groups[0].members, ["a"]);
+        assert_eq!(deployment.nodes.len(), 1);
     }
 
     #[test]

@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `C4*` diagrams parse elements/boundaries/relations/styles into the shared
+  graph model with metadata-driven C4 cards, stereo/type/description rows and
+  token hue roles; relations reuse shared edges/labels.
 - `architecture`/`architecture-beta` parse groups/services/icons, `in`
   parents, junctions, side-anchored edges with group modifiers/arrows and
   align directives; grid layout builds nested frames and vector icon cards.
