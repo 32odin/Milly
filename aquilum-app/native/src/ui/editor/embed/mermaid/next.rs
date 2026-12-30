@@ -7,8 +7,9 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout, RailroadBoxKind,
-    RailroadLayout, TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout, RadarLayout,
+    RailroadBoxKind, RailroadLayout, TimelineLayout, TreeLayout, VennItemKind, VennLayout,
+    WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -103,13 +104,7 @@ fn warning_box(canvas: &mut Canvas, rect: masonry::kurbo::Rect, label: &str, bol
     canvas.label(if bold { label.bold() } else { label.medium() });
 }
 
-fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
-    let appearance = style::appearance();
-    let ops = milly_mermaid::connector_path(
-        points,
-        appearance.smooth_connectors,
-        style::connector_radius(),
-    );
+fn path_ops_bezier(ops: &[milly_mermaid::PathOp]) -> masonry::kurbo::BezPath {
     let mut path = masonry::kurbo::BezPath::new();
     for op in ops {
         match op {
@@ -125,6 +120,95 @@ fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
         }
     }
     path
+}
+
+fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
+    let appearance = style::appearance();
+    let ops = milly_mermaid::connector_path(
+        points,
+        appearance.smooth_connectors,
+        style::connector_radius(),
+    );
+    path_ops_bezier(&ops)
+}
+
+fn paint_radar(canvas: &mut Canvas, radar: &RadarLayout) {
+    if radar.radius <= 0.0 {
+        return;
+    }
+    let grid = Pen::new(Tone::Border, style::RADAR_GRATICULE);
+    if let Some(outer) = radar.rings.last() {
+        canvas.shape(polygon(&canvas_points(outer), true), Some(Tone::Plot), None);
+    }
+    for ring in &radar.rings {
+        canvas.shape(
+            polygon(&canvas_points(ring), true),
+            None,
+            Some(grid),
+        );
+    }
+    for axis in &radar.axes {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(radar.center.x, radar.center.y),
+                masonry::kurbo::Point::new(axis.end.x, axis.end.y),
+            ),
+            None,
+            Some(grid),
+        );
+        for line in &axis.label_lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    SECONDARY,
+                )
+                .start(0.0),
+            );
+        }
+    }
+    for curve in &radar.curves {
+        let hue = super::hue(curve.hue);
+        let ops = milly_mermaid::rounded_closed_path(&curve.points, curve.tension);
+        let path = path_ops_bezier(&ops);
+        canvas.shape(
+            path,
+            Some(Tone::Fade(hue)),
+            Some(Pen::new(Tone::Solid(hue), style::RADAR_CURVE_STROKE).softened()),
+        );
+        for point in &curve.points {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(point.x, point.y),
+                    style::RADAR_POINT_RADIUS,
+                ),
+                Some(Tone::Role(hue, Look::Ring)),
+                None,
+            );
+        }
+    }
+    for item in &radar.legend {
+        let hue = super::hue(item.hue);
+        canvas.shape(
+            masonry::kurbo::Circle::new(
+                masonry::kurbo::Point::new(item.dot_x, item.dot_y),
+                item.dot_radius,
+            ),
+            Some(Tone::Solid(hue)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(item.text.x, item.text.y),
+                item.label.as_str(),
+                item.text.size,
+                SECONDARY,
+            )
+            .medium()
+            .start(0.0),
+        );
+    }
 }
 
 fn cross_marker(
@@ -1629,6 +1713,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline),
             FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet),
             FamilyLayout::Quadrant(quadrant) => paint_quadrant(&mut canvas, quadrant),
+            FamilyLayout::Radar(radar) => paint_radar(&mut canvas, radar),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

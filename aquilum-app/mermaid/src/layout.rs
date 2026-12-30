@@ -2,6 +2,7 @@
 //! Pure geometry: callers supply text measurement and paint the result.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::f64::consts::{FRAC_PI_2, TAU};
 
 use crate::{
     CynefinDomain, Direction, EdgeStyle, End, FamilyModel, Scene, Shape, WardleyLinkKind,
@@ -630,6 +631,55 @@ pub struct QuadrantLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidRadarText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRadarAxis {
+    pub label_lines: Vec<LaidRadarText>,
+    pub end: Point,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRadarCurve {
+    pub label: String,
+    pub hue: usize,
+    pub points: Vec<Point>,
+    pub tension: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidRadarLegendItem {
+    pub label: String,
+    pub hue: usize,
+    pub dot_x: f64,
+    pub dot_y: f64,
+    pub dot_radius: f64,
+    pub text: LaidRadarText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadarLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub center: Point,
+    pub radius: f64,
+    pub polygon: bool,
+    pub ticks: usize,
+    pub rings: Vec<Vec<Point>>,
+    pub axes: Vec<LaidRadarAxis>,
+    pub curves: Vec<LaidRadarCurve>,
+    pub legend: Vec<LaidRadarLegendItem>,
+    pub show_legend: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -642,6 +692,7 @@ pub enum FamilyLayout {
     Timeline(TimelineLayout),
     Packet(PacketLayout),
     Quadrant(QuadrantLayout),
+    Radar(RadarLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -756,6 +807,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Quadrant(quadrant)) => {
             return layout_quadrant(quadrant, measure, options);
+        }
+        Some(FamilyModel::Radar(radar)) => {
+            return layout_radar(radar, measure, options);
         }
         None => {}
     }
@@ -1857,6 +1911,289 @@ fn timeline_wrap(
         lines.push(String::new());
     }
     lines
+}
+
+fn layout_radar(radar: &crate::Radar, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let axis_size = (font * 0.86).max(9.0);
+    let axis_line_h = axis_size * 1.42;
+    let legend_size = (font * 0.86).max(9.5);
+    let legend_dot = (font * 0.26).max(2.5);
+    let (ml, mt, mr, mb) = radar
+        .margins
+        .map(|[top, right, bottom, left]| (left, top, right, bottom))
+        .unwrap_or((
+            options.margin,
+            options.margin,
+            options.margin,
+            options.margin,
+        ));
+    let empty = || Layout {
+        width: (ml + mr).max(1.0),
+        height: (mt + mb).max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Radar(RadarLayout {
+            x: ml,
+            y: mt,
+            w: 1.0,
+            h: 1.0,
+            center: Point::new(ml, mt),
+            radius: 0.0,
+            polygon: radar.polygon,
+            ticks: radar.ticks,
+            rings: Vec::new(),
+            axes: Vec::new(),
+            curves: Vec::new(),
+            legend: Vec::new(),
+            show_legend: radar.show_legend,
+        })),
+    };
+    if radar.axes.len() < 3 {
+        return empty();
+    }
+    let radius = if let (Some(width), Some(height)) = (radar.width, radar.height) {
+        ((width - ml - mr).min(height - mt - mb) / 2.0).max(font * 4.0)
+    } else {
+        (font * 10.5).max(110.0)
+    };
+    let n = radar.axes.len();
+    let direction = |index: usize| {
+        let angle = -FRAC_PI_2 + TAU * index as f64 / n as f64;
+        (angle.cos(), angle.sin())
+    };
+    let low = radar.min.unwrap_or(0.0);
+    let data_high = radar
+        .curves
+        .iter()
+        .flat_map(|curve| curve.values.iter())
+        .map(|value| value.value)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let mut high = radar.max.unwrap_or(if data_high.is_finite() {
+        data_high
+    } else {
+        low + 1.0
+    });
+    if high <= low {
+        high = low + 1.0;
+    }
+    let scale = |value: f64| ((value - low) / (high - low)).clamp(0.0, 1.0);
+    let ring_at = |ring_radius: f64| -> Vec<Point> {
+        if radar.polygon {
+            (0..n)
+                .map(|index| {
+                    let (dx, dy) = direction(index);
+                    Point::new(dx * ring_radius, dy * ring_radius)
+                })
+                .collect()
+        } else {
+            (0..48)
+                .map(|index| {
+                    let angle = TAU * index as f64 / 48.0;
+                    Point::new(angle.cos() * ring_radius, angle.sin() * ring_radius)
+                })
+                .collect()
+        }
+    };
+    let ticks = radar.ticks.max(1);
+    let rings: Vec<Vec<Point>> = (1..=ticks)
+        .map(|tick| ring_at(radius * tick as f64 / ticks as f64))
+        .collect();
+    let mut min_x = -radius;
+    let mut max_x = radius;
+    let mut min_y = -radius;
+    let mut max_y = radius;
+    let label_factor = radar.axis_label_factor.unwrap_or(1.05);
+    let label_distance = radius * label_factor + axis_size * 0.6;
+    let axis_wrap = (font * 4.5).max(font * 3.0);
+    let mut axes = Vec::new();
+    for (index, axis) in radar.axes.iter().enumerate() {
+        let (dx, dy) = direction(index);
+        let anchor_x = dx * label_distance;
+        let anchor_y = dy * label_distance;
+        let lines = timeline_wrap(&axis.label, axis_wrap, axis_size, &mut measure);
+        let total_h = lines.len() as f64 * axis_line_h;
+        let mut label_lines = Vec::new();
+        for (line_index, line) in lines.iter().enumerate() {
+            let (width, _) = measure(line, axis_size);
+            let x = if dx > 0.25 {
+                anchor_x
+            } else if dx < -0.25 {
+                anchor_x - width
+            } else {
+                anchor_x - width / 2.0
+            };
+            let y = anchor_y - total_h / 2.0 + axis_line_h * (line_index as f64 + 0.5);
+            min_x = min_x.min(x);
+            max_x = max_x.max(x + width);
+            min_y = min_y.min(y - axis_line_h / 2.0);
+            max_y = max_y.max(y + axis_line_h / 2.0);
+            label_lines.push(LaidRadarText {
+                text: line.clone(),
+                x,
+                y,
+                size: axis_size,
+            });
+        }
+        axes.push(LaidRadarAxis {
+            label_lines,
+            end: Point::new(dx * radius, dy * radius),
+        });
+    }
+    let tension = radar.curve_tension.unwrap_or(0.17);
+    let mut curves = Vec::new();
+    for (index, curve) in radar.curves.iter().enumerate() {
+        let points = (0..n)
+            .map(|axis_index| {
+                let value = curve
+                    .values
+                    .iter()
+                    .find(|value| value.axis.as_deref() == Some(radar.axes[axis_index].id.as_str()))
+                    .or_else(|| {
+                        curve
+                            .values
+                            .get(axis_index)
+                            .filter(|value| value.axis.is_none())
+                    })
+                    .map_or(0.0, |value| value.value);
+                let (dx, dy) = direction(axis_index);
+                let distance = radius * scale(value);
+                Point::new(dx * distance, dy * distance)
+            })
+            .collect();
+        curves.push(LaidRadarCurve {
+            label: curve.label.clone(),
+            hue: index,
+            points,
+            tension,
+        });
+    }
+    let mut legend = Vec::new();
+    if radar.show_legend && !radar.curves.is_empty() {
+        let gap = font * 0.4;
+        let item_gap = font * 1.2;
+        let row_h = legend_size * 1.7;
+        let max_row = radius * 2.2;
+        let mut rows: Vec<Vec<(usize, f64)>> = Vec::new();
+        let mut current: Vec<(usize, f64)> = Vec::new();
+        let mut current_w = 0.0f64;
+        for (index, curve) in radar.curves.iter().enumerate() {
+            let (text_w, _) = measure(&curve.label, legend_size);
+            let item_w = legend_dot * 2.0 + gap + text_w;
+            if !current.is_empty() && current_w + item_gap + item_w > max_row {
+                rows.push(std::mem::take(&mut current));
+                current_w = 0.0;
+            }
+            if !current.is_empty() {
+                current_w += item_gap;
+            }
+            current_w += item_w;
+            current.push((index, item_w));
+        }
+        if !current.is_empty() {
+            rows.push(current);
+        }
+        let total_legend_h = rows.len() as f64 * row_h;
+        let top = max_y + font * 1.1;
+        for (row_index, row) in rows.iter().enumerate() {
+            let row_w: f64 = row.iter().map(|(_, width)| *width).sum::<f64>()
+                + item_gap * row.len().saturating_sub(1) as f64;
+            let mut cursor = -row_w / 2.0;
+            let y = top + row_h * (row_index as f64 + 0.5);
+            for (curve_index, item_w) in row {
+                let curve = &radar.curves[*curve_index];
+                let dot_x = cursor + legend_dot;
+                let text_x = cursor + legend_dot * 2.0 + gap;
+                let (text_w, _) = measure(&curve.label, legend_size);
+                legend.push(LaidRadarLegendItem {
+                    label: curve.label.clone(),
+                    hue: *curve_index,
+                    dot_x,
+                    dot_y: y,
+                    dot_radius: legend_dot,
+                    text: LaidRadarText {
+                        text: curve.label.clone(),
+                        x: text_x,
+                        y,
+                        size: legend_size,
+                    },
+                });
+                cursor += item_w + item_gap;
+                min_x = min_x.min(dot_x - legend_dot);
+                max_x = max_x.max(text_x + text_w);
+            }
+        }
+        max_y = max_y.max(top + total_legend_h);
+    }
+    let dx = ml - min_x;
+    let dy = mt - min_y;
+    let shift = |point: Point| Point::new(point.x + dx, point.y + dy);
+    let rings: Vec<Vec<Point>> = rings
+        .into_iter()
+        .map(|ring| ring.into_iter().map(shift).collect())
+        .collect();
+    let axes: Vec<LaidRadarAxis> = axes
+        .into_iter()
+        .map(|axis| LaidRadarAxis {
+            label_lines: axis
+                .label_lines
+                .into_iter()
+                .map(|line| LaidRadarText {
+                    x: line.x + dx,
+                    y: line.y + dy,
+                    ..line
+                })
+                .collect(),
+            end: shift(axis.end),
+        })
+        .collect();
+    let curves: Vec<LaidRadarCurve> = curves
+        .into_iter()
+        .map(|curve| LaidRadarCurve {
+            points: curve.points.into_iter().map(shift).collect(),
+            ..curve
+        })
+        .collect();
+    let legend: Vec<LaidRadarLegendItem> = legend
+        .into_iter()
+        .map(|item| LaidRadarLegendItem {
+            dot_x: item.dot_x + dx,
+            dot_y: item.dot_y + dy,
+            text: LaidRadarText {
+                x: item.text.x + dx,
+                y: item.text.y + dy,
+                ..item.text
+            },
+            ..item
+        })
+        .collect();
+    let content_w = (max_x - min_x).max(1.0);
+    let content_h = (max_y - min_y).max(1.0);
+    let total_w = content_w + ml + mr;
+    let total_h = content_h + mt + mb;
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Radar(RadarLayout {
+            x: ml,
+            y: mt,
+            w: content_w,
+            h: content_h,
+            center: Point::new(dx, dy),
+            radius,
+            polygon: radar.polygon,
+            ticks,
+            rings,
+            axes,
+            curves,
+            legend,
+            show_legend: radar.show_legend,
+        })),
+    }
 }
 
 fn layout_quadrant(

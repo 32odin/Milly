@@ -91,6 +91,10 @@ pub(super) const PACKET_CELL_RADIUS: f64 = size::RADIUS_2XL;
 pub(super) const QUADRANT_CELL_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const QUADRANT_POINT_STROKE: f64 = LINK;
 
+pub(super) const RADAR_CURVE_STROKE: f64 = LINK * 4.0 / 3.0;
+pub(super) const RADAR_POINT_RADIUS: f64 = 3.0;
+pub(super) const RADAR_GRATICULE: f64 = BORDER;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

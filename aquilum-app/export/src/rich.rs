@@ -601,6 +601,17 @@ mod tests {
         for expected in ["Reach and engagement", "Low Reach", "We should expand", "Campaign A", "Campaign B", "<circle"] {
             assert!(quadrant.contains(expected), "Next Quadrant SVG missing {expected:?}: {quadrant}");
         }
+        let radar = mermaid_svg_with_appearance(
+            "radar\ntitle Restaurant Comparison\naxis food[\"Food Quality\"], service[\"Service\"], price[\"Price\"]\naxis ambiance[\"Ambiance\"]\ncurve a[\"Restaurant A\"]{4, 3, 2, 4}\ncurve b[\"Restaurant B\"]{3, 4, 3, 3}\ngraticule polygon\nmax 5",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("radar svg");
+        for expected in ["Restaurant Comparison", "Food", "Quality", "Restaurant A", "Restaurant B", "<circle", " Q "] {
+            assert!(radar.contains(expected), "Next Radar SVG missing {expected:?}: {radar}");
+        }
     }
 
     #[test]

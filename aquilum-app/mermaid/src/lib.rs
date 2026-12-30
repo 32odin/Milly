@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-pub use connector::{Appearance, PathOp, connector_path};
+pub use connector::{Appearance, PathOp, connector_path, rounded_closed_path};
 
 mod agentflow;
 mod connector;
@@ -17,6 +17,7 @@ mod ishikawa;
 pub mod layout;
 mod packet;
 mod quadrant;
+mod radar;
 mod railroad;
 pub mod svg;
 mod timeline;
@@ -492,6 +493,41 @@ pub struct Quadrant {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct RadarAxis {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadarValue {
+    pub axis: Option<String>,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadarCurve {
+    pub id: String,
+    pub label: String,
+    pub values: Vec<RadarValue>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Radar {
+    pub axes: Vec<RadarAxis>,
+    pub curves: Vec<RadarCurve>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub ticks: usize,
+    pub polygon: bool,
+    pub show_legend: bool,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub margins: Option<[f64; 4]>,
+    pub axis_label_factor: Option<f64>,
+    pub curve_tension: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -504,6 +540,7 @@ pub enum FamilyModel {
     Timeline(Timeline),
     Packet(Packet),
     Quadrant(Quadrant),
+    Radar(Radar),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -561,6 +598,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = quadrant::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = radar::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -1238,7 +1278,7 @@ fn declarations(rest: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn split_top(text: &str, separator: char) -> Vec<&str> {
+pub(crate) fn split_top(text: &str, separator: char) -> Vec<&str> {
     let (mut out, mut depth, mut quoted, mut start) = (Vec::new(), 0i32, false, 0);
     for (i, ch) in text.char_indices() {
         match ch {
@@ -3568,6 +3608,106 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_radar_axes_curves_options_and_config() {
+        let model = scene(
+            "---\ntitle: \"Grades\"\n---\nradar\n  axis m[\"Math\"], s[\"Science\"], e[\"English\"]\n  axis h[\"History\"], g[\"Geography\"], a[\"Art\"]\n  curve a[\"Alice\"]{85, 90, 80, 70, 75, 90}\n  curve b[\"Bob\"]{70, 75, 85, 80, 90, 85}\n  max 100\n  min 0\n",
+        );
+        assert_eq!(model.family, "radar");
+        assert_eq!(model.title.as_deref(), Some("Grades"));
+        let radar = match &model.model {
+            Some(FamilyModel::Radar(radar)) => radar,
+            _ => panic!("radar model"),
+        };
+        assert_eq!(radar.axes.len(), 6);
+        assert_eq!(radar.axes[0].id, "m");
+        assert_eq!(radar.axes[0].label, "Math");
+        assert_eq!(radar.axes[5].label, "Art");
+        assert_eq!(radar.curves.len(), 2);
+        assert_eq!(radar.curves[0].label, "Alice");
+        assert_eq!(radar.curves[0].values.len(), 6);
+        assert_eq!(radar.max, Some(100.0));
+        assert_eq!(radar.min, Some(0.0));
+        assert_eq!(radar.ticks, 5);
+        assert!(!radar.polygon, "graticule defaults to circle");
+        assert!(radar.show_legend);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let radar_layout = match &laid.model {
+            Some(layout::FamilyLayout::Radar(layout)) => layout,
+            _ => panic!("radar layout"),
+        };
+        assert_eq!(radar_layout.rings.len(), 5);
+        assert_eq!(
+            radar_layout.rings[0].len(),
+            48,
+            "circle graticule is sampled"
+        );
+        assert_eq!(radar_layout.axes.len(), 6);
+        assert_eq!(radar_layout.curves.len(), 2);
+        assert_eq!(radar_layout.curves[0].points.len(), 6);
+        assert_eq!(radar_layout.legend.len(), 2);
+        let top = radar_layout.curves[0].points[0];
+        assert!((top.x - radar_layout.center.x).abs() < 0.01);
+        let distance = (top.x - radar_layout.center.x).hypot(top.y - radar_layout.center.y);
+        assert!((distance - radar_layout.radius * 0.85).abs() < 0.01);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Grades", "Math", "Science", "Alice", "Bob", "<circle", " Q ",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "radar svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let polygon = scene(
+            "---\nconfig:\n  radar:\n    width: 400\n    height: 300\n    marginTop: 30\n    marginRight: 20\n    marginBottom: 30\n    marginLeft: 20\n    axisLabelFactor: 1.2\n    curveTension: 0.2\n---\nradar\n  axis a, b, c\n  curve one{a: 30, b: 10, c: 20}\n  curve two[\"Two\"]{1, 2, 3}\n  graticule polygon\n  ticks 4\n  showLegend false\n  max 40\n",
+        );
+        let radar = match &polygon.model {
+            Some(FamilyModel::Radar(radar)) => radar,
+            _ => panic!("radar model"),
+        };
+        assert!(radar.polygon);
+        assert_eq!(radar.ticks, 4);
+        assert!(!radar.show_legend);
+        assert_eq!(radar.width, Some(400.0));
+        assert_eq!(radar.height, Some(300.0));
+        assert_eq!(radar.margins, Some([30.0, 20.0, 30.0, 20.0]));
+        assert_eq!(radar.axis_label_factor, Some(1.2));
+        assert_eq!(radar.curve_tension, Some(0.2));
+        let laid = layout::layout(
+            &polygon,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let radar_layout = match &laid.model {
+            Some(layout::FamilyLayout::Radar(layout)) => layout,
+            _ => panic!("radar layout"),
+        };
+        assert_eq!(radar_layout.rings.len(), 4);
+        assert_eq!(
+            radar_layout.rings[0].len(),
+            3,
+            "polygon graticule follows axes"
+        );
+        assert_eq!(radar_layout.radius, 120.0);
+        assert!(radar_layout.legend.is_empty());
+        let first = radar_layout.curves[0].points[0];
+        let second = radar_layout.curves[0].points[2];
+        let dist = |point: layout::Point| {
+            (point.x - radar_layout.center.x).hypot(point.y - radar_layout.center.y)
+        };
+        assert!(
+            dist(first) > dist(second),
+            "key-value values map by axis id"
+        );
     }
 
     #[test]

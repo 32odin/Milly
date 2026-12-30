@@ -131,6 +131,67 @@ pub fn connector_path(points: &[Point], smooth: bool, corner_radius: f64) -> Vec
     out
 }
 
+/// Builds a closed quadratic-rounded polygon path (radar areas, pie wedges,
+/// etc.). `tension` in `0..=1` scales each corner radius; zero keeps straight
+/// polygon edges while negative values are clamped to zero.
+pub fn rounded_closed_path(points: &[Point], tension: f64) -> Vec<PathOp> {
+    let clean: Vec<Point> = points
+        .iter()
+        .copied()
+        .filter(|point| point.x.is_finite() && point.y.is_finite())
+        .collect();
+    let n = clean.len();
+    if n < 2 {
+        return Vec::new();
+    }
+    let tension = tension.clamp(0.0, 1.0);
+    let mut out = Vec::with_capacity(n * 2 + 1);
+    let mut first_enter = None;
+    for index in 0..n {
+        let prev = clean[(index + n - 1) % n];
+        let here = clean[index];
+        let next = clean[(index + 1) % n];
+        let in_len = distance(prev, here);
+        let out_len = distance(here, next);
+        let radius = if in_len < 0.001 || out_len < 0.001 {
+            0.0
+        } else {
+            (in_len.min(out_len) * tension * 0.5).min(in_len.min(out_len) * 0.45)
+        };
+        if radius <= 0.01 {
+            if index == 0 {
+                out.push(PathOp::Move(here));
+            } else {
+                out.push(PathOp::Line(here));
+            }
+            first_enter.get_or_insert(here);
+            continue;
+        }
+        let enter = Point::new(
+            here.x + (prev.x - here.x) / in_len * radius,
+            here.y + (prev.y - here.y) / in_len * radius,
+        );
+        let exit = Point::new(
+            here.x + (next.x - here.x) / out_len * radius,
+            here.y + (next.y - here.y) / out_len * radius,
+        );
+        first_enter.get_or_insert(enter);
+        if index == 0 {
+            out.push(PathOp::Move(enter));
+        } else {
+            out.push(PathOp::Line(enter));
+        }
+        out.push(PathOp::Quad {
+            ctrl: here,
+            to: exit,
+        });
+    }
+    if let Some(first) = first_enter {
+        out.push(PathOp::Line(first));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

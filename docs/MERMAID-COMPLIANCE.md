@@ -38,7 +38,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Gantt | `gantt.html` | yes | `gantt.rs`; statuses and milestones |
 | User Journey | `userJourney.html` | yes | `journey.rs` |
 | Quadrant Chart | `quadrantChart.html` | Next preview | `quadrantChart` parser/model/layout/SVG: title, x/y axis low/high labels, quadrant-1..4 text, clamped `[x,y]` points, direct/class point styles mapped to token hues and radii/strokes, `chartWidth`/`chartHeight`/`quadrantPadding`/`pointRadius`/`yAxisPosition` config; native Next and export consume the shared layout; Classic keeps its legacy Quadrant renderer |
-| Radar | `radar.html` | yes | `radar.rs` |
+| Radar | `radar.html` | Next preview | `radar`/`radar-beta` parser/model/layout/SVG: multiple axis/curve lines, positional and key-value curve values, min/max/ticks/graticule circle (default) or polygon, showLegend, rounded curves via shared closed-path helper, width/height/margins/axisLabelFactor/curveTension config; native Next and export consume the shared layout; Classic keeps its legacy Radar renderer |
 | Sankey | `sankey.html` | yes | `sankey.rs`; cycles and zero flows |
 | Packet | `packet.html` | Next preview | `packet`/`packet-beta` parser/model/layout/SVG: explicit `start-end`/single-bit ranges, `+count` auto ranges, title, `bitsPerRow`, `showBits` and `bitOrder: descending` mirroring with per-row bit labels; native Next and export consume the shared layout; Classic keeps its legacy Packet renderer |
 | Treemap | `treemap.html` | yes | `treemap.rs` |
@@ -81,12 +81,12 @@ exists.
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
   Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event
-  Modeling, JSON, YAML, Timeline, Packet and Quadrant families. Each block
-  records its family, source page and `%% expect:` labels;
+  Modeling, JSON, YAML, Timeline, Packet, Quadrant and Radar families. Each
+  block records its family, source page and `%% expect:` labels;
   `official_mermaid_fixtures_render_expected_composition` asserts real-font
   labels and shape paths for every fixture, and the Next test covers its
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
-  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant
+  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar
   fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
@@ -102,7 +102,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -159,20 +159,19 @@ The default-engine decision is tracked here while Next is stabilized:
   official fixture and regression-corpus block. Every block parsed by
   `milly_mermaid` must render through `next::render` directly (no silent
   Classic fallback), while Classic-only families must stay unclaimed by Next.
-  Current corpus: 60+ Next-migrated blocks (including Wave 1 families) and
+  Current corpus: 65+ Next-migrated blocks (including Wave 1 families) and
   20+ Classic-only/fallback blocks.
 - **Export parity guardrail:** `next_mermaid_svg_covers_every_migrated_gallery_and_official_block`
   checks that every migrated gallery/official block also exports a valid Next
   SVG from the shared model, not only the hand-picked examples.
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
-  JSON/YAML, Timeline, Packet and Quadrant (Wave 1). Sequence, Class, State,
-  ER, Mindmap, Pie, Gantt, Journey, Radar, Sankey, Treemap, Requirement, C4,
+  JSON/YAML, Timeline, Packet, Quadrant and Radar (Wave 1). Sequence, Class,
+  State, ER, Mindmap, Pie, Gantt, Journey, Sankey, Treemap, Requirement, C4,
   Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still render
-  through the Classic fallback inside `Engine::Next` (Timeline, Packet and
-  Quadrant keep their own legacy Classic renderers); making Next the default
-  requires either accepting that mixed path or migrating those families one by
-  one.
+  through the Classic fallback inside `Engine::Next` (Wave 1 families keep
+  their legacy Classic renderers); making Next the default requires either
+  accepting that mixed path or migrating those families one by one.
 - **Model consolidation (Wave 0b):** family-specific payloads now live in
   `Scene::model: Option<FamilyModel>` and `Layout::model: Option<FamilyLayout>`
   instead of eight parallel optional fields, so the remaining 22 families add

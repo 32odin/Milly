@@ -18,6 +18,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Radar Next end-to-end slice: `radar`/`radar-beta` parse
+    multiple axis/curve lines, positional and key-value curve values, title,
+    min/max/ticks/graticule (circle default, polygon opt-in), showLegend and
+    chart config (width/height/margins/axisLabelFactor/curveTension) into
+    `Radar`/`FamilyModel::Radar`; layout renders sampled circle/polygon
+    graticules, wrapped axis labels, rounded curve areas via the shared
+    rounded closed path helper and wrapped legend rows; native Next and
+    SVG/export share the layout. Gallery, official fixture, parser/layout/SVG/
+    export tests, comparison case and docs updated; Classic keeps its legacy
+    Radar renderer.
   - [x] Wave 1 Quadrant Chart Next end-to-end slice: `quadrantChart` parses
     title, low/high x/y axes, quadrant-1..4 labels, clamped points with
     direct/class styles mapped to shared token hues/radii/strokes and

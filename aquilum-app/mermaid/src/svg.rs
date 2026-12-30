@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RailroadBoxKind,
-    RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, VennItemKind, VennLayout,
-    WardleyLayout,
+    LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
+    RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, VennItemKind,
+    VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -113,6 +113,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Timeline(timeline) => timeline_svg(timeline, theme, &mut out),
             FamilyLayout::Packet(packet) => packet_svg(packet, theme, &mut out),
             FamilyLayout::Quadrant(quadrant) => quadrant_svg(quadrant, theme, &mut out),
+            FamilyLayout::Radar(radar) => radar_svg(radar, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1380,6 +1381,104 @@ fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
                 escape(&line.text)
             );
         }
+    }
+}
+
+fn closed_polygon_path(points: &[Point]) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    for (index, point) in points.iter().enumerate() {
+        let command = if index == 0 { "M" } else { "L" };
+        let _ = write!(out, "{command} {:.1} {:.1} ", point.x, point.y);
+    }
+    out.push('Z');
+    out
+}
+
+fn radar_svg(radar: &RadarLayout, theme: &SvgTheme, out: &mut String) {
+    if radar.radius <= 0.0 {
+        return;
+    }
+    if let Some(outer) = radar.rings.last() {
+        let _ = writeln!(
+            out,
+            "<path d=\"{}\" fill=\"{}\" fill-opacity=\"0.55\" stroke=\"none\"/>",
+            closed_polygon_path(outer),
+            escape(&theme.surface_alt)
+        );
+    }
+    for ring in &radar.rings {
+        let _ = writeln!(
+            out,
+            "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"0.55\" stroke-width=\"1\"/>",
+            closed_polygon_path(ring),
+            escape(&theme.border)
+        );
+    }
+    for axis in &radar.axes {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.55\" stroke-width=\"1\"/>",
+            radar.center.x,
+            radar.center.y,
+            axis.end.x,
+            axis.end.y,
+            escape(&theme.border)
+        );
+        for line in &axis.label_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(&theme.muted),
+                escape(&line.text)
+            );
+        }
+    }
+    for curve in &radar.curves {
+        let color = timeline_color(curve.hue, theme);
+        let ops = crate::rounded_closed_path(&curve.points, curve.tension);
+        let mut data = path_data(&ops);
+        data.push_str(" Z");
+        let _ = writeln!(
+            out,
+            "<path d=\"{data}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-width=\"2.00\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
+            escape(color),
+            escape(color)
+        );
+        for point in &curve.points {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.50\"/>",
+                point.x,
+                point.y,
+                3.0 * theme.appearance.line_scale,
+                escape(&theme.background),
+                escape(color)
+            );
+        }
+    }
+    for item in &radar.legend {
+        let color = timeline_color(item.hue, theme);
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+            item.dot_x,
+            item.dot_y,
+            item.dot_radius,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            item.text.x,
+            item.text.y,
+            item.text.size,
+            escape(&theme.muted),
+            escape(&item.label)
+        );
     }
 }
 

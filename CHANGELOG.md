@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Radar:** `radar`/`radar-beta` now parse multiple axis and
+  curve lines, positional/key-value values, min/max/ticks, circle-default or
+  polygon graticule, showLegend and chart config through `milly-mermaid`;
+  layout renders graticule rings, wrapped axis labels, rounded closed curve
+  paths via the shared path helper and legend rows, shared by native Next and
+  SVG/export with shared tokens. Gallery, official fixture, parser/layout/SVG/
+  export tests, comparison case and docs included; Classic keeps its legacy
+  Radar renderer.
 - **Mermaid Next Quadrant Chart:** `quadrantChart` now parses axes,
   quadrant labels, clamped points, direct/class point styles (mapped to token
   hues/radii/strokes) and chart config through `milly-mermaid`; layout draws
