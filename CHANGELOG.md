@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Requirement:** `requirementDiagram` now parses all SysML
+  requirement/element types, metadata fields, quoted values, directions,
+  forward/reversed typed relationships and class/style hues through
+  `milly-mermaid` into the shared graph model; layout sizes tokenized
+  requirement cards and native Next/SVG paint kind chips, names, aligned field
+  columns and risk-coloured values. Gallery, official fixture, parser/layout/
+  SVG/export tests, comparison case and docs included; Classic keeps its
+  legacy Requirement renderer.
 - **Mermaid Next User Journey:** `journey` now parses title, section bands,
   task names, clamped 1–5 scores and comma-separated actor lists through
   `milly-mermaid`; layout renders colored section bands, wrapped task cards

@@ -5095,6 +5095,44 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
                     }
                 }
             }
+            if let Some(kind) = node.metadata.get("req_kind") {
+                let font = options.font_size;
+                let kind_size = font * 0.78;
+                let field_size = font * 0.82;
+                let pad_x = font * 0.8;
+                let pad_y = font * 0.65;
+                let header_h = kind_size * 1.45;
+                let name_h = font * 1.35;
+                let line_h = font * 1.25;
+                let fields = node.metadata.get("req_lines").map_or("", String::as_str);
+                let count = fields.lines().filter(|line| !line.is_empty()).count();
+                let mut widest = measure(&format!("<{kind}>"), kind_size).0;
+                widest = widest.max(tw);
+                let mut key_w = 0.0f64;
+                let mut value_w = 0.0f64;
+                for line in fields.lines().filter(|line| !line.is_empty()) {
+                    let (key, value) = line.split_once('\t').unwrap_or((line, ""));
+                    key_w = key_w.max(measure(key, field_size).0);
+                    value_w = value_w.max(measure(value, field_size).0);
+                }
+                if count > 0 {
+                    widest = widest.max(key_w + font * 0.5 + value_w);
+                }
+                let height = pad_y * 2.0
+                    + header_h
+                    + name_h
+                    + if count > 0 {
+                        font * 0.45 + count as f64 * line_h
+                    } else {
+                        0.0
+                    };
+                return (
+                    (widest + pad_x * 2.0)
+                        .max(options.min_node_width * 1.35)
+                        .max(150.0),
+                    height.max(66.0),
+                );
+            }
             let mut w = (tw + options.node_pad_x * 2.0).max(options.min_node_width);
             let mut h =
                 (th + options.node_pad_y * 2.0).max(options.font_size * 2.0 + options.node_pad_y);

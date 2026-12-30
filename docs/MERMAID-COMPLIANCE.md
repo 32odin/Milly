@@ -42,7 +42,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Sankey | `sankey.html` | yes | `sankey.rs`; cycles and zero flows |
 | Packet | `packet.html` | Next preview | `packet`/`packet-beta` parser/model/layout/SVG: explicit `start-end`/single-bit ranges, `+count` auto ranges, title, `bitsPerRow`, `showBits` and `bitOrder: descending` mirroring with per-row bit labels; native Next and export consume the shared layout; Classic keeps its legacy Packet renderer |
 | Treemap | `treemap.html` | Next preview | `treemap`/`treemap-beta` parser/model/layout/SVG: quoted parent/leaf hierarchy by indentation/tabs, `:::class` and `classDef` fill/stroke mapped to token hues, parent value summation, squarified layout proportional to values, class hue overrides, `padding`/`diagramPadding`/`showValues`/`valueFormat` (`,`/`$`/decimal/percent patterns)/`borderWidth`/font sizes/`nodeWidth`/`nodeHeight` config; shared native Next and export layout; Classic keeps its legacy Treemap renderer |
-| Requirement | `requirementDiagram.html` | yes | `requirement.rs` |
+| Requirement | `requirementDiagram.html` | Next preview | `requirementDiagram` parser/model into shared graph nodes/edges: all SysML requirement types and elements, id/text/risk/verifymethod/type/docRef fields, `test_entity - satisfies -> req` and reversed `<-` relations, direction, classDef/class/::: /direct-style hues mapped to tokens, risk-coloured field, tokenized card nodes and shared graph layout/SVG; Classic keeps its legacy Requirement renderer |
 | C4 | `c4.html` | yes | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` |
 | Architecture | `architecture.html` | yes | groups, services and vector icons |
 | Block | `block.html` | yes | groups, block arrows and spaces |
@@ -81,13 +81,14 @@ exists.
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
   Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event
-  Modeling, JSON, YAML, Timeline, Packet, Quadrant, Radar, Treemap and User
-  Journey families. Each block records its family, source page and `%% expect:`
-  labels; `official_mermaid_fixtures_render_expected_composition` asserts
-  real-font labels and shape paths for every fixture, and the Next test covers
-  its migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/
-  Cynefin/Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/
-  Radar/Treemap/User Journey fixtures.
+  Modeling, JSON, YAML, Timeline, Packet, Quadrant, Radar, Treemap, User
+  Journey and Requirement families. Each block records its family, source page
+  and `%% expect:` labels;
+  `official_mermaid_fixtures_render_expected_composition` asserts real-font
+  labels and shape paths for every fixture, and the Next test covers its
+  migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
+  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
+  Treemap/User Journey/Requirement fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -102,7 +103,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -166,13 +167,12 @@ The default-engine decision is tracked here while Next is stabilized:
   SVG from the shared model, not only the hand-picked examples.
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
-  JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap and User Journey
-  (Wave 1). Sequence, Class, State, ER, Mindmap, Pie, Gantt, Sankey,
-  Requirement, C4, Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML
-  still render through the Classic fallback inside `Engine::Next` (Wave 1
-  families keep their legacy Classic renderers); making Next the default
-  requires either accepting that mixed path or migrating those families one by
-  one.
+  JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey and
+  Requirement (Wave 1). Sequence, Class, State, ER, Mindmap, Pie, Gantt,
+  Sankey, C4, Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still
+  render through the Classic fallback inside `Engine::Next` (Wave 1 families
+  keep their legacy Classic renderers); making Next the default requires
+  either accepting that mixed path or migrating those families one by one.
 - **Model consolidation (Wave 0b):** family-specific payloads now live in
   `Scene::model: Option<FamilyModel>` and `Layout::model: Option<FamilyLayout>`
   instead of eight parallel optional fields, so the remaining 22 families add

@@ -401,6 +401,12 @@ fn mermaid_engine_compare() {
             "journey\n    title My working day\n    section Go to work\n      Make tea: 5: Me\n      Go upstairs: 3: Me\n      Do work: 1: Me, Cat\n    section Go home\n      Go downstairs: 5: Me\n      Sit down: 5: Me",
             "https://mermaid.ai/open-source/syntax/userJourney.html",
         ),
+        (
+            "requirement-sync",
+            "Requirement — синхронизация заметок",
+            "requirementDiagram\ndirection LR\nrequirement sync {\n    id: 1\n    text: Notes sync with cloud\n    risk: high\n    verifymethod: test\n}\nfunctionalRequirement offline {\n    id: 2\n    text: Work offline\n    risk: medium\n    verifymethod: inspection\n}\nelement dropbox {\n    type: service\n    docRef: docs/dropbox\n}\ndropbox - satisfies -> sync\ndropbox - satisfies -> offline\nsync <- traces - offline",
+            "https://mermaid.ai/open-source/syntax/requirementDiagram.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

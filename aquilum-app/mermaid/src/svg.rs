@@ -2348,9 +2348,146 @@ fn agentflow_edge_svg(
     }
 }
 
+fn requirement_kind_hue(kind: &str) -> usize {
+    match kind {
+        "interfaceRequirement" | "element" => 1,
+        "performanceRequirement" => 2,
+        "physicalRequirement" => 3,
+        "designConstraint" => 4,
+        _ => 0,
+    }
+}
+
+fn requirement_risk_hue(risk: &str) -> usize {
+    match risk.trim().to_ascii_lowercase().as_str() {
+        "low" => 3,
+        "medium" => 2,
+        _ => 5,
+    }
+}
+
+fn requirement_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
+    let font = theme.font_size;
+    let kind = node
+        .metadata
+        .get("req_kind")
+        .map_or("requirement", String::as_str);
+    let hue = node
+        .metadata
+        .get("req_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or_else(|| requirement_kind_hue(kind));
+    let stroke_hue = node
+        .metadata
+        .get("req_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(hue);
+    let color = quadrant_color(hue, theme);
+    let stroke = quadrant_color(stroke_hue, theme);
+    let kind_size = font * 0.78;
+    let field_size = font * 0.82;
+    let pad_x = font * 0.8;
+    let pad_y = font * 0.65;
+    let header_h = kind_size * 1.45;
+    let name_h = font * 1.35;
+    let line_h = font * 1.25;
+    let radius = 12.0 * theme.appearance.corner_scale;
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+    }
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{stroke}\" stroke-opacity=\"0.7\"/>",
+        node.x,
+        node.y,
+        node.w,
+        node.h,
+        escape(&theme.surface)
+    );
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "</g>");
+    }
+    let header = format!("<{kind}>");
+    let chip_w = header.chars().count() as f64 * kind_size * 0.6 + font * 0.7;
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{chip_w:.1}\" height=\"{header_h:.1}\" rx=\"{:.1}\" fill=\"{}\" fill-opacity=\"0.16\"/>",
+        node.x + pad_x,
+        node.y + pad_y,
+        (header_h * 0.45 * theme.appearance.corner_scale).max(2.0),
+        escape(color)
+    );
+    let _ = writeln!(
+        out,
+        "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{kind_size:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+        node.x + pad_x + font * 0.35,
+        node.y + pad_y + header_h / 2.0,
+        escape(color),
+        escape(&header)
+    );
+    let _ = writeln!(
+        out,
+        "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{font:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+        node.x + pad_x,
+        node.y + pad_y + header_h + name_h / 2.0,
+        escape(&theme.text),
+        escape(&node.label.replace('\n', " "))
+    );
+    let fields = node.metadata.get("req_lines").map_or("", String::as_str);
+    let lines: Vec<(&str, &str)> = fields
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(|line| line.split_once('\t').unwrap_or((line, "")))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let key_w = lines
+        .iter()
+        .map(|(key, _)| key.chars().count() as f64 * field_size * 0.6)
+        .fold(0.0, f64::max);
+    let fields_top = node.y + pad_y + header_h + name_h + font * 0.45;
+    let _ = writeln!(
+        out,
+        "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.6\"/>",
+        node.x + pad_x,
+        fields_top - font * 0.22,
+        node.x + node.w - pad_x,
+        fields_top - font * 0.22,
+        escape(&theme.border)
+    );
+    let risk = node.metadata.get("req_risk").map_or("", String::as_str);
+    for (index, (key, value)) in lines.iter().enumerate() {
+        let y = fields_top + line_h * (index as f64 + 0.5);
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{y:.1}\" dominant-baseline=\"middle\" font-size=\"{field_size:.1}\" fill=\"{}\">{}</text>",
+            node.x + pad_x,
+            escape(&theme.muted),
+            escape(key)
+        );
+        let value_color = if *key == "risk" {
+            quadrant_color(requirement_risk_hue(risk), theme).to_owned()
+        } else {
+            theme.text.clone()
+        };
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{y:.1}\" dominant-baseline=\"middle\" font-size=\"{field_size:.1}\" fill=\"{}\">{}</text>",
+            node.x + pad_x + key_w + font * 0.5,
+            escape(&value_color),
+            escape(value)
+        );
+    }
+}
+
 fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     if let Some(kind) = node.metadata.get("uc_kind") {
         usecase_node_svg(node, kind, theme, out);
+        return;
+    }
+    if node.metadata.contains_key("req_kind") {
+        requirement_node_svg(node, theme, out);
         return;
     }
     let fill = if matches!(node.shape, Shape::Diamond | Shape::Hexagon) {

@@ -634,6 +634,17 @@ mod tests {
         for expected in ["My working day", "Go to work", "Go home", "Make tea", "Go downstairs", "Sit down", "Me", "Cat", "<circle", "<path"] {
             assert!(journey.contains(expected), "Next Journey SVG missing {expected:?}: {journey}");
         }
+        let requirement = mermaid_svg_with_appearance(
+            "requirementDiagram\ndirection LR\nrequirement test_req {\n id: 1\n text: the test text.\n risk: high\n verifymethod: test\n}\nfunctionalRequirement test_req2 {\n id: 1.1\n text: second text\n risk: low\n verifymethod: inspection\n}\nelement test_entity {\n type: simulation\n docRef: reqs/test_entity\n}\ntest_entity - satisfies -> test_req2\ntest_req <- traces - test_entity",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("requirement svg");
+        for expected in ["&lt;requirement&gt;", "test_req", "the test text.", "high", "simulation", "reqs/test_entity", "&lt;satisfies&gt;", "&lt;traces&gt;"] {
+            assert!(requirement.contains(expected), "Next Requirement SVG missing {expected:?}: {requirement}");
+        }
     }
 
     #[test]

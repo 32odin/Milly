@@ -132,6 +132,143 @@ fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
     path_ops_bezier(&ops)
 }
 
+fn requirement_kind_hue(kind: &str) -> usize {
+    match kind {
+        "interfaceRequirement" | "element" => 1,
+        "performanceRequirement" => 2,
+        "physicalRequirement" => 3,
+        "designConstraint" => 4,
+        _ => 0,
+    }
+}
+
+fn requirement_risk_hue(risk: &str) -> Hue {
+    match risk.trim().to_ascii_lowercase().as_str() {
+        "low" => Hue::Success,
+        "medium" => Hue::Warning,
+        _ => Hue::Danger,
+    }
+}
+
+fn requirement_node_hue(node: &PlacedNode) -> Hue {
+    node.metadata
+        .get("req_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or_else(
+            || {
+                quadrant_hue(requirement_kind_hue(
+                    node.metadata.get("req_kind").map_or("", String::as_str),
+                ))
+            },
+            quadrant_hue,
+        )
+}
+
+fn paint_requirement_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let font = BODY;
+    let kind = placed.metadata.get("req_kind").map_or("requirement", String::as_str);
+    let stroke_hue = placed
+        .metadata
+        .get("req_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue, quadrant_hue);
+    let rect = placed_rect(placed);
+    let radius = style::radius(style::REQUIREMENT_CARD_RADIUS);
+    node_shadow(canvas, rect, radius);
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        Some(Tone::Role(hue, Look::Sheet)),
+        Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
+    );
+    let kind_size = font * 0.78;
+    let field_size = font * 0.82;
+    let pad_x = font * 0.8;
+    let pad_y = font * 0.65;
+    let header_h = kind_size * 1.45;
+    let name_h = font * 1.35;
+    let line_h = font * 1.25;
+    let header = format!("<{kind}>");
+    let header_w = super::canvas::width(&header, kind_size);
+    let chip = masonry::kurbo::Rect::new(
+        rect.x0 + pad_x,
+        rect.y0 + pad_y,
+        rect.x0 + pad_x + header_w + font * 0.7,
+        rect.y0 + pad_y + header_h,
+    );
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(chip, style::radius(style::CHIP_RADIUS)),
+        Some(Tone::Role(hue, Look::Chip)),
+        None,
+    );
+    canvas.label(
+        Label::new(chip.center(), header, kind_size, ink(hue)).bold(),
+    );
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(rect.x0 + pad_x, rect.y0 + pad_y + header_h + name_h / 2.0),
+            label_text(&placed.label),
+            font,
+            TEXT,
+        )
+        .bold()
+        .start(0.0),
+    );
+    let fields = placed.metadata.get("req_lines").map_or("", String::as_str);
+    let lines: Vec<(&str, &str)> = fields
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(|line| line.split_once('\t').unwrap_or((line, "")))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let key_w = lines
+        .iter()
+        .map(|(key, _)| super::canvas::width(key, field_size))
+        .fold(0.0, f64::max);
+    let fields_top = rect.y0 + pad_y + header_h + name_h + font * 0.45;
+    canvas.shape(
+        masonry::kurbo::Line::new(
+            masonry::kurbo::Point::new(rect.x0 + pad_x, fields_top - font * 0.22),
+            masonry::kurbo::Point::new(rect.x1 - pad_x, fields_top - font * 0.22),
+        ),
+        None,
+        Some(Pen::border(Tone::Grid)),
+    );
+    for (index, (key, value)) in lines.iter().enumerate() {
+        let y = fields_top + line_h * (index as f64 + 0.5);
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(rect.x0 + pad_x, y),
+                *key,
+                field_size,
+                SECONDARY,
+            )
+            .start(0.0),
+        );
+        let risk_value = if *key == "risk" {
+            let risk = placed.metadata.get("req_risk").map_or(*value, String::as_str);
+            ink(requirement_risk_hue(risk))
+        } else {
+            TEXT
+        };
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(rect.x0 + pad_x + key_w + font * 0.5, y),
+                *value,
+                field_size,
+                risk_value,
+            )
+            .medium()
+            .start(0.0),
+        );
+    }
+}
+
+fn placed_rect(placed: &PlacedNode) -> masonry::kurbo::Rect {
+    masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h)
+}
+
 fn paint_journey_face(canvas: &mut Canvas, x: f64, y: f64, radius: f64, score: f64, hue: Hue) {
     canvas.shape(
         masonry::kurbo::Circle::new(masonry::kurbo::Point::new(x, y), radius),
@@ -937,12 +1074,7 @@ fn sheet_card(canvas: &mut Canvas, rect: masonry::kurbo::Rect, hue: Hue, dashed:
 }
 
 fn paint_agentflow_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
-    let rect = masonry::kurbo::Rect::new(
-        placed.x,
-        placed.y,
-        placed.x + placed.w,
-        placed.y + placed.h,
-    );
+    let rect = placed_rect(placed);
     let radius = style::radius(style::AGENTFLOW_NODE_RADIUS);
     node_shadow(canvas, rect, radius);
     let border = Some(Pen::border(Tone::Ink(hue)));
@@ -2056,12 +2188,15 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         }
     }
     let usecase = scene.family == "usecase";
+    let requirement = scene.family == "requirement";
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
         .map(|node| {
             if usecase {
                 usecase_hue(node)
+            } else if requirement {
+                requirement_node_hue(node)
             } else if agentflow {
                 agentflow_hue(node)
             } else {
@@ -2088,6 +2223,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         let hue = hues[index];
         if usecase {
             paint_usecase_node(&mut canvas, placed, hue);
+            continue;
+        }
+        if requirement {
+            paint_requirement_node(&mut canvas, placed, hue);
             continue;
         }
         if agentflow {

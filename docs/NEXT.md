@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Requirement Next end-to-end slice: `requirementDiagram` parses
+    all SysML requirement types and elements, id/text/risk/verifymethod/type/
+    docRef fields, quoted names/values, direction, forward/reversed typed
+    relations and classDef/class/`:::`/direct style hues into shared graph
+    nodes/edges; layout sizes tokenized requirement cards from metadata and
+    native Next/SVG paint kind chips, names, field columns and risk-coloured
+    values. Gallery, official fixture, parser/layout/SVG/export tests,
+    comparison case and docs updated; Classic keeps its legacy Requirement
+    renderer.
   - [x] Wave 1 User Journey Next end-to-end slice: `journey` parses title,
     sections, task names, clamped 1–5 scores and comma-separated actor lists
     with deduped actor registration into `Journey`/`FamilyModel::Journey`;

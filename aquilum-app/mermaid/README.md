@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `requirementDiagram` parses SysML requirement/element blocks, fields,
+  directions, typed relations and class/style token hues into shared graph
+  nodes/edges with metadata-driven requirement cards (`<kind>`, name, aligned
+  id/text/risk/verifymethod/type/docRef fields).
 - `journey` parses sections, tasks with clamped 1–5 scores and comma-separated
   actors; layout draws colored section bands, wrapped task cards with actor
   dots, score guides 5→1, stems, axis arrow, mood faces and actor legend.

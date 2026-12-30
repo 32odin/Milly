@@ -20,6 +20,7 @@ mod packet;
 mod quadrant;
 mod radar;
 mod railroad;
+mod requirement;
 pub mod svg;
 mod timeline;
 mod treemap;
@@ -650,6 +651,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = journey::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = requirement::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3716,6 +3720,109 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_requirement_blocks_relations_classes_and_renders_cards() {
+        let model = scene(
+            "---\ntitle: Requirements\n---\nrequirementDiagram\ndirection LR\nrequirement test_req:::important {\n    id: 1\n    text: the test text.\n    risk: high\n    verifymethod: test\n}\nfunctionalRequirement test_req2 {\n    id: 1.1\n    text: second text\n    risk: low\n    verifymethod: inspection\n}\nelement test_entity {\n    type: \"test suite\"\n    docRef: github.com/all_the_tests\n}\ntest_entity - satisfies -> test_req2\ntest_req <- copies - test_entity\nclassDef important fill:#f96,stroke:#333\nstyle test_entity fill:#00aaff\n",
+        );
+        assert_eq!(model.family, "requirement");
+        assert_eq!(model.title.as_deref(), Some("Requirements"));
+        assert_eq!(model.direction, Direction::LeftRight);
+        assert_eq!(model.nodes.len(), 3);
+        let node = |id: &str| {
+            model
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing node {id}"))
+        };
+        let req = node("test_req");
+        assert_eq!(
+            req.metadata.get("req_kind").map(String::as_str),
+            Some("requirement")
+        );
+        assert_eq!(req.metadata.get("req_id").map(String::as_str), Some("1"));
+        assert_eq!(
+            req.metadata.get("req_text").map(String::as_str),
+            Some("the test text.")
+        );
+        assert_eq!(
+            req.metadata.get("req_risk").map(String::as_str),
+            Some("high")
+        );
+        assert_eq!(
+            req.metadata.get("req_verifymethod").map(String::as_str),
+            Some("test")
+        );
+        assert_eq!(req.metadata.get("req_hue").map(String::as_str), Some("2"));
+        assert!(req.classes.contains(&"important".to_owned()));
+        let element = node("test_entity");
+        assert_eq!(
+            element.metadata.get("req_kind").map(String::as_str),
+            Some("element")
+        );
+        assert_eq!(
+            element.metadata.get("req_type").map(String::as_str),
+            Some("test suite")
+        );
+        assert_eq!(
+            element.metadata.get("req_docref").map(String::as_str),
+            Some("github.com/all_the_tests")
+        );
+        assert_eq!(
+            element.metadata.get("req_hue").map(String::as_str),
+            Some("0")
+        );
+        assert!(
+            req.metadata
+                .get("req_lines")
+                .is_some_and(|lines| lines.contains("id\t1") && lines.contains("risk\thigh"))
+        );
+        assert_eq!(model.edges.len(), 2);
+        assert!(model.edges.iter().any(|edge| edge.from == "test_entity"
+            && edge.to == "test_req2"
+            && edge.label.as_deref() == Some("<satisfies>")));
+        assert!(model.edges.iter().any(|edge| edge.from == "test_entity"
+            && edge.to == "test_req"
+            && edge.label.as_deref() == Some("<copies>")));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 3);
+        assert!(
+            laid.nodes
+                .iter()
+                .all(|node| node.w >= 150.0 && node.h >= 66.0)
+        );
+        let laid_req = laid
+            .nodes
+            .iter()
+            .find(|node| node.id == "test_req")
+            .unwrap();
+        assert!(laid_req.w > 150.0);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Requirements",
+            "&lt;requirement&gt;",
+            "&lt;functionalRequirement&gt;",
+            "&lt;element&gt;",
+            "test_req",
+            "the test text.",
+            "high",
+            "github.com/all_the_tests",
+            "&lt;satisfies&gt;",
+            "&lt;copies&gt;",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "requirement svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]
