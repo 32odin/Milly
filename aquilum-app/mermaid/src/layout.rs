@@ -107,6 +107,7 @@ pub struct PlacedTreeItem {
 pub struct TreeLayout {
     pub items: Vec<PlacedTreeItem>,
     pub links: Vec<TreeLink>,
+    pub line_thickness: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -5828,6 +5829,7 @@ fn layout_fishbone(fishbone: &crate::Fishbone, measure: Measure<'_>, options: Op
 }
 
 fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> Layout {
+    let line_thickness = tree.line_thickness.unwrap_or(1.0);
     if tree.items.is_empty() {
         return Layout {
             width: 0.0,
@@ -5838,9 +5840,11 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
             model: Some(FamilyLayout::Tree(TreeLayout {
                 items: Vec::new(),
                 links: Vec::new(),
+                line_thickness,
             })),
         };
     }
+    let indent = tree.row_indent.unwrap_or(options.tree_indent);
     let gap = options.font_size;
     let mut measured = Vec::with_capacity(tree.items.len());
     let mut row_h = options.font_size * 1.4;
@@ -5875,7 +5879,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
     let mut max_width = 0.0f64;
     for (index, item) in tree.items.iter().enumerate() {
         let (depth, parent) = parents[index];
-        let x = options.margin + depth as f64 * options.tree_indent;
+        let x = options.margin + depth as f64 * indent;
         let y = options.margin + index as f64 * row_h;
         let (icon_x, label_x) = if item.icon.is_some() {
             (Some(x), x + options.tree_icon_size + options.tree_icon_gap)
@@ -5920,7 +5924,7 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         let Some(&last) = kids.last() else { continue };
         let parent_y = items[parent].y + items[parent].h / 2.0;
         let last_y = items[last].y + items[last].h / 2.0;
-        let spine_x = items[parent].x + options.tree_indent / 2.0;
+        let spine_x = items[parent].x + indent / 2.0;
         links.push(TreeLink {
             points: vec![Point::new(spine_x, parent_y), Point::new(spine_x, last_y)],
         });
@@ -5940,7 +5944,11 @@ fn layout_tree(tree: &crate::Tree, measure: Measure<'_>, options: Options) -> La
         nodes: Vec::new(),
         edges: Vec::new(),
         groups: Vec::new(),
-        model: Some(FamilyLayout::Tree(TreeLayout { items, links })),
+        model: Some(FamilyLayout::Tree(TreeLayout {
+            items,
+            links,
+            line_thickness,
+        })),
     }
 }
 

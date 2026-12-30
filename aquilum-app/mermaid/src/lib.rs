@@ -134,10 +134,12 @@ pub struct TreeItem {
     pub directory: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Tree {
     pub items: Vec<TreeItem>,
     pub show_icons: bool,
+    pub row_indent: Option<f64>,
+    pub line_thickness: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1422,7 +1424,12 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
         groups: Vec::new(),
         styles: Vec::new(),
         class_defs: BTreeMap::new(),
-        model: Some(FamilyModel::Tree(Tree { items, show_icons })),
+        model: Some(FamilyModel::Tree(Tree {
+            items,
+            show_icons,
+            row_indent: config.row_indent,
+            line_thickness: config.line_thickness,
+        })),
     })
 }
 
@@ -1432,6 +1439,8 @@ struct TreeConfig {
     default_pack: String,
     filename_icons: BTreeMap<String, String>,
     extension_icons: BTreeMap<String, String>,
+    row_indent: Option<f64>,
+    line_thickness: Option<f64>,
 }
 
 impl TreeConfig {
@@ -1497,12 +1506,22 @@ fn parse_tree_config(lines: &[&str]) -> TreeConfig {
         match key {
             "showIcons" => config.show_icons = unquote(value).eq_ignore_ascii_case("true"),
             "defaultIconPack" => config.default_pack = unquote(value),
+            "rowIndent" => config.row_indent = parse_tree_number(value, true),
+            "lineThickness" => config.line_thickness = parse_tree_number(value, false),
             "filenameIcons" if value.is_empty() => map_section = Some((false, indent)),
             "extensionIcons" if value.is_empty() => map_section = Some((true, indent)),
             _ => {}
         }
     }
     config
+}
+
+fn parse_tree_number(value: &str, allow_zero: bool) -> Option<f64> {
+    let number = unquote(value).parse::<f64>().ok()?;
+    if !number.is_finite() || number < 0.0 || (!allow_zero && number <= 0.0) {
+        return None;
+    }
+    Some(number)
 }
 
 fn gcd(mut a: usize, mut b: usize) -> usize {
@@ -2946,6 +2965,51 @@ mod tests {
             svg.contains("font-weight=\"700\""),
             "directories are bold: {svg}"
         );
+    }
+
+    #[test]
+    fn treeview_row_indent_and_line_thickness_config_drive_layout_and_svg() {
+        let scene = scene(
+            "---\nconfig:\n  treeView:\n    rowIndent: 80\n    lineThickness: 3\n---\ntreeView\n    root/\n        child.rs\n",
+        );
+        let tree_model = match &scene.model {
+            Some(FamilyModel::Tree(model)) => model,
+            _ => panic!("tree model"),
+        };
+        assert_eq!(tree_model.row_indent, Some(80.0));
+        assert_eq!(tree_model.line_thickness, Some(3.0));
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let tree = match &laid.model {
+            Some(layout::FamilyLayout::Tree(model)) => model,
+            _ => panic!("tree layout"),
+        };
+        assert_eq!(tree.line_thickness, 3.0);
+        let root = tree
+            .items
+            .iter()
+            .find(|item| item.label == "root/")
+            .unwrap();
+        let child = tree
+            .items
+            .iter()
+            .find(|item| item.label == "child.rs")
+            .unwrap();
+        assert!((child.x - root.x - 80.0).abs() < 0.01);
+        let spine_x = root.x + 40.0;
+        assert!(
+            tree.links
+                .iter()
+                .flat_map(|link| link.points.iter())
+                .any(|point| (point.x - spine_x).abs() < 0.01),
+            "spine sits at half of the configured indentation: {:?}",
+            tree.links
+        );
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("stroke-width=\"3.00\""), "{svg}");
     }
 
     #[test]

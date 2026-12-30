@@ -915,8 +915,9 @@ fn tree_svg(tree: &TreeLayout, theme: &SvgTheme, out: &mut String) {
             .join(" ");
         let _ = writeln!(
             out,
-            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\"/>",
-            escape(&theme.border)
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            escape(&theme.border),
+            tree.line_thickness * theme.appearance.line_scale
         );
     }
     for item in &tree.items {

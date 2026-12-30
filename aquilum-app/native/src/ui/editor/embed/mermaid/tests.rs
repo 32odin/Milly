@@ -870,6 +870,36 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
 }
 
 #[test]
+fn treeview_row_indent_and_line_thickness_reach_native_paint() {
+    let base = draw("treeView\n    root/\n        child.rs\n", 700.0).unwrap();
+    let configured = draw(
+        "---\nconfig:\n  treeView:\n    rowIndent: 80\n    lineThickness: 3\n---\ntreeView\n    root/\n        child.rs\n",
+        700.0,
+    )
+    .unwrap();
+    let label_x = |drawing: &Drawing| {
+        let mut texts = Vec::new();
+        collect_text_items(&drawing.items, &mut texts);
+        texts
+            .iter()
+            .find(|(_, text)| text == "child.rs")
+            .map(|(rect, _)| rect.x0)
+            .expect("child label")
+    };
+    assert!(
+        label_x(&configured) > label_x(&base) + 20.0,
+        "rowIndent should push nested native tree rows right"
+    );
+    assert!(
+        configured.items.iter().any(|item| matches!(
+            item,
+            Item::Path(_, _, Some(stroke)) if stroke.width >= 3.0
+        )),
+        "lineThickness should thicken native tree connector strokes"
+    );
+}
+
+#[test]
 fn next_engine_renders_cynefin_framework_domains_items_and_transitions_with_real_fonts() {
     let source = "---\ntitle: Разбор инцидента\n---\ncynefin\ncomplex\n  \"Найти причину\"\n  \"Эксперимент\"\ncomplicated\n  \"Анализ данных\"\nclear\n  \"Перезапуск\"\nchaotic\n  \"Вызвать дежурного\"\nconfusion\n  \"Неизвестный сбой\"\ncomplex --> complicated : \"Паттерн\"\nclear --> chaotic : \"Самоуспокоенность\"\n";
     let mut make = crate::ui::editor::document::real_layout();

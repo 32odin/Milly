@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid TreeView layout config:** `treeView.rowIndent` and
+  `treeView.lineThickness` now drive per-depth offsets, spine geometry and
+  SVG/native connector widths; parser/layout/SVG/native/export tests/docs
+  updated.
 - **Mermaid Use Case Markdown labels:** Mermaid Markdown strings now clean
   `*`/`**` markers and `<br>` breaks across actor, use case, boundary,
   relationship and note labels while plain/unquoted labels remain literal;

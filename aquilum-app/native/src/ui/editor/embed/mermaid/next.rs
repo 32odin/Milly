@@ -4005,7 +4005,11 @@ fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
             continue;
         }
         let points = canvas_points(&link.points);
-        canvas.shape(polygon(&points, false), None, Some(Pen::border(Tone::Border).softened()));
+        canvas.shape(
+            polygon(&points, false),
+            None,
+            Some(Pen::new(Tone::Border, tree.line_thickness).softened()),
+        );
     }
     for item in &tree.items {
         let mid = item.y + item.h / 2.0;
