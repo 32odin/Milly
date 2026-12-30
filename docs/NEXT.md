@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Mermaid remaining limits - Agentflow labels (30.12.2026):**
+  `label`/`labelType` metadata now drives node and container labels: metadata
+  labels default to Markdown cleanup (`**`/`*`/`<br>`), explicit
+  `string`/`text` stays literal, bracket labels parse Markdown only with
+  `labelType: markdown`, and metadata-only node updates reapply the label.
+  Tests: `milly-mermaid` 88, native Mermaid 59, `milly-export` 24,
+  `milly-mermaid` clippy clean.
 - [x] **Mermaid remaining limits - built-in icon glyphs (30.12.2026):**
   expanded the shared `IconGlyph` registry with cloud/lock/mail/calendar and
   common pack aliases; TreeView/Mindmap SVG and native painters render the new

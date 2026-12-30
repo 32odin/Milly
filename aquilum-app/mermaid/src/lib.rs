@@ -4968,6 +4968,21 @@ mod tests {
     }
 
     #[test]
+    fn agentflow_label_metadata_applies_markdown_and_literal_label_types() {
+        let scene = scene(
+            "agentflow TB\nflow team[\"**Team**\"]@{ label: \"**Core**<br>Team\", labelType: markdown }\na[\"Ignored\"]@{ label: \"**Bold** and *Italic*<br>next\", labelType: markdown }\nb[\"**Literal**\"]@{ label: \"**Literal**<br>next\", labelType: string }\nc@{ label: \"**Default**<br>next\" }\nd[\"**Bracket**\"]@{ labelType: markdown }\ne[\"**Plain**\"]@{ labelType: text }\nf[\"Start\"]\nf@{ label: \"**Updated**\", labelType: markdown }\n",
+        );
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(scene.groups[0].label, "Core\nTeam");
+        assert_eq!(node("a").label, "Bold and Italic\nnext");
+        assert_eq!(node("b").label, "**Literal**<br>next");
+        assert_eq!(node("c").label, "Default\nnext");
+        assert_eq!(node("d").label, "Bracket");
+        assert_eq!(node("e").label, "**Plain**");
+        assert_eq!(node("f").label, "Updated");
+    }
+
+    #[test]
     fn parses_json_and_yaml_structural_diagrams_and_collapsed_paths() {
         let json_scene = scene(
             "---\ntitle: Service Manifest\n---\njson\ndirection LR\nclassDef accent fill:#fef3c7,stroke:#d97706\ndatabase@{ view: collapsed }\n{\n  \"service\": \"checkout\",\n  \"version\": 3,\n  \"regions\": [\"us-east\", \"eu-west\"],\n  \"retry\": {\"attempts\": 3, \"backoff\": \"250ms\"},\n  \"database\": {\"engine\": \"postgres\", \"poolSize\": 20}\n}\nclass retry accent\n",

@@ -199,11 +199,12 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
     if let Some(rest) = strip_keyword(statement, "flow") {
         let (head, metadata) = split_metadata(rest);
         let (id, label, _) = parse_node_part(head.trim())?;
-        let label = metadata
-            .get("label")
-            .map(|value| unquote(value))
-            .filter(|value| !value.is_empty())
-            .unwrap_or(label);
+        let label = match metadata.get("label") {
+            Some(value) if !unquote(value).is_empty() => {
+                agent_label(unquote(value), &metadata, true)
+            }
+            _ => label,
+        };
         let parent = scopes.iter().rev().find_map(|scope| match scope {
             Scope::Group(id) => Some(id.clone()),
             Scope::Global => None,
@@ -221,6 +222,12 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
     if let Some(rest) = strip_keyword(statement, "connector") {
         let (head, metadata) = split_metadata(rest);
         let (id, label, _) = parse_node_part(head.trim())?;
+        let label = match metadata.get("label") {
+            Some(value) if !unquote(value).is_empty() => {
+                agent_label(unquote(value), &metadata, true)
+            }
+            _ => label,
+        };
         let shape = metadata
             .get("shape")
             .map(|shape| shape_from_name(shape).0)
@@ -265,7 +272,19 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
             return Some(());
         }
         if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == head) {
+            let label_override = metadata
+                .get("label")
+                .filter(|value| !unquote(value).is_empty())
+                .map(|value| agent_label(unquote(value), &metadata, true));
+            let label_type = metadata.get("labelType").cloned();
             node.metadata.extend(metadata);
+            if let Some(label) = label_override {
+                node.label = label;
+            } else if let Some(kind) = label_type {
+                let mut hint = BTreeMap::new();
+                hint.insert("labelType".to_owned(), kind);
+                node.label = agent_label(node.label.clone(), &hint, false);
+            }
             if let Some(shape) = node.metadata.get("shape") {
                 let (shape, kind) = shape_from_name(shape);
                 node.shape = shape;
@@ -307,11 +326,14 @@ fn parse_node_declaration(raw: &str) -> Option<ParsedNode> {
             (shape, kind)
         }
     };
-    let label = metadata
+    let has_metadata_label = metadata
         .get("label")
-        .map(|value| unquote(value))
-        .filter(|value| !value.is_empty())
-        .unwrap_or(label);
+        .is_some_and(|value| !unquote(value).is_empty());
+    let label = if has_metadata_label {
+        agent_label(unquote(metadata.get("label").unwrap()), &metadata, true)
+    } else {
+        agent_label(label, &metadata, false)
+    };
     let mut metadata = metadata;
     if explicit || !metadata.is_empty() {
         metadata.insert("af_kind".to_owned(), kind.clone());
@@ -514,6 +536,25 @@ fn is_simple_id(text: &str) -> bool {
         && text
             .chars()
             .all(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-'))
+}
+
+fn agent_label(text: String, metadata: &BTreeMap<String, String>, from_metadata: bool) -> String {
+    let kind = metadata
+        .get("labelType")
+        .map(|value| value.trim().to_ascii_lowercase());
+    match kind.as_deref() {
+        Some("string" | "text") => text,
+        Some("markdown") => clean_markdown_label(&text),
+        _ if from_metadata => clean_markdown_label(&text),
+        _ => text,
+    }
+}
+
+fn clean_markdown_label(text: &str) -> String {
+    text.replace("**", "")
+        .replace('*', "")
+        .replace("<br/>", "\n")
+        .replace("<br>", "\n")
 }
 
 fn unquote(text: &str) -> String {
