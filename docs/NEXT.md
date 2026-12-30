@@ -10,7 +10,7 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [ ] **Mermaid semantic gaps polish (post-cutover):**
+- [x] **Mermaid semantic gaps polish (post-cutover, completed 30.12.2026):**
   - [x] XY Chart `labelRotation`: axis labels rotate by configured degrees in
     shared layout, native Canvas (`Item::RotatedText`) and SVG export; layout
     reserves rotated label extents and tests cover both engines.
@@ -1370,16 +1370,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   worktree; sharing one target directory across worktrees can leave stale
   rlibs and confusing compile/test failures.
 
-State at handoff: **Milly 0.7.0 Beta is published** as the latest release at
-tag `v0.7.0` (annotated at `530951c2`) from green Release run `52052065633`
-(`main` `530951c2`): 14 packages, 12 signatures, 13 platform entries including
-macOS, 30 assets, live feed/checksums/digests verified and live updater
-signature test passed. `main` includes the rich HTML/DOCX math and Mermaid
-export, native-only theme-adaptive Mermaid, math/table/card/reader polish, OS
-"Open with" on desktop and Android, post-0.6.4 review hardening, and release
-packaging fixes (NSIS file-association cleanup, explicit macOS `.app.tar.gz`,
-Android license pipe tolerance). Optional Windows debug manual smoke for 0.7.0
-and the pre-existing Linux Application-checks clipboard/caret failures remain.
+State at handoff: **Milly 0.7.2 Beta is published** as the latest release at
+tag `v0.7.2` (`083504fa`) from green Release run `52457208487` across all
+platforms and manifest: 30 assets; local/live checksums and updater signature
+verified. `main` has the single Mermaid Next pipeline with semantic-gap polish
+complete, green Linux Application checks and Visual regression
+(`52758774831`/`52758774956` on `a7266458`), and refreshed docs `80b0ca5f`.
+Optional Windows manual smoke remains; the next milestone scope is open.
 
 ## Now
 
@@ -1401,8 +1398,8 @@ and the pre-existing Linux Application-checks clipboard/caret failures remain.
   green across Windows x64/arm64, macOS x64/arm64, Linux, Android, signing and
   manifest; 14 packages, 12 signatures, 13 platform entries including macOS;
   local and live checksums/digests match and live updater signature test
-  passed. Pre-existing Linux Application-checks clipboard/caret failures remain
-  in main CI.
+  passed. Linux Application-checks clipboard/caret failures were fixed on
+  30.12.2026.
 - Android "Open with" + add-to-vault (26.12.2026): `ACTION_VIEW` for
   Markdown/text documents from file managers copies the `content://`/`file://`
   document to a private cache file and opens it read-only in Reading view with
