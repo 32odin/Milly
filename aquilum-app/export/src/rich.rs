@@ -756,6 +756,17 @@ mod tests {
         for expected in ["Milly", "Editor", "Live preview", "Research", "Uses", "<ellipse", "<polygon", "<rect", "<path"] {
             assert!(mindmap.contains(expected), "Next Mindmap SVG missing {expected:?}: {mindmap}");
         }
+        let class = mermaid_svg_with_appearance(
+            "classDiagram\n    direction LR\n    class Animal {\n        +String name\n        +eat() void\n    }\n    class Repository~T~ {\n        <<interface>>\n        +find(id) T\n    }\n    class Duck\n    Animal <|-- Duck : inherits\n    Repository <|.. Duck : implements\n    Duck ..> Owner : obeys",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("class svg");
+        for expected in ["Animal", "+String name", "+eat() void", "Repository&lt;T&gt;", "&lt;&lt;interface&gt;&gt;", "+find(id) T", "inherits", "implements", "obeys", "<path", "stroke-dasharray"] {
+            assert!(class.contains(expected), "Next Class SVG missing {expected:?}: {class}");
+        }
     }
 
     #[test]

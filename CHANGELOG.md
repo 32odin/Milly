@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Class:** `classDiagram`/`classDiagram-v2` parse directions,
+  class blocks with stereotype annotations, attribute/method sections,
+  generics (`~T~` → `<T>`), inline `Class : member` members, implicit classes,
+  relation operators (`<|--`, `--|>`, `*--`, `o--`, `-->`, `..>`, `<--`, dotted
+  and bidirectional forms), multiplicities combined with relation labels,
+  `classDef`/`cssClass`/`style` token hue overrides and titles; shared graph
+  layout sizes metadata-driven class cards with native Next and SVG painters
+  for stereotypes/name/sections and shared edges. Gallery, official fixture,
+  parser/layout/SVG/export tests, comparison case and docs included; Classic
+  keeps its legacy Class renderer.
 - **Mermaid Next Mindmap:** `mindmap`/`mindmap-beta` parse indentation
   hierarchy, square/rounded/circle/bang/cloud/hexagon/default shapes,
   `<br>`/markdown-string labels, `::icon(...)` and `:::classes` (inline or

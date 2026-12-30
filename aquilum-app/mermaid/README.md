@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `classDiagram`/`classDiagram-v2` parse class blocks, stereotypes,
+  attributes/methods, generics, implicit classes, relation markers and
+  multiplicities, class/styles into shared graph metadata cards.
 - `mindmap`/`mindmap-beta` parse indentation trees, shapes, icons, classes and
   colorBy/padding/width config; tidy tree layout assigns branch/depth hues,
   wrapped lines and curved edges.

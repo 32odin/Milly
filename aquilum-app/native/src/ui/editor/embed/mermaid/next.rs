@@ -561,6 +561,90 @@ fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
     }
 }
 
+fn paint_class_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let font = BODY;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let name_size = font * 1.05;
+    let kind_size = font * 0.75;
+    let row_size = font * 0.82;
+    let line_h = font * 1.35;
+    let stroke_hue = placed
+        .metadata
+        .get("cls_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map_or(hue, quadrant_hue);
+    let rect = paint_placed_sheet(
+        canvas,
+        placed,
+        hue,
+        stroke_hue,
+        style::CLASS_CARD_RADIUS,
+    );
+    let left = rect.x0 + pad_x;
+    let mut y = rect.y0 + pad_y;
+    if let Some(stereotype) = placed.metadata.get("cls_stereotype") {
+        let text = format!("<<{stereotype}>>");
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(left, y + kind_size * 0.6),
+                text,
+                kind_size,
+                ink(hue),
+            )
+            .medium()
+            .start(0.0),
+        );
+        y += kind_size * 1.35;
+    }
+    let name = placed
+        .metadata
+        .get("cls_name")
+        .map_or(placed.label.as_str(), String::as_str);
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(left, y + name_size * 0.65),
+            name,
+            name_size,
+            TEXT,
+        )
+        .bold()
+        .start(0.0),
+    );
+    y += name_size * 1.35;
+    for key in ["cls_attrs", "cls_methods"] {
+        let Some(text) = placed.metadata.get(key) else {
+            continue;
+        };
+        let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+        if lines.is_empty() {
+            continue;
+        }
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(rect.x0, y + font * 0.22),
+                masonry::kurbo::Point::new(rect.x1, y + font * 0.22),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid)),
+        );
+        y += font * 0.45;
+        for line in lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(left, y + line_h * 0.5),
+                    line,
+                    row_size,
+                    TEXT,
+                )
+                .start(0.0),
+            );
+            y += line_h;
+        }
+        y += pad_y * 0.5;
+    }
+}
+
 fn paint_c4_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     let font = BODY;
     let stereo_size = font * 0.72;
@@ -3533,6 +3617,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let usecase = scene.family == "usecase";
     let requirement = scene.family == "requirement";
     let c4 = scene.family == "c4";
+    let class = scene.family == "class";
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
@@ -3541,6 +3626,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 usecase_hue(node)
             } else if requirement {
                 requirement_node_hue(node)
+            } else if class {
+                node.metadata
+                    .get("cls_hue")
+                    .and_then(|hue| hue.parse::<usize>().ok())
+                    .map_or_else(|| shape_hue(node.shape), quadrant_hue)
             } else if c4 {
                 node.metadata
                     .get("c4_hue")
@@ -3580,6 +3670,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         }
         if c4 {
             paint_c4_node(&mut canvas, placed, hue);
+            continue;
+        }
+        if class {
+            paint_class_node(&mut canvas, placed, hue);
             continue;
         }
         if agentflow {

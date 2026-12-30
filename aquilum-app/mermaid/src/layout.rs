@@ -1704,7 +1704,7 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             options.font_size * 2.0,
         );
     }
-    if scene.family == "c4" {
+    if matches!(scene.family.as_str(), "c4" | "class") {
         avoid_edge_label_overlaps(&mut edges, options.font_size);
     }
     // Keep group frames inside the canvas.
@@ -5676,6 +5676,46 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
                         );
                     }
                 }
+            }
+            if node.metadata.contains_key("cls_kind") {
+                let font = options.font_size;
+                let pad_x = font * 0.85;
+                let pad_y = font * 0.7;
+                let name_size = font * 1.05;
+                let kind_size = font * 0.75;
+                let row_size = font * 0.82;
+                let line_h = font * 1.35;
+                let name = node
+                    .metadata
+                    .get("cls_name")
+                    .map_or(node.label.as_str(), String::as_str);
+                let stereotype = node.metadata.get("cls_stereotype");
+                let attrs = node.metadata.get("cls_attrs").map_or("", String::as_str);
+                let methods = node.metadata.get("cls_methods").map_or("", String::as_str);
+                let mut widest = measure(name, name_size).0;
+                if let Some(stereotype) = stereotype {
+                    widest = widest.max(measure(&format!("<<{stereotype}>>"), kind_size).0);
+                }
+                let mut height = pad_y * 2.0 + name_size * 1.35;
+                if stereotype.is_some() {
+                    height += kind_size * 1.35;
+                }
+                for text in [attrs, methods] {
+                    let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+                    if !lines.is_empty() {
+                        widest = widest.max(
+                            lines
+                                .iter()
+                                .map(|line| measure(line, row_size).0)
+                                .fold(0.0, f64::max),
+                        );
+                        height += font * 0.45 + lines.len() as f64 * line_h + pad_y * 0.5;
+                    }
+                }
+                return (
+                    (widest + pad_x * 2.0).max(font * 11.0),
+                    height.max(font * 4.4),
+                );
             }
             if let Some(stereotype) = node.metadata.get("c4_stereotype") {
                 let font = options.font_size;

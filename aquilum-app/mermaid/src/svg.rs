@@ -3946,6 +3946,98 @@ fn c4_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
 }
 
+fn class_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
+    let font = theme.font_size;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let name_size = font * 1.05;
+    let kind_size = font * 0.75;
+    let row_size = font * 0.82;
+    let line_h = font * 1.35;
+    let hue = node
+        .metadata
+        .get("cls_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(0);
+    let stroke_hue = node
+        .metadata
+        .get("cls_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(hue);
+    let color = quadrant_color(hue, theme);
+    let stroke = quadrant_color(stroke_hue, theme);
+    let radius = 12.0 * theme.appearance.corner_scale;
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+    }
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{stroke}\"/>",
+        node.x,
+        node.y,
+        node.w,
+        node.h,
+        escape(&theme.surface)
+    );
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "</g>");
+    }
+    let left = node.x + pad_x;
+    let mut y = node.y + pad_y;
+    if let Some(stereotype) = node.metadata.get("cls_stereotype") {
+        let _ = writeln!(
+            out,
+            "<text x=\"{left:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{kind_size:.1}\" font-weight=\"500\" fill=\"{}\">&lt;&lt;{}&gt;&gt;</text>",
+            y + kind_size * 0.6,
+            escape(color),
+            escape(stereotype)
+        );
+        y += kind_size * 1.35;
+    }
+    let name = node
+        .metadata
+        .get("cls_name")
+        .map_or(node.label.as_str(), String::as_str);
+    let _ = writeln!(
+        out,
+        "<text x=\"{left:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{name_size:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+        y + name_size * 0.65,
+        escape(&theme.text),
+        escape(name)
+    );
+    y += name_size * 1.35;
+    for key in ["cls_attrs", "cls_methods"] {
+        let Some(text) = node.metadata.get(key) else {
+            continue;
+        };
+        let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+        if lines.is_empty() {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.6\"/>",
+            node.x,
+            y + font * 0.22,
+            node.x + node.w,
+            y + font * 0.22,
+            escape(&theme.border)
+        );
+        y += font * 0.45;
+        for line in lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{left:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{row_size:.1}\" fill=\"{}\">{}</text>",
+                y + line_h * 0.5,
+                escape(&theme.text),
+                escape(line)
+            );
+            y += line_h;
+        }
+        y += pad_y * 0.5;
+    }
+}
+
 fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     if let Some(kind) = node.metadata.get("uc_kind") {
         usecase_node_svg(node, kind, theme, out);
@@ -3957,6 +4049,10 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
     if node.metadata.contains_key("c4_stereotype") {
         c4_node_svg(node, theme, out);
+        return;
+    }
+    if node.metadata.contains_key("cls_kind") {
+        class_node_svg(node, theme, out);
         return;
     }
     let fill = if matches!(node.shape, Shape::Diamond | Shape::Hexagon) {

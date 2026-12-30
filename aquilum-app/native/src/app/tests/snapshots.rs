@@ -467,6 +467,12 @@ fn mermaid_engine_compare() {
             "---\ntitle: Milly mindmap\n---\nmindmap\n  root((Milly))\n    Editor\n      Live preview\n      Tables\n    Search\n      Typos\n      BM25\n    Graph",
             "https://mermaid.ai/open-source/syntax/mindmap.html",
         ),
+        (
+            "class-shapes",
+            "Class — животные и репозитории",
+            "classDiagram\n    direction LR\n    class Animal {\n        +String name\n        +eat() void\n    }\n    class Dog {\n        +bark() void\n    }\n    class Owner {\n        +String name\n    }\n    Animal <|-- Dog\n    Owner \"1\" --> \"*\" Animal : владеет\n    Dog ..> Owner : слушается",
+            "https://mermaid.ai/open-source/syntax/classDiagram.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

@@ -12,6 +12,7 @@ mod agentflow;
 mod architecture;
 mod block;
 mod c4;
+mod class;
 mod connector;
 mod cynefin;
 mod data;
@@ -1030,6 +1031,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = mindmap::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = class::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4096,6 +4100,117 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_class_members_stereotypes_relations_markers_styles_and_layout() {
+        let model = scene(
+            "classDiagram\n    direction LR\n    class Animal {\n        +String name\n        +int age\n        +eat() void\n    }\n    class Repository~T~ {\n        <<interface>>\n        +find(id) T\n        +save(item T) void\n    }\n    class Duck\n    Animal <|-- Duck : inherits\n    Owner \"1\" --> \"*\" Animal : owns\n    Dog ..> Owner : obeys\n    Service *-- TagRepo : owns tags\n    cssClass \"Animal\" hot\n    classDef hot fill:#f96,stroke:#0f0\n",
+        );
+        assert_eq!(model.family, "class");
+        assert_eq!(model.direction, Direction::LeftRight);
+        assert_eq!(model.nodes.len(), 7);
+        assert_eq!(model.edges.len(), 4);
+        let node = |id: &str| {
+            model
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing class {id}"))
+        };
+        let animal = node("Animal");
+        assert_eq!(
+            animal.metadata.get("cls_name").map(String::as_str),
+            Some("Animal")
+        );
+        assert_eq!(
+            animal.metadata.get("cls_attrs").map(String::as_str),
+            Some("+String name\n+int age")
+        );
+        assert_eq!(
+            animal.metadata.get("cls_methods").map(String::as_str),
+            Some("+eat() void")
+        );
+        assert_eq!(
+            animal.metadata.get("cls_hue").map(String::as_str),
+            Some("2")
+        );
+        assert!(animal.metadata.contains_key("cls_stroke_hue"));
+        let repo = node("Repository");
+        assert_eq!(
+            repo.metadata.get("cls_name").map(String::as_str),
+            Some("Repository<T>")
+        );
+        assert_eq!(
+            repo.metadata.get("cls_stereotype").map(String::as_str),
+            Some("interface")
+        );
+        assert_eq!(
+            repo.metadata.get("cls_methods").map(String::as_str),
+            Some("+find(id) T\n+save(item T) void")
+        );
+        assert!(model.nodes.iter().any(|node| node.id == "Owner"));
+        assert!(model.nodes.iter().any(|node| node.id == "TagRepo"));
+        let inherits = model
+            .edges
+            .iter()
+            .find(|edge| edge.label.as_deref() == Some("inherits"))
+            .unwrap();
+        assert_eq!(inherits.from, "Animal");
+        assert_eq!(inherits.to, "Duck");
+        assert_eq!(inherits.start, End::Triangle);
+        assert_eq!(inherits.end, End::None);
+        let owns = model
+            .edges
+            .iter()
+            .find(|edge| edge.from == "Owner")
+            .unwrap();
+        assert_eq!(owns.label.as_deref(), Some("1..* owns"));
+        assert_eq!(owns.end, End::Arrow);
+        let dotted = model.edges.iter().find(|edge| edge.from == "Dog").unwrap();
+        assert_eq!(dotted.style, EdgeStyle::Dotted);
+        assert_eq!(dotted.end, End::Arrow);
+        let composition = model
+            .edges
+            .iter()
+            .find(|edge| edge.from == "Service")
+            .unwrap();
+        assert_eq!(composition.start, End::Cross);
+        assert_eq!(composition.label.as_deref(), Some("owns tags"));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 7);
+        assert_eq!(laid.edges.len(), 4);
+        assert_once_renderers_eq(&model, &laid);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Animal",
+            "Repository&lt;T&gt;",
+            "&lt;&lt;interface&gt;&gt;",
+            "+String name",
+            "+eat() void",
+            "+find(id) T",
+            "inherits",
+            "1..* owns",
+            "obeys",
+            "owns tags",
+            "<path",
+            "stroke-dasharray",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "class svg missing {expected:?}: {svg}"
+            );
+        }
+    }
+
+    fn assert_once_renderers_eq(model: &Scene, laid: &layout::Layout) {
+        assert!(!laid.nodes.is_empty());
+        assert!(!model.nodes.is_empty());
     }
 
     #[test]

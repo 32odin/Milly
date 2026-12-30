@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 4 Class Next end-to-end slice: `classDiagram`/`classDiagram-v2`
+    parse direction, class blocks/stereotypes/attrs/methods, generics, inline
+    members, implicit classes, relation markers/multiplicities and
+    classDef/cssClass/style token hues into shared graph metadata; layout sizes
+    class cards and native Next/SVG paint stereo/name/sections and shared
+    edges. Gallery, official fixture, parser/layout/SVG/export tests,
+    comparison case and docs updated; Classic keeps its legacy Class renderer.
   - [x] Wave 4 Mindmap Next end-to-end slice: `mindmap`/`mindmap-beta` parse
     indentation trees, shapes, markdown labels, icons/classes and
     colorBy/padding/width config; shared tidy tree layout handles depth
