@@ -14,6 +14,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] XY Chart `labelRotation`: axis labels rotate by configured degrees in
     shared layout, native Canvas (`Item::RotatedText`) and SVG export; layout
     reserves rotated label extents and tests cover both engines.
+  - [x] Gantt today marker: shared layout positions the line when `now` falls
+    inside the date range, native/SVG draw it with the success token, and
+    `todayMarker off`/`false` (directive or frontmatter) hides it; `Options.now`
+    makes tests deterministic.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

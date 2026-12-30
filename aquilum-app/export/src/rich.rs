@@ -630,6 +630,22 @@ mod tests {
         for expected in ["Release plan", "DIAGRAMS", "Layout", "Rendering", "CHECK", "Mobile", "Release", "Mark", "100%", "<rect", "<polygon", "stroke-dasharray"] {
             assert!(gantt.contains(expected), "Next Gantt SVG missing {expected:?}: {gantt}");
         }
+        let gantt_today = mermaid_svg_with_appearance(
+            "gantt\n    dateFormat YYYY-MM-DD\n    Today window :a1, 2020-01-01, 2099-01-01",
+            &colors(),
+            16.0,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("gantt today svg");
+        assert!(gantt_today.contains("data-today=\"true\""), "{gantt_today}");
+        let gantt_off = mermaid_svg_with_appearance(
+            "gantt\n    dateFormat YYYY-MM-DD\n    todayMarker off\n    Today window :a1, 2020-01-01, 2099-01-01",
+            &colors(),
+            16.0,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("gantt off svg");
+        assert!(!gantt_off.contains("data-today=\"true\""), "{gantt_off}");
         let sankey = mermaid_svg_with_appearance(
             "sankey-beta\nA,B,10\nB,C,5\nA,C,5",
             &colors(),

@@ -901,6 +901,7 @@ pub struct Gantt {
     pub displays_time: bool,
     pub origin_date: Option<f64>,
     pub compact: bool,
+    pub today_marker: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -5602,6 +5603,7 @@ mod tests {
         assert_eq!(gantt.axis_format.as_deref(), Some("%d.%m"));
         assert!(gantt.displays_date);
         assert!(!gantt.displays_time);
+        assert!(gantt.today_marker);
         assert_eq!(gantt.origin_date, Some(day("2024-01-05")));
         assert_eq!(gantt.tasks.len(), 4);
         assert_eq!(gantt.markers.len(), 1);
@@ -5888,6 +5890,69 @@ mod tests {
             "---\nconfig:\n  xyChart:\n    showTitle: false\n---\nxychart\n    title \"Hidden\"\n    line [1, 2]\n",
         );
         assert_eq!(hidden.title, None);
+    }
+
+    #[test]
+    fn gantt_today_marker_positions_line_and_respects_off() {
+        let day = |text: &str| crate::gantt::parse_gantt_datetime(text, "YYYY-MM-DD").unwrap();
+        let model = scene("gantt\n    dateFormat YYYY-MM-DD\n    A task :a1, 2024-01-05, 6d\n");
+        let gantt = match &model.model {
+            Some(FamilyModel::Gantt(gantt)) => gantt,
+            _ => panic!("gantt model"),
+        };
+        assert!(gantt.today_marker);
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options {
+                now: day("2024-01-07") + 0.5,
+                ..layout::Options::default()
+            },
+        );
+        let gantt_layout = match &laid.model {
+            Some(layout::FamilyLayout::Gantt(layout)) => layout,
+            _ => panic!("gantt layout"),
+        };
+        let x = gantt_layout.today_x.expect("today marker line");
+        assert!(x > gantt_layout.chart_x && x < gantt_layout.chart_right);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("data-today=\"true\""), "{svg}");
+
+        let outside = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options {
+                now: day("2024-02-01"),
+                ..layout::Options::default()
+            },
+        );
+        assert!(matches!(
+            &outside.model,
+            Some(layout::FamilyLayout::Gantt(layout)) if layout.today_x.is_none()
+        ));
+
+        let disabled = scene(
+            "gantt\n    dateFormat YYYY-MM-DD\n    todayMarker off\n    A task :a1, 2024-01-05, 6d\n",
+        );
+        let disabled_gantt = match &disabled.model {
+            Some(FamilyModel::Gantt(gantt)) => gantt,
+            _ => panic!("gantt model"),
+        };
+        assert!(!disabled_gantt.today_marker);
+        let laid = layout::layout(
+            &disabled,
+            &mut layout::approx_measure,
+            layout::Options {
+                now: day("2024-01-07"),
+                ..layout::Options::default()
+            },
+        );
+        assert!(matches!(
+            &laid.model,
+            Some(layout::FamilyLayout::Gantt(layout)) if layout.today_x.is_none()
+        ));
+        let svg = svg::to_svg(&disabled, &laid, &svg::SvgTheme::default());
+        assert!(!svg.contains("data-today=\"true\""), "{svg}");
     }
 
     #[test]

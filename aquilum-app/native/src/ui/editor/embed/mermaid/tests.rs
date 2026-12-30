@@ -355,6 +355,27 @@ fn next_data_card_headers_use_fill_ink() {
 }
 
 #[test]
+fn gantt_today_marker_is_painted_unless_disabled() {
+    let source = "gantt\n    dateFormat YYYY-MM-DD\n    Today window :a1, 2020-01-01, 2099-01-01\n";
+    let disabled = "gantt\n    dateFormat YYYY-MM-DD\n    todayMarker off\n    Today window :a1, 2020-01-01, 2099-01-01\n";
+    let paths = |drawing: &Drawing| {
+        drawing
+            .items
+            .iter()
+            .filter(|item| matches!(item, Item::Path(..)))
+            .count()
+    };
+    let with_today = draw(source, 800.0).unwrap();
+    let without_today = draw(disabled, 800.0).unwrap();
+    assert!(
+        paths(&with_today) > paths(&without_today),
+        "today marker should add a line path: {} vs {}",
+        paths(&with_today),
+        paths(&without_today)
+    );
+}
+
+#[test]
 fn xychart_label_rotation_reaches_rotated_native_text() {
     let source = "---\nconfig:\n  xyChart:\n    xAxis:\n      labelRotation: -45\n---\nxychart-beta\n    title \"Sales\"\n    x-axis [January, February]\n    y-axis 0 --> 10\n    bar [3, 7]";
     let drawing = draw(source, 700.0).unwrap();

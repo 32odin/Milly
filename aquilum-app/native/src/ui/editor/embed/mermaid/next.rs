@@ -1793,6 +1793,22 @@ fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout) {
         None,
         Some(Pen::new(Tone::Grid, style::BORDER)),
     );
+    if let Some(x) = gantt.today_x {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(x, gantt.grid_top),
+                masonry::kurbo::Point::new(x, gantt.grid_bottom),
+            ),
+            None,
+            Some(
+                Pen::new(
+                    Tone::Ink(Hue::Success),
+                    style::edge_width(style::GANTT_MARKER),
+                )
+                .dashed(),
+            ),
+        );
+    }
     for section in &gantt.sections {
         let hue = quadrant_hue(section.hue);
         canvas.label(
@@ -4025,6 +4041,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             tree_row_pad_y: style::TREE_ROW_PAD_Y * density,
             tree_icon_size: style::TREE_ICON_SIZE,
             tree_icon_gap: style::TREE_ICON_GAP * density,
+            ..Options::default()
         },
     );
     drop(measure);

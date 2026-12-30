@@ -576,6 +576,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut start = 0usize;
     let mut metadata = BTreeMap::new();
     let mut compact = false;
+    let mut today_marker = true;
     if lines.first().map(|line| line.trim()) == Some("---")
         && let Some(end) = lines
             .iter()
@@ -589,6 +590,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 let value = unquote(value.trim());
                 if key == "displayMode" {
                     compact = value.eq_ignore_ascii_case("compact");
+                } else if key == "todayMarker" {
+                    today_marker = !matches!(value.to_ascii_lowercase().as_str(), "off" | "false");
                 } else if !key.is_empty() && !value.is_empty() && key != "config" {
                     metadata.insert(key.to_owned(), value);
                 }
@@ -712,7 +715,14 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             current_section = Some(sections.len() - 1);
             continue;
         }
-        if trimmed.starts_with("todayMarker") || trimmed.starts_with("click ") {
+        if let Some(rest) = trimmed.strip_prefix("todayMarker") {
+            let value = rest.trim();
+            if matches!(value.to_ascii_lowercase().as_str(), "off" | "false") {
+                today_marker = false;
+            }
+            continue;
+        }
+        if trimmed.starts_with("click ") {
             continue;
         }
         let Some((label, meta)) = trimmed.split_once(':') else {
@@ -998,6 +1008,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             displays_time,
             origin_date,
             compact,
+            today_marker,
         })),
     })
 }

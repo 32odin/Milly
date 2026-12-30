@@ -1325,6 +1325,7 @@ pub struct GanttLayout {
     pub ticks: Vec<LaidGanttTick>,
     pub excluded: Vec<LaidGanttExcluded>,
     pub markers: Vec<LaidGanttMarker>,
+    pub today_x: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1496,6 +1497,15 @@ pub struct Options {
     pub tree_row_pad_y: f64,
     pub tree_icon_size: f64,
     pub tree_icon_gap: f64,
+    /// Current time as days since the Unix epoch; used by Gantt progress/today.
+    pub now: f64,
+}
+
+pub fn now_days() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64() / 86_400.0)
+        .unwrap_or(0.0)
 }
 
 impl Default for Options {
@@ -1513,6 +1523,7 @@ impl Default for Options {
             tree_row_pad_y: 6.0,
             tree_icon_size: 16.0,
             tree_icon_gap: 6.0,
+            now: now_days(),
         }
     }
 }
@@ -8026,6 +8037,7 @@ fn layout_gantt(gantt: &crate::Gantt, measure: Measure<'_>, options: Options) ->
             ticks: Vec::new(),
             excluded: Vec::new(),
             markers: Vec::new(),
+            today_x: None,
         })),
     };
     if gantt.tasks.is_empty() && gantt.markers.is_empty() {
@@ -8249,10 +8261,9 @@ fn layout_gantt(gantt: &crate::Gantt, measure: Measure<'_>, options: Options) ->
         });
         tick_time += step;
     }
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs_f64() / 86_400.0)
-        .unwrap_or(0.0);
+    let now = options.now;
+    let today_x = (gantt.today_marker && gantt.displays_date && now >= first && now <= last)
+        .then(|| x_at(now));
     let mut tasks_out = Vec::new();
     let mut max_content_right = chart_right;
     for (index, task) in gantt.tasks.iter().enumerate() {
@@ -8366,6 +8377,7 @@ fn layout_gantt(gantt: &crate::Gantt, measure: Measure<'_>, options: Options) ->
             ticks,
             excluded,
             markers: markers_out,
+            today_x,
         })),
     }
 }

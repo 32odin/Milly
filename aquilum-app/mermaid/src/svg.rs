@@ -3044,6 +3044,16 @@ fn gantt_svg(gantt: &GanttLayout, theme: &SvgTheme, out: &mut String) {
         gantt.grid_bottom,
         escape(&theme.border)
     );
+    if let Some(x) = gantt.today_x {
+        let width = 2.0 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{x:.1}\" y1=\"{:.1}\" x2=\"{x:.1}\" y2=\"{:.1}\" data-today=\"true\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-dasharray=\"6 4\"/>",
+            gantt.grid_top,
+            gantt.grid_bottom,
+            escape(&theme.success)
+        );
+    }
     for section in &gantt.sections {
         let color = quadrant_color(section.hue, theme);
         let _ = writeln!(

@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Gantt today marker:** draws the today line across the chart when
+  the current date falls inside the task range, with `todayMarker off`/`false`
+  support and an injectable layout `Options.now` for deterministic tests;
+  parser/layout/SVG/native/export tests updated.
 - **Mermaid XY Chart label rotation:** `xAxis`/`yAxis` `labelRotation` now
   rotates axis labels in shared layout, native Canvas (`Item::RotatedText`)
   and SVG export, with rotated bounding boxes and reserved layout space;
