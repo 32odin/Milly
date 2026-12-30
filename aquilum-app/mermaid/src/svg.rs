@@ -5142,67 +5142,124 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
                 .metadata
                 .get("uc_actor")
                 .map(String::as_str)
-                .unwrap_or("normal");
-            let head_r = glyph_h * 0.13;
-            let head_y = node.y + glyph_h * 0.22;
-            if actor_type == "icon" {
-                let icon = glyph_h * 0.45;
-                let _ = writeln!(
-                    out,
-                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{icon:.1}\" height=\"{icon:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
-                    cx - icon / 2.0,
-                    node.y + (glyph_h - icon) / 2.0,
-                    escape(&theme.surface_alt),
-                    escape(stroke_color)
-                );
-                let _ = writeln!(
-                    out,
-                    "<circle cx=\"{cx:.1}\" cy=\"{:.1}\" r=\"2\" fill=\"{}\"/>",
-                    node.y + glyph_h / 2.0,
-                    escape(hue_color)
-                );
-            } else {
-                let fill = if actor_type == "hollow" {
-                    &theme.surface
-                } else {
-                    hue_color
-                };
-                let _ = writeln!(
-                    out,
-                    "<circle cx=\"{cx:.1}\" cy=\"{head_y:.1}\" r=\"{head_r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
-                    escape(fill),
-                    escape(stroke_color)
-                );
-                let stroke = escape(stroke_color);
-                let body = (node.y + glyph_h * 0.35, node.y + glyph_h * 0.68);
-                let _ = writeln!(
-                    out,
-                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{cx:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
-                    body.0, body.1
-                );
-                let arms = (node.y + glyph_h * 0.47, glyph_h * 0.25);
-                let _ = writeln!(
-                    out,
-                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
-                    cx - arms.1,
-                    arms.0,
-                    cx + arms.1,
-                    arms.0
-                );
-                let _ = writeln!(
-                    out,
-                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
-                    body.1,
-                    cx - glyph_h * 0.2,
-                    node.y + glyph_h * 0.98
-                );
-                let _ = writeln!(
-                    out,
-                    "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
-                    body.1,
-                    cx + glyph_h * 0.2,
-                    node.y + glyph_h * 0.98
-                );
+                .unwrap_or_else(|| {
+                    if node.metadata.contains_key("uc_icon") {
+                        "icon"
+                    } else {
+                        "normal"
+                    }
+                });
+            match actor_type {
+                "icon" => {
+                    let frame = glyph_h * 0.45;
+                    let _ = writeln!(
+                        out,
+                        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{frame:.1}\" height=\"{frame:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                        cx - frame / 2.0,
+                        node.y + (glyph_h - frame) / 2.0,
+                        escape(&theme.surface_alt),
+                        escape(stroke_color)
+                    );
+                }
+                "awesome" => {
+                    let scale = glyph_h / 64.0;
+                    let map = |x: f64, y: f64| (cx + x * scale, node.y + (y + 34.0) * scale);
+                    let (head_x, head_y) = map(0.0, -21.0);
+                    let _ = writeln!(
+                        out,
+                        "<circle cx=\"{head_x:.1}\" cy=\"{head_y:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                        13.0 * scale,
+                        escape(hue_color)
+                    );
+                    let silhouette = [
+                        (-24.0, 25.0),
+                        (-22.0, 15.0),
+                        (-17.0, 7.0),
+                        (-11.0, 2.0),
+                        (-5.0, -1.0),
+                        (0.0, -3.0),
+                        (5.0, -1.0),
+                        (11.0, 2.0),
+                        (17.0, 7.0),
+                        (22.0, 15.0),
+                        (24.0, 25.0),
+                        (24.0, 27.0),
+                        (22.0, 30.0),
+                        (18.0, 30.0),
+                        (-18.0, 30.0),
+                        (-22.0, 30.0),
+                        (-24.0, 27.0),
+                    ]
+                    .map(|(x, y)| map(x, y));
+                    polygon(out, &silhouette, hue_color, "none");
+                }
+                "hollow" => {
+                    let scale = glyph_h / 60.0;
+                    let map = |x: f64, y: f64| (cx + x * scale, node.y + (y + 32.0) * scale);
+                    let (head_x, head_y) = map(0.0, -23.0);
+                    let _ = writeln!(
+                        out,
+                        "<circle cx=\"{head_x:.1}\" cy=\"{head_y:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+                        9.0 * scale,
+                        escape(&theme.surface),
+                        escape(stroke_color)
+                    );
+                    let body = [
+                        (-22.0, -10.0),
+                        (22.0, -10.0),
+                        (22.0, 0.0),
+                        (6.0, 0.0),
+                        (22.0, 17.0),
+                        (13.0, 28.0),
+                        (0.0, 13.0),
+                        (-13.0, 28.0),
+                        (-22.0, 17.0),
+                        (-6.0, 0.0),
+                        (-22.0, 0.0),
+                    ]
+                    .map(|(x, y)| map(x, y));
+                    polygon(out, &body, &theme.surface, stroke_color);
+                }
+                _ => {
+                    let head_r = glyph_h * 0.13;
+                    let head_y = node.y + glyph_h * 0.22;
+                    let _ = writeln!(
+                        out,
+                        "<circle cx=\"{cx:.1}\" cy=\"{head_y:.1}\" r=\"{head_r:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+                        escape(hue_color),
+                        escape(stroke_color)
+                    );
+                    let stroke = escape(stroke_color);
+                    let body = (node.y + glyph_h * 0.35, node.y + glyph_h * 0.68);
+                    let _ = writeln!(
+                        out,
+                        "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{cx:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                        body.0, body.1
+                    );
+                    let arms = (node.y + glyph_h * 0.47, glyph_h * 0.25);
+                    let _ = writeln!(
+                        out,
+                        "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                        cx - arms.1,
+                        arms.0,
+                        cx + arms.1,
+                        arms.0
+                    );
+                    let _ = writeln!(
+                        out,
+                        "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                        body.1,
+                        cx - glyph_h * 0.2,
+                        node.y + glyph_h * 0.98
+                    );
+                    let _ = writeln!(
+                        out,
+                        "<line x1=\"{cx:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"1.5\"/>",
+                        body.1,
+                        cx + glyph_h * 0.2,
+                        node.y + glyph_h * 0.98
+                    );
+                }
             }
             if business {
                 let _ = writeln!(

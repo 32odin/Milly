@@ -2678,50 +2678,108 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             let label_h = style::BODY * 1.4 + stereo_h;
             let glyph_h = (placed.h - label_h - style::NODE_PAD_Y * 0.4).max(16.0);
             let cx = center.x;
-            let actor_type = placed.metadata.get("uc_actor").map(String::as_str).unwrap_or("normal");
+            let actor_type = placed
+                .metadata
+                .get("uc_actor")
+                .map(String::as_str)
+                .unwrap_or_else(|| {
+                    if placed.metadata.contains_key("uc_icon") {
+                        "icon"
+                    } else {
+                        "normal"
+                    }
+                });
             let pen = Pen::new(Tone::Ink(stroke_hue), LINK);
-            if actor_type == "icon" {
-                let icon = glyph_h * 0.45;
-                canvas.shape(
-                    masonry::kurbo::RoundedRect::from_rect(
-                        masonry::kurbo::Rect::new(cx - icon / 2.0, placed.y + (glyph_h - icon) / 2.0, cx + icon / 2.0, placed.y + (glyph_h + icon) / 2.0),
-                        style::radius(size::RADIUS_SM),
-                    ),
-                    Some(Tone::Role(hue, Look::Chip)),
-                    Some(Pen::border(Tone::Ink(stroke_hue))),
-                );
-                canvas.shape(
-                    masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, placed.y + glyph_h / 2.0), icon * 0.14),
-                    Some(Tone::Ink(hue)),
-                    None,
-                );
-            } else {
-                let head_r = glyph_h * 0.13;
-                let head_y = placed.y + glyph_h * 0.22;
-                let fill = match actor_type {
-                    "hollow" => Some(Tone::Editor),
-                    "awesome" => Some(Tone::Role(hue, Look::Tip)),
-                    _ => Some(Tone::Ink(hue)),
-                };
-                canvas.shape(
-                    masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, head_y), head_r),
-                    fill,
-                    (actor_type == "hollow").then_some(pen),
-                );
-                let line = |canvas: &mut Canvas, a: (f64, f64), b: (f64, f64)| {
+            match actor_type {
+                "icon" => {
+                    let frame = glyph_h * 0.45;
                     canvas.shape(
-                        masonry::kurbo::Line::new(masonry::kurbo::Point::new(a.0, a.1), masonry::kurbo::Point::new(b.0, b.1)),
+                        masonry::kurbo::RoundedRect::from_rect(
+                            masonry::kurbo::Rect::new(
+                                cx - frame / 2.0,
+                                placed.y + (glyph_h - frame) / 2.0,
+                                cx + frame / 2.0,
+                                placed.y + (glyph_h + frame) / 2.0,
+                            ),
+                            style::radius(size::RADIUS_SM),
+                        ),
+                        Some(Tone::Role(hue, Look::Chip)),
+                        Some(Pen::border(Tone::Ink(stroke_hue))),
+                    );
+                }
+                "awesome" => {
+                    let scale = glyph_h / 64.0;
+                    let top = placed.y;
+                    let map = |x: f64, y: f64| {
+                        masonry::kurbo::Point::new(cx + x * scale, top + (y + 34.0) * scale)
+                    };
+                    let fill = Some(Tone::Role(hue, Look::Tip));
+                    canvas.shape(
+                        masonry::kurbo::Circle::new(map(0.0, -21.0), 13.0 * scale),
+                        fill,
                         None,
+                    );
+                    let mut body = masonry::kurbo::BezPath::new();
+                    body.move_to(map(-24.0, 25.0));
+                    body.curve_to(map(-24.0, 7.0), map(-14.0, -3.0), map(0.0, -3.0));
+                    body.curve_to(map(14.0, -3.0), map(24.0, 7.0), map(24.0, 25.0));
+                    body.curve_to(map(24.0, 28.0), map(21.0, 30.0), map(18.0, 30.0));
+                    body.line_to(map(-18.0, 30.0));
+                    body.curve_to(map(-21.0, 30.0), map(-24.0, 28.0), map(-24.0, 25.0));
+                    body.close_path();
+                    canvas.shape(body, fill, None);
+                }
+                "hollow" => {
+                    let scale = glyph_h / 60.0;
+                    let map = |x: f64, y: f64| {
+                        masonry::kurbo::Point::new(cx + x * scale, placed.y + (y + 32.0) * scale)
+                    };
+                    canvas.shape(
+                        masonry::kurbo::Circle::new(map(0.0, -23.0), 9.0 * scale),
+                        Some(Tone::Editor),
                         Some(pen),
                     );
-                };
-                let body_top = placed.y + glyph_h * 0.35;
-                let body_bottom = placed.y + glyph_h * 0.68;
-                line(canvas, (cx, body_top), (cx, body_bottom));
-                let arm_y = placed.y + glyph_h * 0.47;
-                line(canvas, (cx - glyph_h * 0.25, arm_y), (cx + glyph_h * 0.25, arm_y));
-                line(canvas, (cx, body_bottom), (cx - glyph_h * 0.20, placed.y + glyph_h * 0.98));
-                line(canvas, (cx, body_bottom), (cx + glyph_h * 0.20, placed.y + glyph_h * 0.98));
+                    let points = [
+                        map(-22.0, -10.0),
+                        map(22.0, -10.0),
+                        map(22.0, 0.0),
+                        map(6.0, 0.0),
+                        map(22.0, 17.0),
+                        map(13.0, 28.0),
+                        map(0.0, 13.0),
+                        map(-13.0, 28.0),
+                        map(-22.0, 17.0),
+                        map(-6.0, 0.0),
+                        map(-22.0, 0.0),
+                    ];
+                    canvas.shape(polygon(&points, true), Some(Tone::Editor), Some(pen));
+                }
+                _ => {
+                    let head_r = glyph_h * 0.13;
+                    let head_y = placed.y + glyph_h * 0.22;
+                    canvas.shape(
+                        masonry::kurbo::Circle::new(masonry::kurbo::Point::new(cx, head_y), head_r),
+                        Some(Tone::Ink(hue)),
+                        None,
+                    );
+                    let line = |canvas: &mut Canvas, a: (f64, f64), b: (f64, f64)| {
+                        canvas.shape(
+                            masonry::kurbo::Line::new(
+                                masonry::kurbo::Point::new(a.0, a.1),
+                                masonry::kurbo::Point::new(b.0, b.1),
+                            ),
+                            None,
+                            Some(pen),
+                        );
+                    };
+                    let body_top = placed.y + glyph_h * 0.35;
+                    let body_bottom = placed.y + glyph_h * 0.68;
+                    line(canvas, (cx, body_top), (cx, body_bottom));
+                    let arm_y = placed.y + glyph_h * 0.47;
+                    line(canvas, (cx - glyph_h * 0.25, arm_y), (cx + glyph_h * 0.25, arm_y));
+                    line(canvas, (cx, body_bottom), (cx - glyph_h * 0.20, placed.y + glyph_h * 0.98));
+                    line(canvas, (cx, body_bottom), (cx + glyph_h * 0.20, placed.y + glyph_h * 0.98));
+                }
             }
             if business {
                 canvas.shape(

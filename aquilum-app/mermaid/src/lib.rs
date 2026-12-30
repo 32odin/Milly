@@ -3704,6 +3704,48 @@ mod tests {
     }
 
     #[test]
+    fn usecase_actor_variants_paint_distinct_vector_glyphs() {
+        let render = |source: &str| {
+            let scene = scene(source);
+            let laid = layout::layout(
+                &scene,
+                &mut layout::approx_measure,
+                layout::Options::default(),
+            );
+            svg::to_svg(&scene, &laid, &svg::SvgTheme::default())
+        };
+        let icon = render("usecase\nactor Icon(\"Icon\")@{ icon: \"fa:user\" }\n");
+        assert!(icon.contains("<rect"), "{icon}");
+        assert!(
+            !icon.contains("<circle"),
+            "icon actor paints frame alone: {icon}"
+        );
+        let awesome = render("usecase\nactor Awesome(\"Awesome\")@{ type: awesome }\n");
+        assert!(
+            awesome.contains("<polygon") && awesome.contains("<circle"),
+            "{awesome}"
+        );
+        assert!(
+            !awesome.contains("<line"),
+            "awesome actor uses silhouette body: {awesome}"
+        );
+        let hollow = render("usecase\nactor Hollow(\"Hollow\")@{ type: hollow }\n");
+        assert!(
+            hollow.contains("<polygon") && hollow.contains("<circle"),
+            "{hollow}"
+        );
+        assert!(
+            !hollow.contains("<line"),
+            "hollow actor uses outlined body: {hollow}"
+        );
+        let normal = render("usecase\nactor Normal(\"Normal\")\n");
+        assert!(
+            normal.contains("<line"),
+            "normal actor keeps stick limbs: {normal}"
+        );
+    }
+
+    #[test]
     fn parses_ishikawa_event_categories_and_nested_causes() {
         let scene = scene(
             "---\ntitle: \"Blurry photo\"\n---\nishikawa-beta\n    Blurry Photo\n    Process\n        Out of focus\n        Shutter speed too slow\n    Equipment\n        LENS\n            Dirty lens\n        SENSOR\n            Damaged sensor\n%% a comment\n",

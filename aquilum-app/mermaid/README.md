@@ -37,8 +37,9 @@ normalized scene. The former Classic backend was removed on 30.12.2026.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output; `classDef`/`class`/`style` fill/stroke hues apply to nodes and
-  boundaries, and Markdown-string labels clean `*`/`**` markers while plain
-  labels stay literal.
+  boundaries, Markdown-string labels clean `*`/`**` markers while plain labels
+  stay literal, and actor variants use distinct vector glyphs (icon frame
+  fallback when no icon pack is available).
 - `zenuml`/`zenuml-beta` translate ZenUML calls, annotations, frames and
   returns into the shared Sequence model and reuse sequence layout/painters.
 - `sequenceDiagram`/`sequenceDiagram-v2` parse participants/actors, boxes,

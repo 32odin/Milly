@@ -21,8 +21,8 @@
   YAML tags/complex keys and resolves anchors/aliases/merges; Flowchart
   Markdown-string labels clean markers, styles/classes/linkStyle paint token
   hues and the named shape catalog maps aliases with text/triangle geometry;
-  Block accepts inline nested group tokens. Further documented family gaps
-  are next.
+  Block accepts inline nested group tokens; Use Case actor variants paint
+  distinct vector glyphs. Further documented family gaps are next.
 - **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
   through the single Next parser/model/layout + native/SVG painter pipeline.
   Removed the Classic backend, engine switch, legacy native renderers, export

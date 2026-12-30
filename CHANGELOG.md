@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Use Case actor glyphs:** normal/hollow/awesome/icon actor
+  variants now paint distinct vector glyphs in SVG/native (outlined hollow
+  body, filled awesome silhouette, frame-only icon fallback); official fixture
+  and tests/docs updated.
 - **Mermaid Block inline groups:** `block:id[...]` group headers can now
   include nested child tokens on the same line (with same-line or following
   `end`), extending parser/layout/SVG/export tests and docs.

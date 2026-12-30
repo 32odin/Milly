@@ -551,10 +551,14 @@ treeView
 %% expect: Validates the cart before payment
 %% expect: include
 %% expect: Employee
+%% expect: Awesome actor
+%% expect: Icon actor
 usecase
 direction LR
 actor Customer("Customer")
 actor Staff("Order staff")@{ type: hollow, business: true } <<Employee>>
+actor Awesome("Awesome actor")@{ type: awesome }
+actor Icon("Icon actor")@{ icon: "fa:user" }
 systemBoundary ordering["Ordering System"]@{ type: package }
   Browse("`**Browse** products`")
   Checkout("Checkout") <<Core>>
@@ -565,6 +569,8 @@ Customer --> Checkout
 Customer --> Browse
 Checkout ..> : include Payment
 Staff --> Checkout
+Awesome --> Checkout
+Icon --> Checkout
 ```
 
 ## Ishikawa
