@@ -873,6 +873,47 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidMindmapText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidMindmapNode {
+    pub id: Option<String>,
+    pub label: String,
+    pub shape: crate::MindmapShape,
+    pub hue: usize,
+    pub icon: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub lines: Vec<LaidMindmapText>,
+    pub icon_x: f64,
+    pub icon_y: f64,
+    pub icon_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidMindmapEdge {
+    pub points: Vec<Point>,
+    pub hue: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MindmapLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub nodes: Vec<LaidMindmapNode>,
+    pub edges: Vec<LaidMindmapEdge>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidArchitectureNode {
     pub id: String,
     pub label: String,
@@ -1313,6 +1354,7 @@ pub enum FamilyLayout {
     GitGraph(GitGraphLayout),
     Block(BlockLayout),
     Architecture(ArchitectureLayout),
+    Mindmap(MindmapLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1460,6 +1502,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Architecture(architecture)) => {
             return layout_architecture(architecture, measure, options);
+        }
+        Some(FamilyModel::Mindmap(mindmap)) => {
+            return layout_mindmap(mindmap, measure, options);
         }
         None => {}
     }
@@ -9594,6 +9639,193 @@ fn layout_architecture(
             groups,
             nodes,
             edges,
+        })),
+    }
+}
+
+fn layout_mindmap(mindmap: &crate::Mindmap, mut measure: Measure<'_>, options: Options) -> Layout {
+    let margin = options.margin;
+    let font = options.font_size;
+    let pad = mindmap.padding.unwrap_or(font * 0.8);
+    let pad_x = pad;
+    let pad_y = pad * 0.55;
+    let line_h = font * 1.4;
+    let max_width = (mindmap.max_node_width.unwrap_or(font * 14.0) - pad_x * 2.0).max(font * 2.0);
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Mindmap(MindmapLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            nodes: Vec::new(),
+            edges: Vec::new(),
+        })),
+    };
+    if mindmap.nodes.is_empty() {
+        return empty();
+    }
+    let count = mindmap.nodes.len();
+    let root = mindmap.root.min(count - 1);
+    let wrapped: Vec<Vec<String>> = mindmap
+        .nodes
+        .iter()
+        .map(|node| timeline_wrap(&node.label, max_width, font, &mut measure))
+        .collect();
+    let mut node_sizes: Vec<(f64, f64)> = Vec::with_capacity(count);
+    for (index, node) in mindmap.nodes.iter().enumerate() {
+        let lines = &wrapped[index];
+        let widest = lines
+            .iter()
+            .map(|line| measure(line, font).0)
+            .fold(font * 2.0, f64::max);
+        let mut width = widest + pad_x * 2.0;
+        let mut height = lines.len().max(1) as f64 * line_h + pad_y * 2.0;
+        if node.shape == crate::MindmapShape::Circle {
+            let side = width.max(height);
+            width = side;
+            height = side;
+        }
+        node_sizes.push((width, height));
+    }
+    let max_depth = mindmap
+        .nodes
+        .iter()
+        .map(|node| node.depth)
+        .max()
+        .unwrap_or(0);
+    let mut column_width = vec![0.0f64; max_depth + 1];
+    for (index, node) in mindmap.nodes.iter().enumerate() {
+        column_width[node.depth] = column_width[node.depth].max(node_sizes[index].0);
+    }
+    let gap_x = font * 2.6;
+    let mut column_x = vec![0.0f64; max_depth + 1];
+    let mut cursor = margin;
+    for depth in 0..=max_depth {
+        column_x[depth] = cursor;
+        cursor += column_width[depth] + gap_x;
+    }
+    let total_width = cursor - gap_x + margin;
+    let gap_y = font * 0.9;
+    let mut heights = vec![0.0f64; count];
+    for index in (0..count).rev() {
+        let children = &mindmap.nodes[index].children;
+        let child_total = children.iter().map(|&child| heights[child]).sum::<f64>()
+            + gap_y * children.len().saturating_sub(1) as f64;
+        heights[index] = node_sizes[index].1.max(child_total);
+    }
+    let mut tops = vec![0.0f64; count];
+    let mut y_stack = vec![(root, margin)];
+    while let Some((index, top)) = y_stack.pop() {
+        tops[index] = top + (heights[index] - node_sizes[index].1) * 0.5;
+        let children = &mindmap.nodes[index].children;
+        let child_total = children.iter().map(|&child| heights[child]).sum::<f64>()
+            + gap_y * children.len().saturating_sub(1) as f64;
+        let mut child_top = top + (heights[index] - child_total) * 0.5;
+        for &child in children {
+            y_stack.push((child, child_top));
+            child_top += heights[child] + gap_y;
+        }
+    }
+    let total_height = margin * 2.0 + heights[root];
+    let mut branch_hue = vec![0usize; count];
+    let mut next_branch = 0usize;
+    for (index, node) in mindmap.nodes.iter().enumerate() {
+        let hue = match node.parent {
+            None => 0,
+            Some(parent) if parent == root => {
+                let hue = (next_branch + 1) % 6;
+                next_branch += 1;
+                hue
+            }
+            Some(parent) => branch_hue[parent],
+        };
+        branch_hue[index] = hue;
+    }
+    let mut nodes_out = Vec::with_capacity(count);
+    for (index, node) in mindmap.nodes.iter().enumerate() {
+        let (w, h) = node_sizes[index];
+        let depth = node.depth.min(max_depth);
+        let x = column_x[depth] + (column_width[depth] - w) * 0.5;
+        let y = tops[index];
+        let hue = mindmap
+            .hues
+            .get(node.id.as_deref().unwrap_or(""))
+            .or_else(|| mindmap.hues.get(&node.label))
+            .copied()
+            .unwrap_or_else(|| {
+                if mindmap.color_by_depth {
+                    node.depth % 6
+                } else {
+                    branch_hue[index]
+                }
+            });
+        let lines: Vec<LaidMindmapText> = wrapped[index]
+            .iter()
+            .enumerate()
+            .map(|(line_index, line)| LaidMindmapText {
+                text: line.clone(),
+                x: x + w * 0.5,
+                y: y + pad_y + line_h * (line_index as f64 + 0.5),
+                size: font,
+            })
+            .collect();
+        let icon_size = font * 0.9;
+        nodes_out.push(LaidMindmapNode {
+            id: node.id.clone(),
+            label: node.label.clone(),
+            shape: node.shape,
+            hue,
+            icon: node.icon.clone(),
+            x,
+            y,
+            w,
+            h,
+            lines,
+            icon_x: x + w - pad_x * 0.4,
+            icon_y: y + pad_y * 0.4,
+            icon_size,
+        });
+    }
+    let mut edges_out = Vec::new();
+    for (index, node) in mindmap.nodes.iter().enumerate() {
+        let Some(parent) = node.parent else {
+            continue;
+        };
+        if parent >= count || index >= count {
+            continue;
+        }
+        let from = Point::new(
+            nodes_out[parent].x + nodes_out[parent].w,
+            nodes_out[parent].y + nodes_out[parent].h * 0.5,
+        );
+        let to = Point::new(
+            nodes_out[index].x,
+            nodes_out[index].y + nodes_out[index].h * 0.5,
+        );
+        let mid_x = (from.x + to.x) * 0.5;
+        edges_out.push(LaidMindmapEdge {
+            points: vec![from, Point::new(mid_x, from.y), Point::new(mid_x, to.y), to],
+            hue: nodes_out[index].hue,
+        });
+    }
+    Layout {
+        width: total_width.max(margin * 2.0),
+        height: total_height.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Mindmap(MindmapLayout {
+            x: margin,
+            y: margin,
+            w: (total_width - margin * 2.0).max(1.0),
+            h: (total_height - margin * 2.0).max(1.0),
+            nodes: nodes_out,
+            edges: edges_out,
         })),
     }
 }

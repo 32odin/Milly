@@ -461,6 +461,12 @@ fn mermaid_engine_compare() {
             "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")",
             "https://mermaid.ai/open-source/syntax/c4.html",
         ),
+        (
+            "mindmap-milly",
+            "Mindmap — Milly",
+            "---\ntitle: Milly mindmap\n---\nmindmap\n  root((Milly))\n    Editor\n      Live preview\n      Tables\n    Search\n      Typos\n      BM25\n    Graph",
+            "https://mermaid.ai/open-source/syntax/mindmap.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

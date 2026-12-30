@@ -22,6 +22,7 @@ mod ishikawa;
 mod journey;
 mod kanban;
 pub mod layout;
+mod mindmap;
 mod packet;
 mod pie;
 mod quadrant;
@@ -603,6 +604,39 @@ pub enum SankeyLinkColor {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MindmapShape {
+    Default,
+    Square,
+    Rounded,
+    Circle,
+    Bang,
+    Cloud,
+    Hexagon,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MindmapNode {
+    pub id: Option<String>,
+    pub label: String,
+    pub shape: MindmapShape,
+    pub icon: Option<String>,
+    pub classes: Vec<String>,
+    pub depth: usize,
+    pub parent: Option<usize>,
+    pub children: Vec<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mindmap {
+    pub nodes: Vec<MindmapNode>,
+    pub root: usize,
+    pub color_by_depth: bool,
+    pub padding: Option<f64>,
+    pub max_node_width: Option<f64>,
+    pub hues: BTreeMap<String, usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchSide {
     Top,
     Bottom,
@@ -896,6 +930,7 @@ pub enum FamilyModel {
     GitGraph(GitGraph),
     Block(BlockDiagram),
     Architecture(Architecture),
+    Mindmap(Mindmap),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -992,6 +1027,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = c4::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = mindmap::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4058,6 +4096,124 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_mindmap_shapes_icons_classes_depth_colors_and_layout() {
+        let model = scene(
+            "---\ntitle: Mindmap\nconfig:\n  mindmap:\n    colorBy: branch\n    padding: 12\n    maxNodeWidth: 180\n---\nmindmap\n  root((Milly))\n    Origins\n      Long history\n      ::icon(fa fa-book)\n      Popularisation\n    research{{Research}}\n      uses[Uses]\n        Creative techniques\n    Bang))Bang Text((\n    Cloud)Cloud Text(\n    Square[Square Text]:::urgent large\nclassDef urgent fill:#f96\n",
+        );
+        assert_eq!(model.family, "mindmap");
+        assert_eq!(model.title.as_deref(), Some("Mindmap"));
+        let mindmap = match &model.model {
+            Some(FamilyModel::Mindmap(mindmap)) => mindmap,
+            _ => panic!("mindmap model"),
+        };
+        assert_eq!(mindmap.nodes.len(), 10);
+        assert_eq!(mindmap.root, 0);
+        assert!(!mindmap.color_by_depth);
+        assert_eq!(mindmap.padding, Some(12.0));
+        assert_eq!(mindmap.max_node_width, Some(180.0));
+        let node = |label: &str| {
+            mindmap
+                .nodes
+                .iter()
+                .find(|node| node.label == label)
+                .unwrap_or_else(|| panic!("missing node {label}"))
+        };
+        assert_eq!(node("Milly").shape, MindmapShape::Circle);
+        assert_eq!(node("Research").shape, MindmapShape::Hexagon);
+        assert_eq!(node("Research").id.as_deref(), Some("research"));
+        assert_eq!(node("Uses").shape, MindmapShape::Square);
+        assert_eq!(node("Bang Text").shape, MindmapShape::Bang);
+        assert_eq!(node("Cloud Text").shape, MindmapShape::Cloud);
+        assert_eq!(node("Square Text").shape, MindmapShape::Square);
+        assert_eq!(node("Square Text").classes, ["urgent", "large"]);
+        assert_eq!(node("Long history").icon.as_deref(), Some("fa fa-book"));
+        assert_eq!(node("Long history").parent, Some(1));
+        assert_eq!(node("Long history").depth, 2);
+        assert_eq!(node("Milly").children, [1, 4, 7, 8, 9]);
+        assert!(mindmap.hues.contains_key("Square Text"));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let mindmap_layout = match &laid.model {
+            Some(layout::FamilyLayout::Mindmap(layout)) => layout,
+            _ => panic!("mindmap layout"),
+        };
+        assert_eq!(mindmap_layout.nodes.len(), 10);
+        assert_eq!(mindmap_layout.edges.len(), 9);
+        let laid_node = |label: &str| {
+            mindmap_layout
+                .nodes
+                .iter()
+                .find(|node| node.label == label)
+                .unwrap_or_else(|| panic!("missing laid node {label}"))
+        };
+        assert!(laid_node("Milly").x < laid_node("Origins").x);
+        assert!(laid_node("Origins").x < laid_node("Long history").x);
+        assert_eq!(laid_node("Milly").hue, 0);
+        assert_eq!(laid_node("Origins").hue, 1);
+        assert_eq!(laid_node("Long history").hue, 1);
+        assert_eq!(laid_node("Research").hue, 2);
+        assert_eq!(laid_node("Bang Text").hue, 3);
+        assert_eq!(laid_node("Square Text").hue, mindmap.hues["Square Text"]);
+        assert!(laid_node("Long history").y != laid_node("Popularisation").y);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Mindmap",
+            "Milly",
+            "Origins",
+            "Long history",
+            "Popularisation",
+            "Research",
+            "Creative techniques",
+            "Bang Text",
+            "Cloud Text",
+            "Square Text",
+            "<polygon",
+            "<ellipse",
+            "<rect",
+            "<path",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "mindmap svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let depth = scene(
+            "---\nconfig:\n  mindmap:\n    colorBy: depth\n---\nmindmap\n  root((R))\n    A\n      B\n    C\n",
+        );
+        let depth_map = match &depth.model {
+            Some(FamilyModel::Mindmap(mindmap)) => mindmap,
+            _ => panic!("depth mindmap"),
+        };
+        assert!(depth_map.color_by_depth);
+        let laid = layout::layout(
+            &depth,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let depth_layout = match &laid.model {
+            Some(layout::FamilyLayout::Mindmap(layout)) => layout,
+            _ => panic!("depth mindmap layout"),
+        };
+        let hue = |label: &str| {
+            depth_layout
+                .nodes
+                .iter()
+                .find(|node| node.label == label)
+                .unwrap()
+                .hue
+        };
+        assert_eq!(hue("R"), 0);
+        assert_eq!(hue("A"), 1);
+        assert_eq!(hue("B"), 2);
+        assert_eq!(hue("C"), 1);
     }
 
     #[test]

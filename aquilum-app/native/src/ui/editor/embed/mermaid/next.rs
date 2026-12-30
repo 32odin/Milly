@@ -7,7 +7,7 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout,
-    FamilyLayout, FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout,
+    FamilyLayout, FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout, MindmapLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
@@ -489,6 +489,76 @@ fn paint_placed_sheet(
         Some(Pen::new(Tone::Ink(stroke_hue), style::BORDER)),
     );
     rect
+}
+
+fn mindmap_shape(shape: milly_mermaid::MindmapShape) -> ModelShape {
+    match shape {
+        milly_mermaid::MindmapShape::Default | milly_mermaid::MindmapShape::Rounded => {
+            ModelShape::RoundRect
+        }
+        milly_mermaid::MindmapShape::Square => ModelShape::Rectangle,
+        milly_mermaid::MindmapShape::Circle => ModelShape::Circle,
+        milly_mermaid::MindmapShape::Bang => ModelShape::Asymmetric,
+        milly_mermaid::MindmapShape::Cloud => ModelShape::Ellipse,
+        milly_mermaid::MindmapShape::Hexagon => ModelShape::Hexagon,
+    }
+}
+
+fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
+    for edge in &mindmap.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let path = connector_bezier(&edge.points);
+        let hue = quadrant_hue(edge.hue);
+        canvas.shape(
+            path,
+            None,
+            Some(
+                Pen::new(Tone::Ink(hue), style::edge_width(style::MINDMAP_EDGE))
+                    .softened(),
+            ),
+        );
+    }
+    for node in &mindmap.nodes {
+        let hue = quadrant_hue(node.hue);
+        let rect = box_rect(node.x, node.y, node.w, node.h);
+        paint_node_shape(
+            canvas,
+            rect,
+            mindmap_shape(node.shape),
+            hue,
+            Some(Pen::new(Tone::Ink(hue), style::BORDER)),
+        );
+        for line in &node.lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    ink(hue),
+                )
+                .bold(),
+            );
+        }
+        if node.icon.is_some() {
+            let center = masonry::kurbo::Point::new(node.icon_x, node.icon_y);
+            let outer = node.icon_size * 0.5;
+            let inner = node.icon_size * 0.2;
+            let points: Vec<masonry::kurbo::Point> = (0..8)
+                .map(|step| {
+                    let angle = -std::f64::consts::FRAC_PI_2
+                        + step as f64 * std::f64::consts::TAU / 8.0;
+                    let radius = if step % 2 == 0 { outer } else { inner };
+                    masonry::kurbo::Point::new(
+                        center.x + angle.cos() * radius,
+                        center.y + angle.sin() * radius,
+                    )
+                })
+                .collect();
+            canvas.shape(polygon(&points, true), Some(Tone::Solid(Hue::Accent)), None);
+        }
+    }
 }
 
 fn paint_c4_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
@@ -3380,6 +3450,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Architecture(architecture) => {
                 paint_architecture(&mut canvas, architecture)
             }
+            FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

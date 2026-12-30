@@ -7,9 +7,9 @@ use std::fmt::Write as _;
 use crate::layout::{
     ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout,
     FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout,
-    LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
-    RailroadBoxKind, RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout,
-    TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
+    LaidGroup, Layout, MindmapLayout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout,
+    RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout,
+    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -129,6 +129,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Architecture(architecture) => {
                 architecture_svg(architecture, theme, &mut out)
             }
+            FamilyLayout::Mindmap(mindmap) => mindmap_svg(mindmap, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1945,6 +1946,136 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn mindmap_icon_svg(x: f64, y: f64, size: f64, theme: &SvgTheme, out: &mut String) {
+    let outer = size * 0.5;
+    let inner = size * 0.2;
+    let mut points = Vec::new();
+    for step in 0..8 {
+        let angle = -std::f64::consts::FRAC_PI_2 + step as f64 * std::f64::consts::TAU / 8.0;
+        let radius = if step % 2 == 0 { outer } else { inner };
+        points.push(format!(
+            "{:.1},{:.1}",
+            x + angle.cos() * radius,
+            y + angle.sin() * radius
+        ));
+    }
+    let _ = writeln!(
+        out,
+        "<polygon points=\"{}\" fill=\"{}\"/>",
+        points.join(" "),
+        escape(&theme.accent)
+    );
+}
+
+fn mindmap_svg(mindmap: &MindmapLayout, theme: &SvgTheme, out: &mut String) {
+    let corner = 12.0 * theme.appearance.corner_scale;
+    for edge in &mindmap.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let ops = crate::connector_path(&edge.points, theme.appearance.smooth_connectors, corner);
+        let path = path_data(&ops);
+        let color = quadrant_color(edge.hue, theme);
+        let width = 1.5 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+            escape(color)
+        );
+    }
+    for node in &mindmap.nodes {
+        let color = quadrant_color(node.hue, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        match node.shape {
+            crate::MindmapShape::Circle | crate::MindmapShape::Cloud => {
+                let _ = writeln!(
+                    out,
+                    "<ellipse cx=\"{:.1}\" cy=\"{:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+                    node.x + node.w * 0.5,
+                    node.y + node.h * 0.5,
+                    node.w * 0.5,
+                    node.h * 0.5,
+                    escape(color),
+                    escape(color)
+                );
+            }
+            crate::MindmapShape::Hexagon => {
+                let inset = (node.h * 0.25).min(node.w * 0.2);
+                let points = [
+                    (node.x + inset, node.y),
+                    (node.x + node.w - inset, node.y),
+                    (node.x + node.w, node.y + node.h * 0.5),
+                    (node.x + node.w - inset, node.y + node.h),
+                    (node.x + inset, node.y + node.h),
+                    (node.x, node.y + node.h * 0.5),
+                ];
+                let text = points
+                    .iter()
+                    .map(|(x, y)| format!("{x:.1},{y:.1}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let _ = writeln!(
+                    out,
+                    "<polygon points=\"{text}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+                    escape(color),
+                    escape(color)
+                );
+            }
+            crate::MindmapShape::Bang => {
+                let points = [
+                    (node.x, node.y + node.h * 0.5),
+                    (node.x + node.w * 0.12, node.y),
+                    (node.x + node.w, node.y),
+                    (node.x + node.w, node.y + node.h),
+                    (node.x + node.w * 0.12, node.y + node.h),
+                ];
+                let text = points
+                    .iter()
+                    .map(|(x, y)| format!("{x:.1},{y:.1}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let _ = writeln!(
+                    out,
+                    "<polygon points=\"{text}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+                    escape(color),
+                    escape(color)
+                );
+            }
+            _ => {
+                let radius = if node.shape == crate::MindmapShape::Square {
+                    2.0 * theme.appearance.corner_scale
+                } else {
+                    radius
+                };
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+                    node.x,
+                    node.y,
+                    node.w,
+                    node.h,
+                    escape(color),
+                    escape(color)
+                );
+            }
+        }
+        for line in &node.lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"600\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(color),
+                escape(&line.text)
+            );
+        }
+        if node.icon.is_some() {
+            mindmap_icon_svg(node.icon_x, node.icon_y, node.icon_size, theme, out);
+        }
     }
 }
 

@@ -745,6 +745,17 @@ mod tests {
         for expected in ["Milly", "User", "&lt;person&gt;", "App", "Editor", "Live preview", "Index", "Dropbox", "Syncs [HTTPS]", "<rect", "<path"] {
             assert!(c4.contains(expected), "Next C4 SVG missing {expected:?}: {c4}");
         }
+        let mindmap = mermaid_svg_with_appearance(
+            "mindmap\n  root((Milly))\n    Editor\n      Live preview\n      ::icon(fa fa-book)\n    Research{{Research}}\n      Uses[Uses]:::urgent\nclassDef urgent fill:#f96",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("mindmap svg");
+        for expected in ["Milly", "Editor", "Live preview", "Research", "Uses", "<ellipse", "<polygon", "<rect", "<path"] {
+            assert!(mindmap.contains(expected), "Next Mindmap SVG missing {expected:?}: {mindmap}");
+        }
     }
 
     #[test]

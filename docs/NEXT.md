@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 4 Mindmap Next end-to-end slice: `mindmap`/`mindmap-beta` parse
+    indentation trees, shapes, markdown labels, icons/classes and
+    colorBy/padding/width config; shared tidy tree layout handles depth
+    columns, wrapped lines, branch/depth hues and curved edges; native Next
+    and SVG/export share the layout. Gallery, official fixture, parser/layout/
+    SVG/export tests, comparison case and docs updated; Classic keeps its
+    legacy Mindmap renderer.
   - [x] Wave 3 C4 Next end-to-end slice: all five C4 headers parse elements
     (+Db/Queue/_Ext variants), nested boundaries/deployment nodes, Rel/BiRel/
     Rel_Back/RelIndex relations, UpdateElementStyle token hues, titles and

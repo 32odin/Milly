@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `mindmap`/`mindmap-beta` parse indentation trees, shapes, icons, classes and
+  colorBy/padding/width config; tidy tree layout assigns branch/depth hues,
+  wrapped lines and curved edges.
 - `C4*` diagrams parse elements/boundaries/relations/styles into the shared
   graph model with metadata-driven C4 cards, stereo/type/description rows and
   token hue roles; relations reuse shared edges/labels.

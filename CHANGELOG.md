@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Mindmap:** `mindmap`/`mindmap-beta` parse indentation
+  hierarchy, square/rounded/circle/bang/cloud/hexagon/default shapes,
+  `<br>`/markdown-string labels, `::icon(...)` and `:::classes` (inline or
+  following line), `classDef`/`class` token hue overrides and nested
+  frontmatter `config.mindmap` (`colorBy` branch/depth, `padding`,
+  `maxNodeWidth`); shared tidy tree layout assigns depth columns, branch/depth
+  hues, wrapped label lines and curved edges, painted by native Next and
+  SVG/export with shared tokens. Gallery, official fixture, parser/layout/SVG/
+  export tests, comparison case and docs included; Classic keeps its legacy
+  Mindmap renderer.
 - **Mermaid Next C4:** `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/
   `C4Deployment` parse all Person/System/Container/Component (+Db/Queue/_Ext)
   elements with stereotypes, names, tech and descriptions, nested boundary/
