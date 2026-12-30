@@ -17,7 +17,7 @@ did not fail. Sources are the official syntax pages under
 %% expect: No
 flowchart TD
     A[Start] --> B{Is it?}
-    B -->|Yes| C[OK]
+    B -->|Yes| C["`**OK**`"]
     B -->|No| D[End]
 ```
 

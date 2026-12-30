@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Flowchart Markdown labels:** Markdown strings clean `*`/`**`
+  markers and `<br>` line breaks in Flowchart node and edge labels while
+  plain/unquoted labels remain literal; tests and official fixture/docs
+  updated.
 - **Mermaid JSON/YAML YAML semantics:** YAML tags and complex `?` mapping
   keys now fail as syntax errors, while `&` anchors, `*` aliases and `<<`
   merges resolve in block and inline values; parser/export tests and docs

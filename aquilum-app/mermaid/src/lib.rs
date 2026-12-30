@@ -1763,12 +1763,20 @@ fn split_statements(line: &str) -> Vec<String> {
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
-    let decoded = if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
-        text[1..text.len() - 1].replace("\\\"", "\"")
-    } else {
-        text.to_owned()
-    };
-    decode_label_entities(&decoded)
+    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+        let inner = &text[1..text.len() - 1];
+        if inner.len() >= 2 && inner.starts_with('`') && inner.ends_with('`') {
+            let markdown = inner[1..inner.len() - 1]
+                .replace("**", "")
+                .replace('*', "")
+                .replace("<br/>", "\n")
+                .replace("<br>", "\n")
+                .replace("\\\"", "\"");
+            return decode_label_entities(&markdown);
+        }
+        return decode_label_entities(&inner.replace("\\\"", "\""));
+    }
+    decode_label_entities(text)
 }
 
 /// Maps a CSS hex color (or grayscale/unknown) to one of the six shared
@@ -2773,6 +2781,17 @@ mod tests {
         assert_eq!(store.label, "Store");
         assert_eq!(store.shape, Shape::Cylinder);
         assert_eq!(store.metadata.get("shape").map(String::as_str), Some("cyl"));
+    }
+
+    #[test]
+    fn flowchart_markdown_strings_clean_markers_while_plain_labels_stay_literal() {
+        let scene = scene(
+            "flowchart LR\n    A[\"`**Bold** and *Italic*<br/>next`\"] -- \"`edge **label**`\" --> B[\"**Literal**\"]\n",
+        );
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(node("A").label, "Bold and Italic\nnext");
+        assert_eq!(node("B").label, "**Literal**");
+        assert_eq!(scene.edges[0].label.as_deref(), Some("edge label"));
     }
 
     #[test]
