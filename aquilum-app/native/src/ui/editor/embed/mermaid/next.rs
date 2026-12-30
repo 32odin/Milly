@@ -9,7 +9,7 @@ use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
-    VennItemKind, VennLayout, WardleyLayout,
+    VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -471,6 +471,150 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn paint_xy_text(canvas: &mut Canvas, text: &milly_mermaid::layout::LaidXYText) {
+    let brush = match text.hue {
+        Some(_) if text.inside => ON_FILL,
+        Some(hue) => ink(quadrant_hue(hue)),
+        None => SECONDARY,
+    };
+    let mut label = Label::new(
+        masonry::kurbo::Point::new(text.x, text.y),
+        text.text.as_str(),
+        text.size,
+        brush,
+    );
+    if text.hue.is_some() {
+        label = label.bold();
+    }
+    label = match text.anchor {
+        XYAnchor::Start => label.start(0.0),
+        XYAnchor::Middle => label,
+        XYAnchor::End => label.beside(-1.0),
+    };
+    canvas.label(label);
+}
+
+fn paint_xy_segment(
+    canvas: &mut Canvas,
+    segment: &milly_mermaid::layout::LaidXYSegment,
+    tone: Tone,
+    width: f64,
+) {
+    canvas.shape(
+        masonry::kurbo::Line::new(
+            masonry::kurbo::Point::new(segment.x1, segment.y1),
+            masonry::kurbo::Point::new(segment.x2, segment.y2),
+        ),
+        None,
+        Some(Pen::new(tone, width)),
+    );
+}
+
+fn paint_xychart(canvas: &mut Canvas, chart: &XYChartLayout) {
+    for line in &chart.grid {
+        paint_xy_segment(canvas, line, Tone::Grid, chart.grid_width);
+    }
+    for mark in &chart.tick_marks {
+        paint_xy_segment(canvas, mark, Tone::Border, chart.tick_width);
+    }
+    for line in &chart.axis_lines {
+        paint_xy_segment(canvas, line, Tone::Border, chart.axis_width);
+    }
+    for label in &chart.value_labels {
+        paint_xy_text(canvas, label);
+    }
+    for label in &chart.category_labels {
+        paint_xy_text(canvas, label);
+    }
+    for label in chart.x_title.iter().chain(chart.y_title.iter()) {
+        paint_xy_text(canvas, label);
+    }
+    for line in &chart.lines {
+        if !line.emphasized || line.points.len() < 2 {
+            continue;
+        }
+        let hue = quadrant_hue(line.hue);
+        let first = line.points[0];
+        let last = line.points[line.points.len() - 1];
+        let mut area = line.points.clone();
+        if chart.horizontal {
+            area.push(ModelPoint::new(chart.value_baseline, last.y));
+            area.push(ModelPoint::new(chart.value_baseline, first.y));
+        } else {
+            area.push(ModelPoint::new(last.x, chart.value_baseline));
+            area.push(ModelPoint::new(first.x, chart.value_baseline));
+        }
+        let points = canvas_points(&area);
+        canvas.shape(polygon(&points, true), Some(Tone::Fade(hue)), None);
+    }
+    for bar in &chart.bars {
+        let hue = quadrant_hue(bar.hue);
+        let rect = masonry::kurbo::Rect::new(
+            bar.x,
+            bar.y,
+            bar.x + bar.w.max(0.1),
+            bar.y + bar.h.max(0.1),
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                rect,
+                style::radius(style::XY_BAR_RADIUS),
+            ),
+            Some(if bar.emphasized {
+                Tone::Solid(hue)
+            } else {
+                Tone::Faint(hue)
+            }),
+            None,
+        );
+        if let Some(label) = &bar.label {
+            paint_xy_text(canvas, label);
+        }
+    }
+    for line in &chart.lines {
+        let hue = quadrant_hue(line.hue);
+        if line.points.len() >= 2 {
+            let points = canvas_points(&line.points);
+            let width = style::edge_width(if line.emphasized {
+                style::XY_LINE_THICK
+            } else {
+                style::XY_LINE
+            });
+            canvas.shape(
+                polygon(&points, false),
+                None,
+                Some(Pen::new(Tone::Ink(hue), width).softened()),
+            );
+        }
+        for point in &line.points {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(point.x, point.y),
+                    line.dot_radius,
+                ),
+                Some(Tone::Solid(hue)),
+                None,
+            );
+        }
+        for label in &line.labels {
+            paint_xy_text(canvas, label);
+        }
+    }
+    for item in &chart.legend {
+        paint_legend_item(
+            canvas,
+            quadrant_hue(item.hue),
+            item.marker_x,
+            item.marker_y,
+            item.marker_radius,
+            item.text_x,
+            item.text_y,
+            item.text_size,
+            &item.label,
+        );
+    }
 }
 
 fn box_rect(x: f64, y: f64, w: f64, h: f64) -> masonry::kurbo::Rect {
@@ -2337,6 +2481,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey),
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban),
+            FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

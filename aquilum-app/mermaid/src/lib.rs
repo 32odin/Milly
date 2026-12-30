@@ -29,6 +29,7 @@ mod treemap;
 mod usecase;
 mod venn;
 mod wardley;
+mod xychart;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -588,6 +589,59 @@ pub struct Kanban {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct XYAxis {
+    pub title: String,
+    pub names: Vec<String>,
+    pub range: Option<(f64, f64)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct XYAxisStyle {
+    pub show_label: bool,
+    pub label_font_size: Option<f64>,
+    pub label_padding: f64,
+    pub show_title: bool,
+    pub title_font_size: Option<f64>,
+    pub title_padding: f64,
+    pub show_tick: bool,
+    pub tick_length: f64,
+    pub tick_width: f64,
+    pub show_axis_line: bool,
+    pub axis_line_width: f64,
+    pub label_rotation: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct XYSeries {
+    pub bar: bool,
+    pub name: String,
+    pub values: Vec<f64>,
+    pub labels: Vec<Option<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct XYChart {
+    pub horizontal: bool,
+    pub x: XYAxis,
+    pub y: XYAxis,
+    pub series: Vec<XYSeries>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub title_padding: f64,
+    pub title_font_size: Option<f64>,
+    pub show_title: bool,
+    pub show_legend: bool,
+    pub legend_font_size: Option<f64>,
+    pub legend_padding: f64,
+    pub plot_reserved_space_percent: f64,
+    pub show_data_label: bool,
+    pub show_data_label_outside_bar: bool,
+    pub x_style: XYAxisStyle,
+    pub y_style: XYAxisStyle,
+    pub palette: Vec<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct PieSlice {
     pub label: String,
     pub value: f64,
@@ -628,6 +682,7 @@ pub enum FamilyModel {
     Journey(Journey),
     Pie(Pie),
     Kanban(Kanban),
+    XYChart(XYChart),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -703,6 +758,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = kanban::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = xychart::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3769,6 +3827,152 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_xychart_axes_series_config_labels_and_layout() {
+        let model = scene(
+            "---\nconfig:\n  xyChart:\n    width: 640\n    height: 360\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n    showLegend: true\n    xAxis:\n      labelRotation: 0\n    yAxis:\n      showLabel: true\n  themeVariables:\n    xyChart:\n      plotColorPalette: '#000000, #0000FF'\n---\nxychart-beta\n    title \"Sales Revenue\"\n    x-axis \"Quarter\" [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar \"Actual\" [5000, 6000, 7500]\n    line \"Plan\" [4200 \"start\", 6500, 8000 \"peak\"]\n",
+        );
+        assert_eq!(model.family, "xychart");
+        assert_eq!(model.title.as_deref(), Some("Sales Revenue"));
+        let chart = match &model.model {
+            Some(FamilyModel::XYChart(chart)) => chart,
+            _ => panic!("xychart model"),
+        };
+        assert!(!chart.horizontal);
+        assert_eq!(chart.width, Some(640.0));
+        assert_eq!(chart.height, Some(360.0));
+        assert!(chart.show_data_label);
+        assert!(chart.show_data_label_outside_bar);
+        assert!(chart.show_legend);
+        assert_eq!(chart.palette.len(), 2);
+        assert!(chart.palette.iter().all(|hue| *hue < 6));
+        assert_eq!(chart.x.title, "Quarter");
+        assert_eq!(chart.x.names, ["jan", "feb", "mar"]);
+        assert_eq!(chart.y.title, "Revenue (in $)");
+        assert_eq!(chart.y.range, Some((4000.0, 11000.0)));
+        assert_eq!(chart.series.len(), 2);
+        assert!(chart.series[0].bar);
+        assert_eq!(chart.series[0].name, "Actual");
+        assert_eq!(chart.series[0].values, [5000.0, 6000.0, 7500.0]);
+        assert!(chart.series[0].labels.iter().all(Option::is_none));
+        assert!(!chart.series[1].bar);
+        assert_eq!(chart.series[1].name, "Plan");
+        assert_eq!(
+            chart.series[1].labels,
+            [Some("start".to_owned()), None, Some("peak".to_owned())]
+        );
+        assert_eq!(chart.x_style.label_rotation, 0.0);
+        assert!(chart.y_style.show_label);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let chart_layout = match &laid.model {
+            Some(layout::FamilyLayout::XYChart(layout)) => layout,
+            _ => panic!("xychart layout"),
+        };
+        assert!((laid.width - 640.0).abs() < 0.01);
+        assert!((laid.height - 360.0).abs() < 0.01);
+        assert!(chart_layout.plot_w > 100.0 && chart_layout.plot_h > 100.0);
+        assert_eq!(chart_layout.category_labels.len(), 3);
+        assert_eq!(chart_layout.category_labels[0].text, "jan");
+        assert_eq!(
+            chart_layout.category_labels[0].anchor,
+            layout::XYAnchor::Middle
+        );
+        assert!(
+            chart_layout
+                .value_labels
+                .iter()
+                .any(|label| label.text == "4000")
+        );
+        assert_eq!(
+            chart_layout
+                .x_title
+                .as_ref()
+                .map(|title| title.text.as_str()),
+            Some("Quarter")
+        );
+        assert_eq!(
+            chart_layout
+                .y_title
+                .as_ref()
+                .map(|title| title.text.as_str()),
+            Some("Revenue (in $)")
+        );
+        assert_eq!(chart_layout.bars.len(), 3);
+        assert!(
+            chart_layout.bars[0]
+                .label
+                .as_ref()
+                .is_some_and(|label| label.text == "5000" && !label.inside)
+        );
+        assert_eq!(chart_layout.lines.len(), 1);
+        assert_eq!(chart_layout.lines[0].points.len(), 3);
+        assert_eq!(chart_layout.lines[0].labels.len(), 2);
+        assert_eq!(chart_layout.lines[0].labels[0].text, "start");
+        assert_eq!(chart_layout.legend.len(), 2);
+        assert_eq!(chart_layout.legend[0].label, "Actual");
+        assert_eq!(chart_layout.legend[1].label, "Plan");
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Sales Revenue",
+            "Quarter",
+            "Revenue (in $)",
+            "jan",
+            "feb",
+            "mar",
+            "Actual",
+            "Plan",
+            "start",
+            "peak",
+            "5000",
+            "<rect",
+            "<polyline",
+            "<circle",
+            "<path",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "xychart svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let horizontal = scene(
+            "xychart horizontal\n    title \"Horizontal\"\n    x-axis [A, B]\n    y-axis \"Count\" 0 --> 10\n    line [2, 8]\n",
+        );
+        let horizontal_chart = match &horizontal.model {
+            Some(FamilyModel::XYChart(chart)) => chart,
+            _ => panic!("horizontal xychart"),
+        };
+        assert!(horizontal_chart.horizontal);
+        assert!(horizontal_chart.series[0].values == [2.0, 8.0]);
+        let laid = layout::layout(
+            &horizontal,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let horizontal_layout = match &laid.model {
+            Some(layout::FamilyLayout::XYChart(layout)) => layout,
+            _ => panic!("horizontal xychart layout"),
+        };
+        assert!(horizontal_layout.horizontal);
+        assert_eq!(
+            horizontal_layout.category_labels[0].anchor,
+            layout::XYAnchor::End
+        );
+        assert!(horizontal_layout.lines[0].points[0].x < horizontal_layout.lines[0].points[1].x);
+        assert!(horizontal_layout.y_title.is_some());
+        assert!(horizontal_layout.x_title.is_none());
+
+        let hidden = scene(
+            "---\nconfig:\n  xyChart:\n    showTitle: false\n---\nxychart\n    title \"Hidden\"\n    line [1, 2]\n",
+        );
+        assert_eq!(hidden.title, None);
     }
 
     #[test]

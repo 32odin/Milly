@@ -8,7 +8,7 @@ use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point,
     QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout,
-    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout,
+    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -120,6 +120,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Journey(journey) => journey_svg(journey, theme, &mut out),
             FamilyLayout::Pie(pie) => pie_svg(pie, theme, &mut out),
             FamilyLayout::Kanban(kanban) => kanban_svg(kanban, theme, &mut out),
+            FamilyLayout::XYChart(chart) => xychart_svg(chart, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1935,6 +1936,183 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             cell.range.size,
             escape(&theme.muted),
             escape(&cell.range.text)
+        );
+    }
+}
+
+fn xy_anchor(anchor: XYAnchor) -> &'static str {
+    match anchor {
+        XYAnchor::Start => "start",
+        XYAnchor::Middle => "middle",
+        XYAnchor::End => "end",
+    }
+}
+
+fn xy_text_svg(label: &crate::layout::LaidXYText, theme: &SvgTheme, out: &mut String) {
+    let color = match label.hue {
+        Some(hue) if !label.inside => quadrant_color(hue, theme).to_owned(),
+        Some(_) => theme.on_fill.clone(),
+        None => theme.muted.clone(),
+    };
+    let weight = if label.hue.is_some() { "700" } else { "400" };
+    let _ = writeln!(
+        out,
+        "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+        label.x,
+        label.y,
+        xy_anchor(label.anchor),
+        label.size,
+        escape(&color),
+        escape(&label.text)
+    );
+}
+
+fn xychart_svg(chart: &XYChartLayout, theme: &SvgTheme, out: &mut String) {
+    for line in &chart.grid {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.35\" stroke-width=\"{:.2}\"/>",
+            line.x1,
+            line.y1,
+            line.x2,
+            line.y2,
+            escape(&theme.border),
+            chart.grid_width
+        );
+    }
+    for mark in &chart.tick_marks {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            mark.x1,
+            mark.y1,
+            mark.x2,
+            mark.y2,
+            escape(&theme.border),
+            chart.tick_width
+        );
+    }
+    for line in &chart.axis_lines {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            line.x1,
+            line.y1,
+            line.x2,
+            line.y2,
+            escape(&theme.border),
+            chart.axis_width
+        );
+    }
+    for label in &chart.value_labels {
+        xy_text_svg(label, theme, out);
+    }
+    for label in &chart.category_labels {
+        xy_text_svg(label, theme, out);
+    }
+    for label in chart.x_title.iter().chain(chart.y_title.iter()) {
+        xy_text_svg(label, theme, out);
+    }
+    for (index, line) in chart.lines.iter().enumerate() {
+        if line.emphasized && line.points.len() >= 2 {
+            let color = quadrant_color(line.hue, theme);
+            let mut path = String::new();
+            let first = line.points[0];
+            let last = line.points[line.points.len() - 1];
+            for (point_index, point) in line.points.iter().enumerate() {
+                let _ = write!(
+                    path,
+                    "{} {:.2} {:.2} ",
+                    if point_index == 0 { "M" } else { "L" },
+                    point.x,
+                    point.y
+                );
+            }
+            if chart.horizontal {
+                let _ = write!(
+                    path,
+                    "L {:.2} {:.2} L {:.2} {:.2} Z",
+                    chart.value_baseline, last.y, chart.value_baseline, first.y
+                );
+            } else {
+                let _ = write!(
+                    path,
+                    "L {:.2} {:.2} L {:.2} {:.2} Z",
+                    last.x, chart.value_baseline, first.x, chart.value_baseline
+                );
+            }
+            let _ = writeln!(
+                out,
+                "<path d=\"{path}\" fill=\"{}\" fill-opacity=\"0.14\" data-series=\"{index}\"/>",
+                escape(color)
+            );
+        }
+    }
+    for bar in &chart.bars {
+        let color = quadrant_color(bar.hue, theme);
+        let radius = 6.0 * theme.appearance.corner_scale;
+        let opacity = if bar.emphasized { "1" } else { "0.45" };
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"{opacity}\"/>",
+            bar.x,
+            bar.y,
+            bar.w.max(0.1),
+            bar.h.max(0.1),
+            escape(color)
+        );
+        if let Some(label) = &bar.label {
+            xy_text_svg(label, theme, out);
+        }
+    }
+    for line in &chart.lines {
+        let color = quadrant_color(line.hue, theme);
+        if line.points.len() >= 2 {
+            let points = line
+                .points
+                .iter()
+                .map(|point| format!("{:.2},{:.2}", point.x, point.y))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let width = (if line.emphasized { 3.0 } else { 2.0 }) * theme.appearance.line_scale;
+            let _ = writeln!(
+                out,
+                "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
+                escape(color)
+            );
+        }
+        for point in &line.points {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                point.x,
+                point.y,
+                line.dot_radius,
+                escape(color)
+            );
+        }
+        for label in &line.labels {
+            xy_text_svg(label, theme, out);
+        }
+    }
+    for item in &chart.legend {
+        let color = quadrant_color(item.hue, theme);
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+            item.marker_x,
+            item.marker_y,
+            item.marker_radius,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            item.text_x,
+            item.text_y,
+            item.text_size,
+            escape(&theme.muted),
+            escape(&item.label)
         );
     }
 }

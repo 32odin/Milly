@@ -419,6 +419,12 @@ fn mermaid_engine_compare() {
             "---\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://tracker/#TICKET#'\n---\nkanban\n  todo[Todo]\n    a[Create docs]@{ ticket: DOC-1, priority: 'High' }\n    b[Fix diagram]@{ assigned: 'Ann' }\n  doing[In progress]\n    c[Render cards]@{ ticket: UI-2, assigned: 'Bob', priority: 'Very High' }\n  done[Done]\n    d[Release]@{ priority: 'Very Low' }",
             "https://mermaid.ai/open-source/syntax/kanban.html",
         ),
+        (
+            "xychart-sales",
+            "XY Chart — продажи",
+            "xychart-beta\n    title \"Sales Revenue\"\n    x-axis [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar [5000, 6000, 7500]\n    line [4200, 6500, 8000]",
+            "https://mermaid.ai/open-source/syntax/xyChart.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

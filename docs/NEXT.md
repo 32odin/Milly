@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 XY Chart Next end-to-end slice: `xychart`/`xychart-beta`
+    parse orientation, title, categorical/numeric x-axis, ranged/auto y-axis,
+    named bar/line series, per-point line labels, bar data labels and nested
+    `config.xyChart`/axis/palette options; shared layout computes ticks,
+    grid/axes, grouped bars, line points/areas, axis titles and legends;
+    native Next and SVG/export share the layout. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy XY Chart renderer. Remaining gap noted in semantics:
+    `labelRotation` parsed but not painted.
   - [x] Wave 2 Kanban Next end-to-end slice: `kanban` parses id/bracket
     columns and cards, indentation nesting, `@{...}` ticket/assigned/priority
     metadata with extra keys, fallback ids and flattened `ticketBaseUrl`;

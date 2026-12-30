@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next XY Chart:** `xychart`/`xychart-beta` parse vertical and
+  horizontal orientation, title, categorical/numeric x-axis and ranged/auto
+  y-axis, named/unnamed bar and line series (including per-point line labels
+  and bar data labels), quoted lists, and nested `config.xyChart`/axis/theme
+  palette config (sizes, `showTitle`, `showLegend`, axis labels/titles/ticks/
+  lines, `showDataLabel(OutsideBar)`, `plotColorPalette` mapped to token hues);
+  shared layout computes nice ticks, grid/axes, grouped bars, line points/area
+  and legends, painted by native Next and SVG/export with shared tokens.
+  Gallery, official fixture, parser/layout/SVG/export tests, comparison case
+  and docs included; Classic keeps its legacy XY Chart renderer.
 - **Mermaid Next Kanban:** `kanban` parses id/bracket columns and cards,
   indentation nesting, `@{...}` metadata (`ticket`, `assigned`, `priority`,
   extra keys), fallback ids for bare items and flattened `ticketBaseUrl` config

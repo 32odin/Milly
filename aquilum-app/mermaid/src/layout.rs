@@ -787,6 +787,91 @@ pub struct JourneyLayout {
     pub axis_end: Point,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XYAnchor {
+    Start,
+    Middle,
+    End,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidXYText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+    pub anchor: XYAnchor,
+    pub hue: Option<usize>,
+    pub inside: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidXYSegment {
+    pub x1: f64,
+    pub y1: f64,
+    pub x2: f64,
+    pub y2: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidXYBar {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub hue: usize,
+    pub emphasized: bool,
+    pub label: Option<LaidXYText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidXYLine {
+    pub hue: usize,
+    pub points: Vec<Point>,
+    pub emphasized: bool,
+    pub dot_radius: f64,
+    pub labels: Vec<LaidXYText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidXYLegendItem {
+    pub label: String,
+    pub hue: usize,
+    pub marker_x: f64,
+    pub marker_y: f64,
+    pub marker_radius: f64,
+    pub text_x: f64,
+    pub text_y: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct XYChartLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub plot_x: f64,
+    pub plot_y: f64,
+    pub plot_w: f64,
+    pub plot_h: f64,
+    pub horizontal: bool,
+    pub value_baseline: f64,
+    pub grid: Vec<LaidXYSegment>,
+    pub axis_lines: Vec<LaidXYSegment>,
+    pub tick_marks: Vec<LaidXYSegment>,
+    pub value_labels: Vec<LaidXYText>,
+    pub category_labels: Vec<LaidXYText>,
+    pub x_title: Option<LaidXYText>,
+    pub y_title: Option<LaidXYText>,
+    pub bars: Vec<LaidXYBar>,
+    pub lines: Vec<LaidXYLine>,
+    pub legend: Vec<LaidXYLegendItem>,
+    pub grid_width: f64,
+    pub tick_width: f64,
+    pub axis_width: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct LaidKanbanText {
     pub text: String,
@@ -922,6 +1007,7 @@ pub enum FamilyLayout {
     Journey(JourneyLayout),
     Pie(PieLayout),
     Kanban(KanbanLayout),
+    XYChart(XYChartLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1051,6 +1137,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Kanban(kanban)) => {
             return layout_kanban(kanban, measure, options);
+        }
+        Some(FamilyModel::XYChart(chart)) => {
+            return layout_xychart(chart, measure, options);
         }
         None => {}
     }
@@ -6587,6 +6676,615 @@ fn layout_kanban(kanban: &crate::Kanban, mut measure: Measure<'_>, options: Opti
             w: (width - margin * 2.0).max(1.0),
             h: (height - margin * 2.0).max(1.0),
             columns,
+        })),
+    }
+}
+
+fn xy_number(value: f64) -> String {
+    let text = format!("{value:.4}");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+fn xy_step(span: f64) -> f64 {
+    let rough = span / 5.0;
+    let power = 10f64.powf(rough.log10().floor());
+    [1.0, 2.0, 2.5, 5.0, 10.0]
+        .iter()
+        .map(|multiplier| multiplier * power)
+        .find(|step| *step >= rough)
+        .unwrap_or(rough)
+}
+
+fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let unit = font / 14.0;
+    let wanted_w = chart.width.unwrap_or(700.0).max(220.0);
+    let wanted_h = chart.height.unwrap_or(500.0).max(160.0);
+    let x_style = &chart.x_style;
+    let y_style = &chart.y_style;
+    let x_label_size = x_style.label_font_size.unwrap_or(14.0) * unit;
+    let y_label_size = y_style.label_font_size.unwrap_or(14.0) * unit;
+    let x_title_size = x_style.title_font_size.unwrap_or(16.0) * unit;
+    let y_title_size = y_style.title_font_size.unwrap_or(16.0) * unit;
+    let legend_size = chart.legend_font_size.unwrap_or(14.0) * unit;
+    let data_size = 12.0 * unit;
+    let count = chart
+        .series
+        .iter()
+        .map(|series| series.values.len())
+        .max()
+        .unwrap_or(0);
+    let palette_hue = |index: usize| chart.palette.get(index).copied().unwrap_or(index % 6);
+    let mut legend = Vec::new();
+    let mut legend_h = 0.0;
+    if chart.show_legend {
+        let named: Vec<(usize, &str)> = chart
+            .series
+            .iter()
+            .enumerate()
+            .filter(|(_, series)| !series.name.trim().is_empty())
+            .map(|(index, series)| (index, series.name.trim()))
+            .collect();
+        if !named.is_empty() {
+            let row_h = legend_size * 1.8;
+            let marker_radius = legend_size * 0.28;
+            let gap = legend_size * 0.55;
+            let max_w = (wanted_w - margin * 2.0).max(40.0);
+            let mut row = 0usize;
+            let mut x = margin;
+            for (index, label) in named {
+                let width = marker_radius * 2.0 + gap + measure(label, legend_size).0;
+                if x > margin && x + width > margin + max_w {
+                    row += 1;
+                    x = margin;
+                }
+                let y = margin + legend_size * 0.75 + row as f64 * row_h;
+                legend.push(LaidXYLegendItem {
+                    label: label.to_owned(),
+                    hue: palette_hue(index),
+                    marker_x: x + marker_radius,
+                    marker_y: y,
+                    marker_radius,
+                    text_x: x + marker_radius * 2.0 + gap,
+                    text_y: y,
+                    text_size: legend_size,
+                });
+                x += width + legend_size * 1.2;
+            }
+            legend_h = (row + 1) as f64 * row_h;
+        }
+    }
+    let values: Vec<f64> = chart
+        .series
+        .iter()
+        .flat_map(|series| series.values.iter().copied())
+        .collect();
+    let (raw_low, raw_high) = if let Some(range) = chart.y.range {
+        range
+    } else if values.is_empty() {
+        (0.0, 1.0)
+    } else {
+        let low = values.iter().copied().fold(f64::INFINITY, f64::min);
+        let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        (low, high)
+    };
+    let raw_low = if raw_low.is_finite() { raw_low } else { 0.0 };
+    let raw_high = if raw_high.is_finite() {
+        raw_high
+    } else {
+        raw_low + 1.0
+    };
+    let tick = xy_step((raw_high - raw_low).abs().max(1e-9));
+    let low = (raw_low / tick).floor() * tick;
+    let mut high = (raw_high / tick).ceil() * tick;
+    if high <= low {
+        high = low + tick;
+    }
+    let span = (high - low).max(1e-9);
+    let mut ticks = Vec::new();
+    let mut tick_value = low;
+    for _ in 0..64 {
+        if tick_value > high + tick * 0.5 {
+            break;
+        }
+        ticks.push(tick_value);
+        tick_value += tick;
+    }
+    if ticks.is_empty() {
+        ticks.push(low);
+    }
+    let names: Vec<String> = if !chart.x.names.is_empty() {
+        (0..count)
+            .map(|index| {
+                chart
+                    .x
+                    .names
+                    .get(index)
+                    .cloned()
+                    .unwrap_or_else(|| (index + 1).to_string())
+            })
+            .collect()
+    } else if let Some((lo, hi)) = chart.x.range {
+        let divisor = count.max(2).saturating_sub(1) as f64;
+        (0..count)
+            .map(|index| xy_number(lo + (hi - lo) * index as f64 / divisor))
+            .collect()
+    } else {
+        (1..=count).map(|index| index.to_string()).collect()
+    };
+    let x_show_title = x_style.show_title && !chart.x.title.trim().is_empty();
+    let y_show_title = y_style.show_title && !chart.y.title.trim().is_empty();
+    let x_tick = if x_style.show_tick {
+        x_style.tick_length * unit
+    } else {
+        0.0
+    };
+    let y_tick = if y_style.show_tick {
+        y_style.tick_length * unit
+    } else {
+        0.0
+    };
+    let x_label_pad = x_style.label_padding * unit;
+    let y_label_pad = y_style.label_padding * unit;
+    let x_title_pad = x_style.title_padding * unit;
+    let y_title_pad = y_style.title_padding * unit;
+    let tick_texts: Vec<String> = ticks.iter().map(|value| xy_number(*value)).collect();
+    let value_label_w = tick_texts
+        .iter()
+        .map(|text| measure(text, y_label_size).0)
+        .fold(0.0, f64::max);
+    let value_label_h = y_label_size;
+    let category_label_w = names
+        .iter()
+        .map(|name| measure(name, x_label_size).0)
+        .fold(0.0, f64::max);
+    let category_label_h = x_label_size;
+    let mut left = margin;
+    let mut right = margin;
+    let mut top = margin;
+    let mut bottom = margin;
+    if !legend.is_empty() {
+        top += legend_h + legend_size * 0.4;
+    }
+    if chart.horizontal {
+        if x_style.show_label {
+            left += category_label_w + x_label_pad;
+        }
+        left += x_tick;
+        if x_show_title {
+            top += x_title_size + x_title_pad;
+        }
+        if y_style.show_label {
+            bottom += value_label_h + y_label_pad;
+        }
+        bottom += y_tick;
+        if y_show_title {
+            bottom += y_title_size + y_title_pad;
+        }
+    } else {
+        if y_style.show_label {
+            left += value_label_w + y_label_pad;
+        }
+        left += y_tick;
+        if y_show_title {
+            top += y_title_size + y_title_pad;
+        }
+        if x_style.show_label {
+            bottom += category_label_h + x_label_pad;
+        }
+        bottom += x_tick;
+        if x_show_title {
+            bottom += x_title_size + x_title_pad;
+        }
+        if x_style.show_label
+            && let Some(last) = names.last()
+        {
+            right = right.max(measure(last, x_label_size).0 * 0.5 + margin * 0.25);
+        }
+    }
+    let reserved = chart.plot_reserved_space_percent.clamp(0.0, 100.0) / 100.0;
+    let plot_w = (wanted_w - left - right).max(wanted_w * reserved).max(40.0);
+    let plot_h = (wanted_h - top - bottom).max(wanted_h * reserved).max(40.0);
+    let width = left + plot_w + right;
+    let height = top + plot_h + bottom;
+    let plot_x = left;
+    let plot_y = top;
+    let horizontal = chart.horizontal;
+    let value_frac = |value: f64| ((value.clamp(low, high) - low) / span).clamp(0.0, 1.0);
+    let value_coord = |value: f64| {
+        if horizontal {
+            plot_x + plot_w * value_frac(value)
+        } else {
+            plot_y + plot_h * (1.0 - value_frac(value))
+        }
+    };
+    let baseline = value_coord(low);
+    let bars_count = chart.series.iter().filter(|series| series.bar).count();
+    let category_frac = |index: usize| {
+        if count == 0 {
+            0.5
+        } else if bars_count == 0 && count > 1 {
+            index as f64 / (count - 1) as f64
+        } else {
+            (index as f64 + 0.5) / count as f64
+        }
+    };
+    let category_coord = |index: usize| {
+        if horizontal {
+            plot_y + plot_h * category_frac(index)
+        } else {
+            plot_x + plot_w * category_frac(index)
+        }
+    };
+    let mut grid = Vec::new();
+    let mut axis_lines = Vec::new();
+    let mut tick_marks = Vec::new();
+    let mut value_labels = Vec::new();
+    let mut category_labels = Vec::new();
+    for (index, value) in ticks.iter().enumerate() {
+        let coord = value_coord(*value);
+        let text = tick_texts[index].clone();
+        if horizontal {
+            grid.push(LaidXYSegment {
+                x1: coord,
+                y1: plot_y,
+                x2: coord,
+                y2: plot_y + plot_h,
+            });
+            if y_style.show_tick {
+                tick_marks.push(LaidXYSegment {
+                    x1: coord,
+                    y1: plot_y + plot_h,
+                    x2: coord,
+                    y2: plot_y + plot_h + y_tick,
+                });
+            }
+            if y_style.show_label {
+                value_labels.push(LaidXYText {
+                    text,
+                    x: coord,
+                    y: plot_y + plot_h + y_tick + y_label_pad + y_label_size * 0.5,
+                    size: y_label_size,
+                    anchor: XYAnchor::Middle,
+                    hue: None,
+                    inside: false,
+                });
+            }
+        } else {
+            grid.push(LaidXYSegment {
+                x1: plot_x,
+                y1: coord,
+                x2: plot_x + plot_w,
+                y2: coord,
+            });
+            if y_style.show_tick {
+                tick_marks.push(LaidXYSegment {
+                    x1: plot_x - y_tick,
+                    y1: coord,
+                    x2: plot_x,
+                    y2: coord,
+                });
+            }
+            if y_style.show_label {
+                value_labels.push(LaidXYText {
+                    text,
+                    x: plot_x - y_tick - y_label_pad,
+                    y: coord,
+                    size: y_label_size,
+                    anchor: XYAnchor::End,
+                    hue: None,
+                    inside: false,
+                });
+            }
+        }
+    }
+    for (index, name) in names.iter().enumerate() {
+        if horizontal {
+            let coord = category_coord(index);
+            if x_style.show_tick {
+                tick_marks.push(LaidXYSegment {
+                    x1: plot_x - x_tick,
+                    y1: coord,
+                    x2: plot_x,
+                    y2: coord,
+                });
+            }
+            if x_style.show_label {
+                category_labels.push(LaidXYText {
+                    text: name.clone(),
+                    x: plot_x - x_tick - x_label_pad,
+                    y: coord,
+                    size: x_label_size,
+                    anchor: XYAnchor::End,
+                    hue: None,
+                    inside: false,
+                });
+            }
+        } else {
+            let coord = category_coord(index);
+            if x_style.show_tick {
+                tick_marks.push(LaidXYSegment {
+                    x1: coord,
+                    y1: plot_y + plot_h,
+                    x2: coord,
+                    y2: plot_y + plot_h + x_tick,
+                });
+            }
+            if x_style.show_label {
+                category_labels.push(LaidXYText {
+                    text: name.clone(),
+                    x: coord,
+                    y: plot_y + plot_h + x_tick + x_label_pad + x_label_size * 0.5,
+                    size: x_label_size,
+                    anchor: XYAnchor::Middle,
+                    hue: None,
+                    inside: false,
+                });
+            }
+        }
+    }
+    if chart.horizontal {
+        if y_style.show_axis_line {
+            axis_lines.push(LaidXYSegment {
+                x1: plot_x,
+                y1: plot_y + plot_h,
+                x2: plot_x + plot_w,
+                y2: plot_y + plot_h,
+            });
+        }
+        if x_style.show_axis_line {
+            axis_lines.push(LaidXYSegment {
+                x1: plot_x,
+                y1: plot_y,
+                x2: plot_x,
+                y2: plot_y + plot_h,
+            });
+        }
+    } else {
+        if y_style.show_axis_line {
+            axis_lines.push(LaidXYSegment {
+                x1: plot_x,
+                y1: plot_y,
+                x2: plot_x,
+                y2: plot_y + plot_h,
+            });
+        }
+        if x_style.show_axis_line {
+            axis_lines.push(LaidXYSegment {
+                x1: plot_x,
+                y1: plot_y + plot_h,
+                x2: plot_x + plot_w,
+                y2: plot_y + plot_h,
+            });
+        }
+    }
+    let x_title = x_show_title.then(|| {
+        if horizontal {
+            LaidXYText {
+                text: chart.x.title.clone(),
+                x: plot_x,
+                y: plot_y - x_title_pad - x_title_size * 0.5,
+                size: x_title_size,
+                anchor: XYAnchor::Start,
+                hue: None,
+                inside: false,
+            }
+        } else {
+            LaidXYText {
+                text: chart.x.title.clone(),
+                x: plot_x + plot_w * 0.5,
+                y: plot_y
+                    + plot_h
+                    + x_tick
+                    + if x_style.show_label {
+                        category_label_h + x_label_pad
+                    } else {
+                        0.0
+                    }
+                    + x_title_pad
+                    + x_title_size * 0.5,
+                size: x_title_size,
+                anchor: XYAnchor::Middle,
+                hue: None,
+                inside: false,
+            }
+        }
+    });
+    let y_title = y_show_title.then(|| {
+        if horizontal {
+            LaidXYText {
+                text: chart.y.title.clone(),
+                x: plot_x + plot_w * 0.5,
+                y: plot_y
+                    + plot_h
+                    + y_tick
+                    + if y_style.show_label {
+                        value_label_h + y_label_pad
+                    } else {
+                        0.0
+                    }
+                    + y_title_pad
+                    + y_title_size * 0.5,
+                size: y_title_size,
+                anchor: XYAnchor::Middle,
+                hue: None,
+                inside: false,
+            }
+        } else {
+            LaidXYText {
+                text: chart.y.title.clone(),
+                x: plot_x,
+                y: plot_y - y_title_pad - y_title_size * 0.5,
+                size: y_title_size,
+                anchor: XYAnchor::Start,
+                hue: None,
+                inside: false,
+            }
+        }
+    });
+    let band = if horizontal { plot_h } else { plot_w } / count.max(1) as f64;
+    let thick = band * 0.6 / bars_count.max(1) as f64;
+    let bar_span = (thick - 2.0).max(1.0);
+    let mut bars = Vec::new();
+    let mut bar_ordinal = 0usize;
+    for (series_index, series) in chart.series.iter().enumerate() {
+        if !series.bar {
+            continue;
+        }
+        let hue = palette_hue(series_index);
+        let peak = series
+            .values
+            .iter()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max);
+        for (index, &value) in series.values.iter().enumerate() {
+            if index >= count {
+                break;
+            }
+            let u0 = band * index as f64 + band * (1.0 - 0.6) * 0.5 + thick * bar_ordinal as f64;
+            let category_start = (if horizontal { plot_y } else { plot_x }) + u0;
+            let coord = value_coord(value);
+            let (x, y, w, h) = if horizontal {
+                (
+                    baseline.min(coord),
+                    category_start,
+                    (coord - baseline).abs(),
+                    bar_span,
+                )
+            } else {
+                (
+                    category_start,
+                    baseline.min(coord),
+                    bar_span,
+                    (coord - baseline).abs(),
+                )
+            };
+            let emphasized = bars_count > 1 || value == peak;
+            let label = chart.show_data_label.then(|| {
+                let inside = !chart.show_data_label_outside_bar;
+                let text = xy_number(value);
+                let (x, y, anchor) = if inside {
+                    (x + w * 0.5, y + h * 0.5, XYAnchor::Middle)
+                } else if horizontal {
+                    if value >= low {
+                        (x + w + data_size * 0.45, y + h * 0.5, XYAnchor::Start)
+                    } else {
+                        (x - data_size * 0.45, y + h * 0.5, XYAnchor::End)
+                    }
+                } else if value >= low {
+                    (x + w * 0.5, y - data_size * 0.55, XYAnchor::Middle)
+                } else {
+                    (x + w * 0.5, y + h + data_size * 0.55, XYAnchor::Middle)
+                };
+                LaidXYText {
+                    text,
+                    x,
+                    y,
+                    size: data_size,
+                    anchor,
+                    hue: Some(hue),
+                    inside,
+                }
+            });
+            bars.push(LaidXYBar {
+                x,
+                y,
+                w,
+                h,
+                hue,
+                emphasized,
+                label,
+            });
+        }
+        bar_ordinal += 1;
+    }
+    let mut lines = Vec::new();
+    let mut line_ordinal = 0usize;
+    for (series_index, series) in chart.series.iter().enumerate() {
+        if series.bar {
+            continue;
+        }
+        let hue = palette_hue(series_index);
+        let mut points = Vec::new();
+        for (index, &value) in series.values.iter().enumerate() {
+            if index >= count {
+                break;
+            }
+            let category = category_coord(index);
+            let value_axis = value_coord(value);
+            points.push(if horizontal {
+                Point::new(value_axis, category)
+            } else {
+                Point::new(category, value_axis)
+            });
+        }
+        let mut labels = Vec::new();
+        for (index, point) in points.iter().enumerate() {
+            let Some(Some(label)) = series.labels.get(index) else {
+                continue;
+            };
+            if label.trim().is_empty() {
+                continue;
+            }
+            let (x, y, anchor) = if horizontal {
+                (point.x + data_size * 0.5, point.y, XYAnchor::Start)
+            } else {
+                (point.x, point.y - data_size * 0.65, XYAnchor::Middle)
+            };
+            labels.push(LaidXYText {
+                text: label.clone(),
+                x,
+                y,
+                size: data_size,
+                anchor,
+                hue: Some(hue),
+                inside: false,
+            });
+        }
+        lines.push(LaidXYLine {
+            hue,
+            points,
+            emphasized: line_ordinal == 0,
+            dot_radius: font * 0.28,
+            labels,
+        });
+        line_ordinal += 1;
+    }
+    Layout {
+        width: width.max(margin * 2.0),
+        height: height.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::XYChart(XYChartLayout {
+            x: margin,
+            y: margin,
+            w: (width - margin * 2.0).max(1.0),
+            h: (height - margin * 2.0).max(1.0),
+            plot_x,
+            plot_y,
+            plot_w,
+            plot_h,
+            horizontal,
+            value_baseline: baseline,
+            grid,
+            axis_lines,
+            tick_marks,
+            value_labels,
+            category_labels,
+            x_title,
+            y_title,
+            bars,
+            lines,
+            legend,
+            grid_width: 1.0 * unit,
+            tick_width: chart.y_style.tick_width.min(chart.x_style.tick_width) * unit,
+            axis_width: chart
+                .y_style
+                .axis_line_width
+                .min(chart.x_style.axis_line_width)
+                * unit,
         })),
     }
 }

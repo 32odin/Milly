@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `xychart`/`xychart-beta` parse orientation, title, x/y axes, named bar/line
+  series with per-point line labels and bar data labels, plus nested
+  `config.xyChart` axis/palette options; layout computes ticks, grid, bars,
+  line points/areas and legends.
 - `kanban` parses id/bracket columns and cards, indentation nesting, `@{...}`
   ticket/assigned/priority metadata and `ticketBaseUrl` into
   `Kanban`/`FamilyModel::Kanban`; layout wraps task text and places header
