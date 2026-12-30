@@ -86,6 +86,8 @@ pub(super) const TIMELINE_DOT: f64 = size::SPACE_6;
 pub(super) const TIMELINE_CARD_RADIUS: f64 = size::RADIUS_2XL;
 pub(super) const TIMELINE_CHIP_RADIUS: f64 = size::RADIUS_LG;
 
+pub(super) const PACKET_CELL_RADIUS: f64 = size::RADIUS_2XL;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

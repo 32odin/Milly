@@ -15,6 +15,7 @@ mod data;
 mod event;
 mod ishikawa;
 pub mod layout;
+mod packet;
 mod railroad;
 pub mod svg;
 mod timeline;
@@ -451,6 +452,21 @@ pub struct Timeline {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct PacketField {
+    pub start: usize,
+    pub end: usize,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Packet {
+    pub fields: Vec<PacketField>,
+    pub bits_per_row: usize,
+    pub show_bits: bool,
+    pub descending: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -461,6 +477,7 @@ pub enum FamilyModel {
     Data(DataDiagram),
     EventModeling(EventModel),
     Timeline(Timeline),
+    Packet(Packet),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -512,6 +529,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = timeline::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = packet::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3519,6 +3539,113 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_packet_fields_rows_bit_order_and_config() {
+        let model = scene(
+            "packet\ntitle UDP Packet\n+16: \"Source Port\"\n+16: \"Destination Port\"\n32-47: \"Length\"\n48-63: \"Checksum\"\n64-95: \"Data (variable length)\"\n",
+        );
+        assert_eq!(model.family, "packet");
+        assert_eq!(model.title.as_deref(), Some("UDP Packet"));
+        let packet = match &model.model {
+            Some(FamilyModel::Packet(packet)) => packet,
+            _ => panic!("packet model"),
+        };
+        assert_eq!(packet.bits_per_row, 32);
+        assert!(packet.show_bits);
+        assert!(!packet.descending);
+        let ranges: Vec<(usize, usize)> = packet
+            .fields
+            .iter()
+            .map(|field| (field.start, field.end))
+            .collect();
+        assert_eq!(ranges, [(0, 15), (16, 31), (32, 47), (48, 63), (64, 95)]);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let packet_layout = match &laid.model {
+            Some(layout::FamilyLayout::Packet(layout)) => layout,
+            _ => panic!("packet layout"),
+        };
+        assert_eq!(packet_layout.bits_per_row, 32);
+        assert_eq!(packet_layout.cells.len(), 5);
+        assert!(packet_layout.cells[1].x > packet_layout.cells[0].x);
+        assert!(packet_layout.cells[2].y > packet_layout.cells[0].y);
+        assert_eq!(packet_layout.bit_labels[0].text, "0");
+        assert_eq!(
+            packet_layout
+                .bit_labels
+                .last()
+                .map(|label| label.text.as_str()),
+            Some("95")
+        );
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "UDP Packet",
+            "Source Port",
+            "Destination Port",
+            "Data (variable length)",
+            "0-15",
+            "64-95",
+            "0",
+            "95",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "packet svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let mirrored = scene(
+            "---\nconfig:\n  packet:\n    showBits: true\n    bitOrder: descending\n    bitsPerRow: 16\n---\npacket\n0-7: \"DATA\"\n8-11: \"TYPE\"\n12: \"EN\"\n13-15: \"RESERVED\"\n",
+        );
+        let packet = match &mirrored.model {
+            Some(FamilyModel::Packet(packet)) => packet,
+            _ => panic!("packet model"),
+        };
+        assert_eq!(packet.bits_per_row, 16);
+        assert!(packet.descending);
+        let laid = layout::layout(
+            &mirrored,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let packet_layout = match &laid.model {
+            Some(layout::FamilyLayout::Packet(layout)) => layout,
+            _ => panic!("packet layout"),
+        };
+        let cell = |name: &str| {
+            packet_layout
+                .cells
+                .iter()
+                .find(|cell| cell.name.text == name)
+                .unwrap_or_else(|| panic!("missing cell {name}"))
+        };
+        assert!(cell("RESERVED").x < cell("TYPE").x);
+        assert!(cell("TYPE").x < cell("DATA").x);
+        assert_eq!(packet_layout.bit_labels[0].text, "0");
+        assert_eq!(packet_layout.bit_labels.last().unwrap().text, "15");
+        assert!(
+            packet_layout.bit_labels[0].x > packet_layout.bit_labels.last().unwrap().x,
+            "descending order mirrors bit numbers left-to-right"
+        );
+
+        let no_bits =
+            scene("---\nconfig:\n  packet:\n    showBits: false\n---\npacket\n+8: \"Byte\"\n");
+        let laid = layout::layout(
+            &no_bits,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let packet_layout = match &laid.model {
+            Some(layout::FamilyLayout::Packet(layout)) => layout,
+            _ => panic!("packet layout"),
+        };
+        assert!(packet_layout.bit_labels.is_empty());
     }
 
     #[test]

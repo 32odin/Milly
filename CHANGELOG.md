@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Packet:** `packet`/`packet-beta` now parse explicit and
+  `+count` bit ranges, title and `bitsPerRow`/`showBits`/`bitOrder` config
+  through `milly-mermaid`; layout splits fields across rows with true
+  sub-ranges, mirrors rows and per-row bit labels for descending order, and
+  native Next/SVG export share the layout with shared tokens. Gallery,
+  official fixture, parser/layout/SVG/export tests, comparison case and docs
+  included; Classic keeps its legacy Packet renderer.
 - **Mermaid Next Timeline:** `timeline` now parses title, sections, periods
   with multiple events/continuation lines, `<br>` breaks, LR/TD directions and
   `disableMulticolor` config through `milly-mermaid`; the shared layout draws

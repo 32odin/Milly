@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `packet` / `packet-beta` parses explicit/single/`+count` bit ranges, title,
+  `bitsPerRow`, `showBits` and `bitOrder: descending` into `Packet`; layout
+  splits fields at row boundaries, mirrors rows/labels for descending order
+  and paints hue cells with fitted names/ranges and SVG output.
 - `timeline` parses LR/TD timelines with title, sections (shared hue schemes,
   `disableMulticolor`), periods with multiple events/continuation lines and
   `<br>` breaks into a neutral model; layout renders alternating period cards

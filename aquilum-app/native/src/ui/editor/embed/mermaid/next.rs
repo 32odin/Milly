@@ -7,8 +7,8 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    Options, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout, TimelineLayout,
-    TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    Options, PacketLayout, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout,
+    TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -815,6 +815,56 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
     }
 }
 
+fn paint_packet(canvas: &mut Canvas, packet: &PacketLayout) {
+    for label in &packet.bit_labels {
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(label.x, label.y),
+                label.text.as_str(),
+                label.size,
+                SECONDARY,
+            )
+            .mono(),
+        );
+    }
+    for cell in &packet.cells {
+        let hue = super::hue(cell.hue);
+        let rect = masonry::kurbo::Rect::new(
+            cell.x,
+            cell.y,
+            cell.x + cell.w,
+            cell.y + cell.h,
+        );
+        let radius = style::radius(style::PACKET_CELL_RADIUS);
+        node_shadow(canvas, rect, radius);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, radius),
+            Some(Tone::Role(hue, Look::Solid)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(cell.name.x, cell.name.y),
+                cell.name.text.as_str(),
+                cell.name.size,
+                ON_FILL,
+            )
+            .bold()
+            .start(0.0),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(cell.range.x, cell.range.y),
+                cell.range.text.as_str(),
+                cell.range.size,
+                ON_FILL,
+            )
+            .mono()
+            .start(0.0),
+        );
+    }
+}
+
 fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout) {
     for segment in &timeline.axis {
         let from = super::hue(segment.from_tone);
@@ -1445,6 +1495,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model),
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline),
+            FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

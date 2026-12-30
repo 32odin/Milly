@@ -371,6 +371,12 @@ fn mermaid_engine_compare() {
             "timeline\n    title History of Social Media\n    section 2000s\n        2002 : LinkedIn\n        2004 : Facebook : Google\n            : Instagram\n    section 2010s\n        2010 : Pinterest\n        2012 : Snapchat",
             "https://mermaid.ai/open-source/syntax/timeline.html",
         ),
+        (
+            "packet-bits",
+            "Packet — биты и порядок строк",
+            "---\nconfig:\n  packet:\n    bitsPerRow: 16\n    bitOrder: descending\n---\npacket\ntitle TCP Header Bits\n0-7: \"DATA\"\n8-11: \"TYPE\"\n12: \"EN\"\n13-15: \"RESERVED\"\n16-31: \"SEQUENCE\"\n32-47: \"ACK\"",
+            "https://mermaid.ai/open-source/syntax/packet.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

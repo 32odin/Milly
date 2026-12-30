@@ -579,6 +579,17 @@ mod tests {
         for expected in ["History", "Web", "Social", "2002", "LinkedIn", "2004", "Facebook", "Google", "Instagram", "linearGradient"] {
             assert!(timeline.contains(expected), "Next Timeline SVG missing {expected:?}: {timeline}");
         }
+        let packet = mermaid_svg_with_appearance(
+            "---\nconfig:\n  packet:\n    bitsPerRow: 16\n    bitOrder: descending\n---\npacket\ntitle TCP Packet\n0-7: \"DATA\"\n8-11: \"TYPE\"\n12: \"EN\"\n13-15: \"RESERVED\"",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("packet svg");
+        for expected in ["TCP Packet", "DATA", "TYPE", "EN", "RESERVED", "0-7", "13-15", "0", "15"] {
+            assert!(packet.contains(expected), "Next Packet SVG missing {expected:?}: {packet}");
+        }
     }
 
     #[test]

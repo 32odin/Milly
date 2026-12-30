@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Packet Next end-to-end slice: `packet`/`packet-beta` parse
+    explicit/single/`+count` ranges, `bitsPerRow`, `showBits` and
+    `bitOrder: descending` config into `Packet`/`FamilyModel::Packet`; layout
+    splits fields across rows preserving real sub-ranges, mirrors rows and bit
+    labels for descending order and paints hue cells with fitted labels;
+    native Next and SVG/export use shared tokens. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy Packet renderer.
   - [x] Wave 1 Timeline Next end-to-end slice: `timeline` parses title,
     sections, periods with multiple events and continuation lines, `<br>`
     breaks, LR/TD directions and `disableMulticolor` config into

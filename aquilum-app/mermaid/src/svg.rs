@@ -6,8 +6,8 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    LaidGroup, Layout, PlacedNode, Point, RailroadBoxKind, RailroadLayout, RoutedEdge,
-    TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    LaidGroup, Layout, PacketLayout, PlacedNode, Point, RailroadBoxKind, RailroadLayout,
+    RoutedEdge, TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -110,6 +110,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Fishbone(fishbone) => fishbone_svg(fishbone, theme, &mut out),
             FamilyLayout::Tree(tree) => tree_svg(tree, theme, &mut out),
             FamilyLayout::Timeline(timeline) => timeline_svg(timeline, theme, &mut out),
+            FamilyLayout::Packet(packet) => packet_svg(packet, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1377,6 +1378,58 @@ fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
                 escape(&line.text)
             );
         }
+    }
+}
+
+fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
+    for label in &packet.bit_labels {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            label.x,
+            label.y,
+            label.size,
+            escape(&theme.muted),
+            escape(&label.text)
+        );
+    }
+    for cell in &packet.cells {
+        let color = timeline_color(cell.hue, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.22\" stroke=\"{}\" stroke-opacity=\"0.7\"/>",
+            cell.x,
+            cell.y,
+            cell.w,
+            cell.h,
+            escape(color),
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            cell.name.x,
+            cell.name.y,
+            cell.name.size,
+            escape(&theme.text),
+            escape(&cell.name.text)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            cell.range.x,
+            cell.range.y,
+            cell.range.size,
+            escape(&theme.muted),
+            escape(&cell.range.text)
+        );
     }
 }
 

@@ -540,6 +540,47 @@ pub struct TimelineLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidPacketText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidPacketCell {
+    pub field_index: usize,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub name: LaidPacketText,
+    pub range: LaidPacketText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidPacketBitLabel {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PacketLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub bits_per_row: usize,
+    pub show_bits: bool,
+    pub descending: bool,
+    pub cells: Vec<LaidPacketCell>,
+    pub bit_labels: Vec<LaidPacketBitLabel>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -550,6 +591,7 @@ pub enum FamilyLayout {
     Data(DataLayout),
     EventModeling(EventModelLayout),
     Timeline(TimelineLayout),
+    Packet(PacketLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -658,6 +700,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Timeline(timeline)) => {
             return layout_timeline(timeline, scene, measure, options);
+        }
+        Some(FamilyModel::Packet(packet)) => {
+            return layout_packet(packet, measure, options);
         }
         None => {}
     }
@@ -1759,6 +1804,155 @@ fn timeline_wrap(
         lines.push(String::new());
     }
     lines
+}
+
+fn layout_packet(packet: &crate::Packet, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let bits_per_row = packet.bits_per_row.max(1);
+    let cell_w = (font * 1.28).max(15.0);
+    let cell_gap = (font * 0.28).max(2.0);
+    let row_h = (font * 3.7).max(46.0);
+    let row_gap = (font * 0.55).max(4.0);
+    let bit_size = (font * 0.78).max(9.0);
+    let bit_h = if packet.show_bits {
+        bit_size * 1.6
+    } else {
+        0.0
+    };
+    let row_stride = bit_h + row_h + row_gap;
+    let max_end = packet.fields.iter().map(|field| field.end).max();
+    let rows = max_end.map(|end| end / bits_per_row + 1).unwrap_or(0);
+    let total_w = if rows == 0 {
+        margin * 2.0
+    } else {
+        margin * 2.0 + bits_per_row as f64 * cell_w - cell_gap
+    };
+    let total_h = if rows == 0 {
+        margin * 2.0
+    } else {
+        margin * 2.0 + rows as f64 * row_stride - row_gap
+    };
+    let mut cells = Vec::new();
+    let mut bit_labels = Vec::new();
+    if rows > 0 {
+        if packet.show_bits {
+            let max_bits = max_end.unwrap_or_default() + 1;
+            for row in 0..rows {
+                let row_start = row * bits_per_row;
+                let row_bits = max_bits.saturating_sub(row_start).min(bits_per_row);
+                if row_bits == 0 {
+                    continue;
+                }
+                let mut locals: Vec<usize> = (0..row_bits).step_by(4).collect();
+                let last = row_bits - 1;
+                if locals.last().copied() != Some(last) {
+                    locals.push(last);
+                }
+                for local in locals {
+                    let bit = row_start + local;
+                    let col = if packet.descending {
+                        bits_per_row - 1 - local
+                    } else {
+                        local
+                    };
+                    bit_labels.push(LaidPacketBitLabel {
+                        text: bit.to_string(),
+                        x: margin + col as f64 * cell_w + cell_w / 2.0,
+                        y: margin + row as f64 * row_stride + bit_h / 2.0,
+                        size: bit_size,
+                    });
+                }
+            }
+        }
+        let inset_x = (font * 0.42).max(4.0);
+        let preferred_name = font * 0.92;
+        let preferred_range = font * 0.74;
+        for (field_index, field) in packet.fields.iter().enumerate() {
+            let mut bit = field.start;
+            while bit <= field.end {
+                let row = bit / bits_per_row;
+                let row_start = row * bits_per_row;
+                let segment_end = field.end.min(row_start + bits_per_row - 1);
+                let first_local = bit - row_start;
+                let last_local = segment_end - row_start;
+                let (col_start, col_end) = if packet.descending {
+                    (
+                        bits_per_row - 1 - last_local,
+                        bits_per_row - 1 - first_local,
+                    )
+                } else {
+                    (first_local, last_local)
+                };
+                let x = margin + col_start as f64 * cell_w;
+                let w = (col_end - col_start + 1) as f64 * cell_w - cell_gap;
+                let y = margin + row as f64 * row_stride + bit_h;
+                let h = row_h;
+                let available = (w - inset_x * 2.0).max(1.0);
+                let name_size = fit_font_size(&field.name, available, preferred_name, &mut measure);
+                let range_text = if bit == segment_end {
+                    bit.to_string()
+                } else {
+                    format!("{bit}-{segment_end}")
+                };
+                let range_size =
+                    fit_font_size(&range_text, available, preferred_range, &mut measure);
+                cells.push(LaidPacketCell {
+                    field_index,
+                    hue: field_index,
+                    x,
+                    y,
+                    w,
+                    h,
+                    name: LaidPacketText {
+                        text: field.name.clone(),
+                        x: x + inset_x,
+                        y: y + h * 0.36,
+                        size: name_size,
+                    },
+                    range: LaidPacketText {
+                        text: range_text,
+                        x: x + inset_x,
+                        y: y + h * 0.74,
+                        size: range_size,
+                    },
+                });
+                bit = segment_end + 1;
+            }
+        }
+    }
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Packet(PacketLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            bits_per_row,
+            show_bits: packet.show_bits,
+            descending: packet.descending,
+            cells,
+            bit_labels,
+        })),
+    }
+}
+
+fn fit_font_size(
+    text: &str,
+    available: f64,
+    preferred: f64,
+    measure: &mut dyn FnMut(&str, f64) -> (f64, f64),
+) -> f64 {
+    let width = measure(text, preferred).0;
+    if width <= available || width <= 0.0 {
+        preferred
+    } else {
+        (preferred * available / width).max(6.5)
+    }
 }
 
 struct TimelineCardBuild {
