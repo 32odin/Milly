@@ -49,6 +49,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     };
     let mut title = metadata.get("title").cloned();
     let mut pending_evolves: Vec<(String, f64)> = Vec::new();
+    let mut pending_trends: Vec<(String, f64, f64)> = Vec::new();
     let lines: Vec<String> = body[header_index + 1..]
         .iter()
         .map(|line| strip_comment(line).to_owned())
@@ -167,6 +168,14 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             continue;
         }
+        if let Some((name, x, y)) = parse_trend(line) {
+            if let Some(node) = map.nodes.iter_mut().find(|node| node.name == name) {
+                node.trend = Some((x, y));
+            } else {
+                pending_trends.push((name, x, y));
+            }
+            continue;
+        }
         if let Some(link) = parse_link(line) {
             map.links.push(link);
         }
@@ -174,6 +183,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     for (name, target) in pending_evolves {
         if let Some(node) = map.nodes.iter_mut().find(|node| node.name == name) {
             node.evolved_to = Some(target);
+        }
+    }
+    for (name, x, y) in pending_trends {
+        if let Some(node) = map.nodes.iter_mut().find(|node| node.name == name) {
+            node.trend = Some((x, y));
         }
     }
     Some(Scene {
@@ -304,8 +318,30 @@ fn parse_node(rest: &str, kind: WardleyNodeKind) -> Option<WardleyNode> {
         label_offset,
         decorators,
         evolved_to: None,
+        trend: None,
         pipeline: Vec::new(),
     })
+}
+
+fn parse_trend(line: &str) -> Option<(String, f64, f64)> {
+    let at = line.find("-.-")?;
+    if line[at + 3..].trim_start().starts_with('>') {
+        return None;
+    }
+    let name = unquote(line[..at].trim());
+    if name.is_empty() {
+        return None;
+    }
+    let rest = line[at + 3..].trim();
+    let close = rest.find(')')?;
+    let open = rest.find('(')?;
+    if close <= open {
+        return None;
+    }
+    let (x, y) = rest[open + 1..close].split_once(',')?;
+    let x = x.trim().parse::<f64>().ok()?;
+    let y = y.trim().parse::<f64>().ok()?;
+    (x.is_finite() && y.is_finite()).then_some((name, x, y))
 }
 
 fn parse_pipeline_item(rest: &str) -> Option<WardleyPipelineItem> {

@@ -3774,6 +3774,18 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
         );
         arrowhead(canvas, evolution.points[1], evolution.points[0], Hue::Danger, false);
     }
+    for trend in &wardley.trends {
+        let pen = Pen::new(Tone::Ink(Hue::Success), LINK).dashed();
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(trend.points[0].x, trend.points[0].y),
+                masonry::kurbo::Point::new(trend.points[1].x, trend.points[1].y),
+            ),
+            None,
+            Some(pen),
+        );
+        arrowhead(canvas, trend.points[1], trend.points[0], Hue::Success, false);
+    }
     for note in &wardley.notes {
         let rect = masonry::kurbo::Rect::new(note.x, note.y, note.x + note.w, note.y + note.h);
         canvas.shape(

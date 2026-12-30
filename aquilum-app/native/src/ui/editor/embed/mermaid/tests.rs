@@ -410,6 +410,24 @@ fn gitgraph_commit_labels_rotate_unless_disabled() {
 }
 
 #[test]
+fn wardley_trend_indicator_paints_dashed_success_arrow() {
+    let drawing = draw(
+        "wardley-beta\ncomponent API [0.55, 0.60]\nAPI -.- (0.80, 0.70)\n",
+        700.0,
+    )
+    .unwrap();
+    use crate::ui::editor::embed::panel::Tone as Hue;
+    use crate::ui::editor::embed::shade::{Look, Shade};
+    assert!(
+        drawing.items.iter().any(|item| matches!(
+            item,
+            Item::Path(_, Paint::Shade(Shade { hue: Hue::Success, look: Look::Line(None), .. }), Some(_))
+        )),
+        "trend indicator should draw with the shared success hue"
+    );
+}
+
+#[test]
 fn class_composition_uses_filled_diamond_marker() {
     let drawing = draw(
         "classDiagram\n    class Service\n    class Repo\n    Service *-- Repo : owns\n",

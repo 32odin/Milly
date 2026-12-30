@@ -60,7 +60,7 @@ below uses the same Next pipeline in the editor and in export.
 | TreeView | `treeView.html` | yes | `treeView`/`treeView-beta`; indentation and box-drawing, annotations (`icon`, `:::`/`highlight`, `##` description), `showIcons`, tree layout/connectors, gallery and official fixture |
 | Use Case | `usecase.html` | yes | `usecase`/`usecase-beta`; actors/variants/business/stereotypes, use cases, system boundaries/package tabs, notes, JSON tables, associations/include/extend/generalization; gallery and official fixture |
 | Venn | `venn.html` | yes | `venn`/`venn-beta`; sets/labels/sizes, nested `text` nodes, 2–3+ set overlaps, union region label placement, style parsing; gallery and official fixture |
-| Wardley | `wardley.html` | yes | `wardley`/`wardley-beta`; anchors/components, visibility/evolution map, decorators/inertia, pipelines, dependency/flow links, evolution arrows, notes, numbered annotations, accelerators/deaccelerators, custom stages/size; gallery and official fixture |
+| Wardley | `wardley.html` | yes | `wardley`/`wardley-beta`; anchors/components, visibility/evolution map, decorators/inertia, pipelines, dependency/flow links, evolution arrows, `-.- (x, y)` trend indicators, notes, numbered annotations, accelerators/deaccelerators, custom stages/size; gallery and official fixture |
 
 Cross-family features such as Embedded Diagrams and Grid Layout are tracked
 separately from individual diagram families once the shared parser/model layer

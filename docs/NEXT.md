@@ -31,6 +31,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Class composition marker: `*` relations use a dedicated filled
     diamond end marker (`End::Diamond`) in shared model/SVG/native instead of
     the cross approximation; tests/docs updated.
+  - [x] Wardley trend indicators: `Component -.- (x, y)` parses standard
+    `(evolution, visibility)` coordinates and renders a dashed success arrow
+    from the component in layout/SVG/native; tests/docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

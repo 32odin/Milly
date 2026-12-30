@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Wardley trend indicators:** `Component -.- (x, y)` now parses
+  standard `(evolution, visibility)` coordinates and draws a dashed
+  success-colored arrow to the predicted position in shared layout/SVG/native;
+  tests/docs updated.
 - **Mermaid Class composition marker:** `*` relation ends now parse as a
   dedicated `End::Diamond` and render as a filled diamond in SVG/native
   instead of sharing the cross marker; tests/docs updated.

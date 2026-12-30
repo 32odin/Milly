@@ -602,6 +602,17 @@ fn wardley_svg(wardley: &WardleyLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.accent)
         );
     }
+    for trend in &wardley.trends {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" data-role=\"trend\" stroke=\"{}\" stroke-width=\"1.5\" stroke-dasharray=\"2 3\" marker-end=\"url(#arrow)\"/>",
+            trend.points[0].x,
+            trend.points[0].y,
+            trend.points[1].x,
+            trend.points[1].y,
+            escape(&theme.success)
+        );
+    }
     for note in &wardley.notes {
         let _ = writeln!(
             out,

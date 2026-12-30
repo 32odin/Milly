@@ -43,7 +43,7 @@ regression test in `milly-mermaid` and/or `milly-export`.
 | Use Case | audited | Multiline Markdown labels and multiline `@{…}` metadata are parsed as one statement; JSON tables apply last-value-wins with first source position and decode surrogate pairs; circle/cross markers at relationship start | Markdown markers render literally in plain labels; actor `awesome`/`icon` variants use simplified glyphs; style/class paint is not applied |
 | Ishikawa | audited | None needed | None found in documented syntax |
 | Venn | audited | None needed | None found in documented syntax |
-| Wardley | audited | None needed for the audited constructs | Documented trend indicators (`Component -.- (x, y)`) are not parsed/rendered yet |
+| Wardley | audited | Parses trend indicators `Component -.- (x, y)` in standard `(x, y)` = `(evolution, visibility)` order and renders a dashed success-colored arrow to the predicted position | None found for the audited constructs |
 | Cynefin | audited | None needed | None found; `seed` is visually irrelevant because layout is deterministic |
 | Railroad | audited | None needed | None found in documented EBNF/ABNF/PEG/IR syntax |
 | Agentflow | audited | None needed | Non-visual metadata keys (`labelType`, `algorithm`, diagnostics) are preserved as metadata only |

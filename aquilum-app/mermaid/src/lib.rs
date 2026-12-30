@@ -211,6 +211,9 @@ pub struct WardleyNode {
     pub label_offset: Option<(f64, f64)>,
     pub decorators: Vec<String>,
     pub evolved_to: Option<f64>,
+    /// Predicted future position in standard `(x, y)` coordinates:
+    /// `x` is evolution and `y` is visibility.
+    pub trend: Option<(f64, f64)>,
     pub pipeline: Vec<WardleyPipelineItem>,
 }
 
@@ -3299,8 +3302,35 @@ mod tests {
     }
 
     #[test]
+    fn wardley_trend_indicator_renders_dashed_success_arrow() {
+        let model = scene("wardley-beta\ncomponent API [0.55, 0.60]\nAPI -.- (0.80, 0.70)\n");
+        let map = match &model.model {
+            Some(FamilyModel::Wardley(model)) => model,
+            _ => panic!("wardley model"),
+        };
+        assert_eq!(map.nodes[0].trend, Some((0.80, 0.70)));
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let layout = match &laid.model {
+            Some(layout::FamilyLayout::Wardley(layout)) => layout,
+            _ => panic!("wardley layout"),
+        };
+        assert_eq!(layout.trends.len(), 1);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        assert!(
+            svg.contains("data-role=\"trend\"")
+                && svg.contains("#16a34a")
+                && svg.contains("stroke-dasharray=\"2 3\""),
+            "{svg}"
+        );
+    }
+
+    #[test]
     fn parses_wardley_nodes_decorators_links_pipelines_evolve_and_annotations() {
-        let source = "---\ntitle: \"Tea Shop Value Chain\"\n---\nwardley-beta\ntitle Tea Shop Value Chain\nsize [1100, 800]\nevolution Genesis@0.25 -> Custom@0.5 -> Product / Converging@0.75 -> Commodity / Accepted@1.0\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] label [-40, 12] (build) (inertia)\ncomponent Kettle [0.43, 0.35]\ncomponent Power [0.10, 0.70]\npipeline Kettle {\n  component \"File System\" [0.25]\n  component \"Cloud DB\" [0.85]\n}\nBusiness -> \"Cup of Tea\"\nBusiness +> Kettle\nKettle +< Power\nPower +<> Business\nPower +'backup'> Kettle\nPower -> Power; label\nBusiness --> Kettle\nBusiness -.-> Power\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\nannotations [0.10, 0.90]\nannotation 1,[0.60, 0.65] \"Critical component\"\naccelerator \"AI Adoption\" [0.55, 0.25]\ndeaccelerator \"Legacy Constraints\" [0.15, 0.75]\n";
+        let source = "---\ntitle: \"Tea Shop Value Chain\"\n---\nwardley-beta\ntitle Tea Shop Value Chain\nsize [1100, 800]\nevolution Genesis@0.25 -> Custom@0.5 -> Product / Converging@0.75 -> Commodity / Accepted@1.0\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] label [-40, 12] (build) (inertia)\ncomponent Kettle [0.43, 0.35]\ncomponent Power [0.10, 0.70]\npipeline Kettle {\n  component \"File System\" [0.25]\n  component \"Cloud DB\" [0.85]\n}\nBusiness -> \"Cup of Tea\"\nBusiness +> Kettle\nKettle +< Power\nPower +<> Business\nPower +'backup'> Kettle\nPower -> Power; label\nBusiness --> Kettle\nBusiness -.-> Power\nKettle -.- (0.72, 0.55)\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\nannotations [0.10, 0.90]\nannotation 1,[0.60, 0.65] \"Critical component\"\naccelerator \"AI Adoption\" [0.55, 0.25]\ndeaccelerator \"Legacy Constraints\" [0.15, 0.75]\n";
         let scene = scene(source);
         assert_eq!(scene.family, "wardley");
         assert_eq!(scene.title.as_deref(), Some("Tea Shop Value Chain"));
@@ -3332,6 +3362,7 @@ mod tests {
         assert_eq!(kettle.pipeline[0].name, "File System");
         assert_eq!(kettle.pipeline[1].evolution, 0.85);
         assert_eq!(kettle.evolved_to, Some(0.62));
+        assert_eq!(kettle.trend, Some((0.72, 0.55)));
         let power = map.nodes.iter().find(|node| node.name == "Power").unwrap();
         assert_eq!(power.evolved_to, None);
         assert!(map.links.iter().any(|link| link.from == "Business"
@@ -3378,7 +3409,7 @@ mod tests {
     #[test]
     fn wardley_layout_and_svg_render_map_grid_nodes_and_arrows() {
         let scene = scene(
-            "wardley\ntitle Tea Shop Value Chain\nsize [1100, 600]\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] (build)\ncomponent Kettle [0.43, 0.35] (inertia)\npipeline Kettle {\n  component SQL DB [0.50]\n  component Cloud DB [0.85]\n}\nBusiness -> \"Cup of Tea\"\n\"Cup of Tea\" +'brew'> Kettle\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\naccelerator \"AI Adoption\" [0.55, 0.25]\nannotation 1,[0.60, 0.65] \"Critical component\"\n",
+            "wardley\ntitle Tea Shop Value Chain\nsize [1100, 600]\nanchor Business [0.95, 0.63]\ncomponent \"Cup of Tea\" [0.79, 0.61] (build)\ncomponent Kettle [0.43, 0.35] (inertia)\npipeline Kettle {\n  component SQL DB [0.50]\n  component Cloud DB [0.85]\n}\nBusiness -> \"Cup of Tea\"\n\"Cup of Tea\" +'brew'> Kettle\nKettle -.- (0.72, 0.55)\nevolve Kettle 0.62\nnote \"Standardising power\" [0.30, 0.49]\naccelerator \"AI Adoption\" [0.55, 0.25]\nannotation 1,[0.60, 0.65] \"Critical component\"\n",
         );
         let laid = layout::layout(
             &scene,
@@ -3395,6 +3426,19 @@ mod tests {
         assert_eq!(wardley.links.len(), 2);
         assert_eq!(wardley.pipelines.len(), 1);
         assert_eq!(wardley.evolutions.len(), 1);
+        assert_eq!(wardley.trends.len(), 1);
+        let kettle_layout = wardley
+            .nodes
+            .iter()
+            .find(|node| node.name == "Kettle")
+            .unwrap();
+        let trend = &wardley.trends[0];
+        assert_eq!(
+            trend.points[0],
+            layout::Point::new(kettle_layout.x, kettle_layout.y)
+        );
+        assert!(trend.points[1].x > trend.points[0].x);
+        assert!(trend.points[1].y < trend.points[0].y);
         assert_eq!(wardley.notes.len(), 1);
         assert_eq!(wardley.forces.len(), 1);
         assert!(wardley.annotation_box.is_some());

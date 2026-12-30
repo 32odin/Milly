@@ -229,6 +229,11 @@ pub struct LaidWardleyEvolution {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidWardleyTrend {
+    pub points: [Point; 2],
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidWardleyNote {
     pub text: String,
     pub x: f64,
@@ -285,6 +290,7 @@ pub struct WardleyLayout {
     pub links: Vec<LaidWardleyLink>,
     pub pipelines: Vec<LaidWardleyPipeline>,
     pub evolutions: Vec<LaidWardleyEvolution>,
+    pub trends: Vec<LaidWardleyTrend>,
     pub notes: Vec<LaidWardleyNote>,
     pub annotations: Vec<LaidWardleyAnnotationMarker>,
     pub annotation_box: Option<LaidWardleyAnnotationBox>,
@@ -2184,6 +2190,15 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
             })
         })
         .collect();
+    let trends = map
+        .nodes
+        .iter()
+        .filter_map(|node| {
+            node.trend.map(|(x, y)| LaidWardleyTrend {
+                points: [point(node.visibility, node.evolution), point(y, x)],
+            })
+        })
+        .collect();
     let mut notes = Vec::new();
     for note in &map.notes {
         let (tw, th) = measure(&note.text, options.font_size);
@@ -2297,6 +2312,7 @@ fn layout_wardley(map: &crate::Wardley, measure: Measure<'_>, options: Options) 
             links,
             pipelines,
             evolutions,
+            trends,
             notes,
             annotations,
             annotation_box,
