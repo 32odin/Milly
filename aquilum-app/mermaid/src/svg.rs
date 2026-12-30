@@ -13,8 +13,8 @@ use crate::layout::{
     XYChartLayout,
 };
 use crate::{
-    Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
-    WardleyNodeKind,
+    Appearance, CynefinDomain, End, EventFrameKind, IconGlyph, PathOp, Scene, Shape,
+    WardleyLinkKind, WardleyNodeKind,
 };
 
 #[derive(Debug, Clone)]
@@ -969,48 +969,217 @@ fn tree_svg(tree: &TreeLayout, theme: &SvgTheme, out: &mut String) {
     }
 }
 
-fn tree_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &mut String) {
-    let folder = icon == "folder";
-    let file = icon == "file";
-    if folder {
-        let _ = writeln!(
-            out,
-            "<path d=\"M {:.1} {:.1} h {:.1} l {:.1} {:.1} h {:.1} v {:.1} h -{:.1} z\" fill=\"{}\"/>",
-            x,
-            y + size * 0.2,
-            size * 0.36,
-            size * 0.14,
-            size * 0.14,
-            size * 0.50,
-            size * 0.80,
-            size,
-            escape(&theme.accent)
-        );
-    } else {
-        let _ = writeln!(
-            out,
-            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"2\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
-            x + 1.0,
-            y,
-            size - 2.0,
-            size,
-            escape(if file {
-                &theme.surface
-            } else {
-                &theme.surface_alt
-            }),
-            escape(if file { &theme.border } else { &theme.accent })
-        );
-        if !file {
+fn icon_glyph_svg(glyph: IconGlyph, cx: f64, cy: f64, size: f64, color: &str, out: &mut String) {
+    let x = cx - size / 2.0;
+    let y = cy - size / 2.0;
+    let s = size;
+    let c = escape(color);
+    match glyph {
+        IconGlyph::Folder => {
             let _ = writeln!(
                 out,
-                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.5\" fill=\"{}\"/>",
-                x + size / 2.0,
-                y + size / 2.0,
-                escape(&theme.accent)
+                "<path d=\"M {x:.1} {:.1} h {:.1} l {:.1} {:.1} h {:.1} v {:.1} h -{s:.1} z\" fill=\"{c}\"/>",
+                y + s * 0.2,
+                s * 0.36,
+                s * 0.14,
+                s * 0.14,
+                s * 0.5,
+                s * 0.8
+            );
+        }
+        IconGlyph::File => {
+            let _ = writeln!(
+                out,
+                "<path d=\"M {:.1} {:.1} h {:.1} l {:.1} {:.1} v {:.1} h -{s:.1} z M {:.1} {:.1} h {:.1} M {:.1} {:.1} h {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.2,
+                y + s * 0.08,
+                s * 0.4,
+                s * 0.18,
+                s * 0.18,
+                s * 0.72,
+                x + s * 0.32,
+                y + s * 0.58,
+                s * 0.36,
+                x + s * 0.32,
+                y + s * 0.76,
+                s * 0.26
+            );
+        }
+        IconGlyph::Code => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{s:.1}\" height=\"{s:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} l -{:.1} {:.1} l {:.1} {:.1} M {:.1} {:.1} l {:.1} {:.1} l -{:.1} {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.36,
+                cy - s * 0.14,
+                s * 0.12,
+                s * 0.14,
+                s * 0.12,
+                s * 0.14,
+                x + s * 0.64,
+                cy - s * 0.14,
+                s * 0.12,
+                s * 0.14,
+                s * 0.12,
+                s * 0.14
+            );
+        }
+        IconGlyph::Book => {
+            let _ = writeln!(
+                out,
+                "<path d=\"M {:.1} {:.1} h {:.1} v {:.1} h -{:.1} z M {:.1} {:.1} v {:.1} M {:.1} {:.1} h {:.1} M {:.1} {:.1} h {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.12,
+                y + s * 0.14,
+                s * 0.76,
+                s * 0.72,
+                s * 0.76,
+                x + s * 0.30,
+                y + s * 0.14,
+                s * 0.72,
+                x + s * 0.40,
+                y + s * 0.38,
+                s * 0.34,
+                x + s * 0.40,
+                y + s * 0.58,
+                s * 0.26
+            );
+        }
+        IconGlyph::Image => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{s:.1}\" height=\"{s:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><path d=\"M {:.1} {:.1} l {:.1} -{:.1} l {:.1} {:.1} l {:.1} -{:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.32,
+                y + s * 0.32,
+                s * 0.08,
+                x + s * 0.12,
+                y + s * 0.84,
+                s * 0.22,
+                s * 0.24,
+                s * 0.20,
+                s * 0.20,
+                s * 0.24,
+                s * 0.30
+            );
+        }
+        IconGlyph::Data => {
+            let _ = writeln!(
+                out,
+                "<ellipse cx=\"{cx:.1}\" cy=\"{:.1}\" rx=\"{:.1}\" ry=\"{:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} v {:.1} M {:.1} {:.1} v {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                y + s * 0.28,
+                s * 0.40,
+                s * 0.13,
+                x + s * 0.1,
+                y + s * 0.28,
+                s * 0.44,
+                x + s * 0.9,
+                y + s * 0.28,
+                s * 0.44
+            );
+        }
+        IconGlyph::Config => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{s:.1}\" height=\"{s:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} h {:.1} M {:.1} {:.1} h {:.1} M {:.1} {:.1} h {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.2,
+                y + s * 0.34,
+                s * 0.34,
+                x + s * 0.5,
+                y + s * 0.52,
+                s * 0.3,
+                x + s * 0.2,
+                y + s * 0.70,
+                s * 0.46
+            );
+        }
+        IconGlyph::User => {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{cx:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"{c}\"/>",
+                y + s * 0.34,
+                s * 0.16,
+                x + s * 0.24,
+                y + s * 0.56,
+                s * 0.52,
+                s * 0.32,
+                s * 0.16
+            );
+        }
+        IconGlyph::Git => {
+            let _ = writeln!(
+                out,
+                "<path d=\"M {:.1} {:.1} v {:.1} M {:.1} {:.1} l {:.1} -{:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.3\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/>",
+                x + s * 0.3,
+                y + s * 0.25,
+                s * 0.5,
+                x + s * 0.3,
+                y + s * 0.5,
+                s * 0.3,
+                s * 0.25,
+                x + s * 0.3,
+                y + s * 0.25,
+                s * 0.11,
+                x + s * 0.3,
+                y + s * 0.75,
+                s * 0.11,
+                x + s * 0.7,
+                y + s * 0.4,
+                s * 0.11
+            );
+        }
+        IconGlyph::Terminal => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{s:.1}\" height=\"{s:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} l {:.1} {:.1} l -{:.1} {:.1} M {:.1} {:.1} h {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.24,
+                y + s * 0.34,
+                s * 0.16,
+                s * 0.14,
+                s * 0.16,
+                s * 0.14,
+                x + s * 0.52,
+                y + s * 0.68,
+                s * 0.24
+            );
+        }
+        IconGlyph::Star => {
+            let points = star_points(cx, cy, size * 0.5, size * 0.2);
+            let _ = writeln!(out, "<polygon points=\"{points}\" fill=\"{c}\"/>");
+        }
+        IconGlyph::Unknown => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{s:.1}\" height=\"{s:.1}\" rx=\"2\" fill=\"{c}\" fill-opacity=\"0.15\" stroke=\"{c}\" stroke-width=\"1.2\"/><circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" fill=\"{c}\"/>",
+                s * 0.13
             );
         }
     }
+}
+
+fn star_points(cx: f64, cy: f64, outer: f64, inner: f64) -> String {
+    (0..8)
+        .map(|step| {
+            let angle = -std::f64::consts::FRAC_PI_2 + step as f64 * std::f64::consts::TAU / 8.0;
+            let radius = if step % 2 == 0 { outer } else { inner };
+            format!(
+                "{:.1},{:.1}",
+                cx + angle.cos() * radius,
+                cy + angle.sin() * radius
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn tree_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &mut String) {
+    let glyph = crate::icon_glyph(icon);
+    let color = match glyph {
+        IconGlyph::Folder | IconGlyph::Config => &theme.accent,
+        IconGlyph::File => &theme.border,
+        IconGlyph::Data => &theme.idea,
+        IconGlyph::Star => &theme.warning,
+        IconGlyph::User | IconGlyph::Git => &theme.info,
+        _ => &theme.accent,
+    };
+    icon_glyph_svg(glyph, x + size / 2.0, y + size / 2.0, size, color, out);
 }
 
 const AGENTFLOW_NODE_RADIUS: f64 = 12.0;
@@ -2268,25 +2437,15 @@ fn sequence_svg(sequence: &SequenceLayout, theme: &SvgTheme, out: &mut String) {
     }
 }
 
-fn mindmap_icon_svg(x: f64, y: f64, size: f64, theme: &SvgTheme, out: &mut String) {
-    let outer = size * 0.5;
-    let inner = size * 0.2;
-    let mut points = Vec::new();
-    for step in 0..8 {
-        let angle = -std::f64::consts::FRAC_PI_2 + step as f64 * std::f64::consts::TAU / 8.0;
-        let radius = if step % 2 == 0 { outer } else { inner };
-        points.push(format!(
-            "{:.1},{:.1}",
-            x + angle.cos() * radius,
-            y + angle.sin() * radius
-        ));
-    }
-    let _ = writeln!(
-        out,
-        "<polygon points=\"{}\" fill=\"{}\"/>",
-        points.join(" "),
-        escape(&theme.accent)
-    );
+fn mindmap_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &mut String) {
+    let glyph = crate::icon_glyph(icon);
+    let color = match glyph {
+        IconGlyph::Star => &theme.warning,
+        IconGlyph::Data => &theme.idea,
+        IconGlyph::User => &theme.info,
+        _ => &theme.accent,
+    };
+    icon_glyph_svg(glyph, x, y, size, color, out);
 }
 
 fn mindmap_svg(mindmap: &MindmapLayout, theme: &SvgTheme, out: &mut String) {
@@ -2392,8 +2551,8 @@ fn mindmap_svg(mindmap: &MindmapLayout, theme: &SvgTheme, out: &mut String) {
                 escape(&line.text)
             );
         }
-        if node.icon.is_some() {
-            mindmap_icon_svg(node.icon_x, node.icon_y, node.icon_size, theme, out);
+        if let Some(icon) = &node.icon {
+            mindmap_icon_svg(node.icon_x, node.icon_y, node.icon_size, icon, theme, out);
         }
     }
 }

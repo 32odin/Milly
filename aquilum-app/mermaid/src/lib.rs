@@ -73,6 +73,54 @@ pub enum Shape {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IconGlyph {
+    Folder,
+    File,
+    Code,
+    Book,
+    Image,
+    Data,
+    Config,
+    User,
+    Git,
+    Terminal,
+    Star,
+    Unknown,
+}
+
+pub fn icon_glyph(name: &str) -> IconGlyph {
+    let lower = name.trim().to_ascii_lowercase();
+    if lower.is_empty() {
+        return IconGlyph::Unknown;
+    }
+    let tail = lower.split_whitespace().last().unwrap_or(&lower);
+    let token = tail.rsplit([':', '/']).next().unwrap_or(tail);
+    let token = token.trim_start_matches("fa-");
+    if matches!(token, "folder" | "directory") || lower == "folder" {
+        return IconGlyph::Folder;
+    }
+    match token {
+        "file" | "default" => IconGlyph::File,
+        "typescript" | "ts" | "tsx" | "react" | "react-ts" | "javascript" | "js" | "jsx"
+        | "python" | "py" | "rust" | "rs" | "c" | "cpp" | "go" | "java" | "code" | "html"
+        | "css" | "vue" | "svelte" | "source" => IconGlyph::Code,
+        "book" | "markdown" | "md" | "readme" | "docs" | "document" | "notebook" => IconGlyph::Book,
+        "image" | "img" | "png" | "jpg" | "jpeg" | "svg" | "gif" | "photo" | "picture" => {
+            IconGlyph::Image
+        }
+        "database" | "db" | "mysql" | "postgres" | "postgresql" | "sql" | "sqlite" | "redis"
+        | "mongo" | "mongodb" => IconGlyph::Data,
+        "gear" | "settings" | "config" | "configuration" | "docker" | "package" | "npm"
+        | "yaml" | "yml" | "toml" | "json" | "lock" => IconGlyph::Config,
+        "user" | "person" | "account" | "profile" | "people" | "team" => IconGlyph::User,
+        "git" | "branch" | "merge" | "commit" => IconGlyph::Git,
+        "terminal" | "shell" | "bash" | "console" | "command" | "cli" => IconGlyph::Terminal,
+        "star" | "favorite" | "bookmark" | "wallet" | "tag" | "label" => IconGlyph::Star,
+        _ => IconGlyph::Unknown,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EdgeStyle {
     Solid,
     Dotted,
@@ -3343,6 +3391,56 @@ mod tests {
             icon("Dockerfile"),
             Some("material-icon-theme:docker".to_owned())
         );
+    }
+
+    #[test]
+    fn icon_glyph_registry_maps_common_names_and_renders_tree_and_mindmap_icons() {
+        use crate::IconGlyph;
+        for (name, glyph) in [
+            ("folder", IconGlyph::Folder),
+            ("file", IconGlyph::File),
+            ("logos:rust", IconGlyph::Code),
+            ("logos:typescript", IconGlyph::Code),
+            ("material-icon-theme:react-ts", IconGlyph::Code),
+            ("fa fa-book", IconGlyph::Book),
+            ("fa:user", IconGlyph::User),
+            ("material-icon-theme:docker", IconGlyph::Config),
+            ("custom:thing", IconGlyph::Unknown),
+        ] {
+            assert_eq!(icon_glyph(name), glyph, "{name}");
+        }
+        let tree = scene(
+            "---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n    src/ icon(folder)\n    main.rs icon(logos:rust)\n    README.md icon(fa fa-book)\n    data.db icon(database)\n    image.png icon(image)\n    user.txt icon(fa:user)\n    custom.xyz icon(custom:thing)\n",
+        );
+        let laid = layout::layout(
+            &tree,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let svg = svg::to_svg(&tree, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "src/",
+            "main.rs",
+            "README.md",
+            "data.db",
+            "<circle",
+            "<path",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "tree icon svg missing {expected}: {svg}"
+            );
+        }
+        let mindmap = scene(
+            "mindmap\n  root((Milly))\n    Book\n      ::icon(fa fa-book)\n    Unknown\n      ::icon(custom:thing)\n",
+        );
+        let laid = layout::layout(
+            &mindmap,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let svg = svg::to_svg(&mindmap, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("Book") && svg.contains("Unknown"), "{svg}");
     }
 
     #[test]

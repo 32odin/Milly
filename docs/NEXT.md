@@ -76,6 +76,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Use Case actor variants: distinct SVG/native vector glyphs for normal,
     hollow outline body, awesome silhouette and icon frame fallback; official
     fixture and parser/SVG/native tests/docs updated.
+  - [x] Built-in icon-glyph registry: common TreeView/Mindmap icon pack/name
+    families (folder/file, code/languages, book/markdown, image, data,
+    config/package, user, git, terminal, star) resolve to distinct SVG/native
+    vector glyphs with generic fallback; parser/SVG/native/export tests and
+    docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

@@ -14,8 +14,8 @@ use milly_mermaid::layout::{
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use milly_mermaid::{
-    CynefinDomain, EdgeStyle, End, EventFrameKind, GitMark, Shape as ModelShape, WardleyLinkKind,
-    WardleyNodeKind,
+    CynefinDomain, EdgeStyle, End, EventFrameKind, GitMark, IconGlyph, Shape as ModelShape,
+    WardleyLinkKind, WardleyNodeKind,
 };
 use mermaid_rs_renderer::NodeShape;
 
@@ -788,22 +788,14 @@ fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
                 .bold(),
             );
         }
-        if node.icon.is_some() {
-            let center = masonry::kurbo::Point::new(node.icon_x, node.icon_y);
-            let outer = node.icon_size * 0.5;
-            let inner = node.icon_size * 0.2;
-            let points: Vec<masonry::kurbo::Point> = (0..8)
-                .map(|step| {
-                    let angle = -std::f64::consts::FRAC_PI_2
-                        + step as f64 * std::f64::consts::TAU / 8.0;
-                    let radius = if step % 2 == 0 { outer } else { inner };
-                    masonry::kurbo::Point::new(
-                        center.x + angle.cos() * radius,
-                        center.y + angle.sin() * radius,
-                    )
-                })
-                .collect();
-            canvas.shape(polygon(&points, true), Some(Tone::Solid(Hue::Accent)), None);
+        if let Some(icon) = &node.icon {
+            paint_tree_icon(
+                canvas,
+                node.icon_x - node.icon_size / 2.0,
+                node.icon_y - node.icon_size / 2.0,
+                node.icon_size,
+                icon,
+            );
         }
     }
 }
@@ -2612,36 +2604,146 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
 }
 
 fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
-    let rect = masonry::kurbo::Rect::new(x, y, x + size, y + size);
-    if icon == "folder" {
-        let tab = masonry::kurbo::Rect::new(x, y + size * 0.12, x + size * 0.45, y + size * 0.34);
-        let body = masonry::kurbo::Rect::new(x, y + size * 0.24, x + size, y + size);
-        let fill = Some(Tone::Role(Hue::Warning, Look::Tip));
-        canvas.shape(masonry::kurbo::RoundedRect::from_rect(body, style::radius(size::RADIUS_SM)), fill, None);
-        canvas.shape(masonry::kurbo::RoundedRect::from_rect(tab, style::radius(size::RADIUS_SM)), fill, None);
-    } else if icon == "file" {
+    let glyph = milly_mermaid::icon_glyph(icon);
+    let hue = match glyph {
+        IconGlyph::Folder => Hue::Warning,
+        IconGlyph::File => Hue::Info,
+        IconGlyph::Data => Hue::Idea,
+        IconGlyph::Star => Hue::Warning,
+        IconGlyph::User | IconGlyph::Git => Hue::Info,
+        _ => Hue::Accent,
+    };
+    paint_icon_glyph(canvas, glyph, x, y, size, hue);
+}
+
+fn paint_icon_glyph(canvas: &mut Canvas, glyph: IconGlyph, x: f64, y: f64, size: f64, hue: Hue) {
+    let s = size;
+    let rect = masonry::kurbo::Rect::new(x, y, x + s, y + s);
+    let pen = Pen::border(Tone::Ink(hue));
+    let p = |fx: f64, fy: f64| masonry::kurbo::Point::new(x + fx * s, y + fy * s);
+    let line = |canvas: &mut Canvas, a: (f64, f64), b: (f64, f64)| {
+        canvas.shape(
+            masonry::kurbo::Line::new(p(a.0, a.1), p(b.0, b.1)),
+            None,
+            Some(pen),
+        );
+    };
+    let frame = |canvas: &mut Canvas, fill: Tone| {
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
-            Some(Tone::Faint(Hue::Info)),
-            Some(Pen::border(Tone::Ink(Hue::Info))),
+            Some(fill),
+            Some(pen),
         );
-        let line_y = y + size * 0.58;
-        canvas.shape(
-            masonry::kurbo::Line::new(masonry::kurbo::Point::new(x + 3.0, line_y), masonry::kurbo::Point::new(x + size - 3.0, line_y)),
-            None,
-            Some(Pen::border(Tone::Ink(Hue::Info))),
-        );
-    } else {
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
-            Some(Tone::Role(Hue::Idea, Look::Chip)),
-            Some(Pen::border(Tone::Ink(Hue::Idea))),
-        );
-        canvas.shape(
-            masonry::kurbo::Circle::new(masonry::kurbo::Point::new(x + size / 2.0, y + size / 2.0), size * 0.16),
-            Some(Tone::Ink(Hue::Idea)),
-            None,
-        );
+    };
+    match glyph {
+        IconGlyph::Folder => {
+            let tab = masonry::kurbo::Rect::new(x, y + s * 0.12, x + s * 0.45, y + s * 0.34);
+            let body = masonry::kurbo::Rect::new(x, y + s * 0.24, x + s, y + s);
+            let fill = Some(Tone::Role(hue, Look::Tip));
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(body, style::radius(size::RADIUS_SM)),
+                fill,
+                None,
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(tab, style::radius(size::RADIUS_SM)),
+                fill,
+                None,
+            );
+        }
+        IconGlyph::File => {
+            frame(canvas, Tone::Faint(hue));
+            line(canvas, (0.3, 0.58), (0.72, 0.58));
+        }
+        IconGlyph::Code => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.38, 0.36), (0.24, 0.5));
+            line(canvas, (0.24, 0.5), (0.38, 0.64));
+            line(canvas, (0.62, 0.36), (0.76, 0.5));
+            line(canvas, (0.76, 0.5), (0.62, 0.64));
+        }
+        IconGlyph::Book => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.3, 0.14), (0.3, 0.86));
+            line(canvas, (0.42, 0.38), (0.74, 0.38));
+            line(canvas, (0.42, 0.58), (0.68, 0.58));
+        }
+        IconGlyph::Image => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            canvas.shape(
+                masonry::kurbo::Circle::new(p(0.32, 0.32), s * 0.08),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+            line(canvas, (0.12, 0.84), (0.36, 0.58));
+            line(canvas, (0.36, 0.58), (0.56, 0.72));
+            line(canvas, (0.56, 0.72), (0.86, 0.46));
+        }
+        IconGlyph::Data => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.16, 0.42), (0.84, 0.42));
+            line(canvas, (0.16, 0.66), (0.84, 0.66));
+        }
+        IconGlyph::Config => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.22, 0.34), (0.54, 0.34));
+            line(canvas, (0.5, 0.52), (0.8, 0.52));
+            line(canvas, (0.22, 0.7), (0.68, 0.7));
+        }
+        IconGlyph::User => {
+            canvas.shape(
+                masonry::kurbo::Circle::new(p(0.5, 0.34), s * 0.16),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(x + s * 0.24, y + s * 0.56, x + s * 0.76, y + s * 0.88),
+                    style::radius(s * 0.18),
+                ),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+        }
+        IconGlyph::Git => {
+            line(canvas, (0.3, 0.25), (0.3, 0.75));
+            line(canvas, (0.3, 0.5), (0.7, 0.38));
+            for (fx, fy) in [(0.3, 0.25), (0.3, 0.75), (0.7, 0.38)] {
+                canvas.shape(
+                    masonry::kurbo::Circle::new(p(fx, fy), s * 0.11),
+                    Some(Tone::Ink(hue)),
+                    None,
+                );
+            }
+        }
+        IconGlyph::Terminal => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.24, 0.34), (0.4, 0.48));
+            line(canvas, (0.4, 0.48), (0.24, 0.62));
+            line(canvas, (0.54, 0.68), (0.78, 0.68));
+        }
+        IconGlyph::Star => {
+            let points: Vec<_> = (0..8)
+                .map(|step| {
+                    let angle = -std::f64::consts::FRAC_PI_2
+                        + step as f64 * std::f64::consts::TAU / 8.0;
+                    let radius = if step % 2 == 0 { s * 0.5 } else { s * 0.2 };
+                    masonry::kurbo::Point::new(
+                        x + s / 2.0 + angle.cos() * radius,
+                        y + s / 2.0 + angle.sin() * radius,
+                    )
+                })
+                .collect();
+            canvas.shape(polygon(&points, true), Some(Tone::Solid(hue)), None);
+        }
+        IconGlyph::Unknown => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            canvas.shape(
+                masonry::kurbo::Circle::new(p(0.5, 0.5), s * 0.13),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+        }
     }
 }
 

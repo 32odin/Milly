@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid built-in icon glyph registry:** common TreeView/Mindmap icon
+  pack/name families now resolve to distinct vector glyphs in SVG/native
+  (folder/file, code/languages, book/markdown, image, data, config/package,
+  user, git, terminal, star) with a generic fallback for unknown names;
+  tests/docs updated.
 - **Mermaid Use Case actor glyphs:** normal/hollow/awesome/icon actor
   variants now paint distinct vector glyphs in SVG/native (outlined hollow
   body, filled awesome silhouette, frame-only icon fallback); official fixture

@@ -31,7 +31,8 @@ normalized scene. The former Classic backend was removed on 30.12.2026.
 - `treeView` / `treeView-beta` parses indentation or box-drawing trees into
   neutral `TreeItem` rows (quoted labels, directories, `##` descriptions,
   `icon(...)`, `:::highlight`, `showIcons`, `rowIndent`/`lineThickness`
-  config) with a row layout, connector links and SVG output.
+  config) with a row layout, connector links and SVG output; common icon
+  pack/name families resolve through the built-in glyph registry.
 - `usecase` / `usecase-beta` parses actors (normal/hollow/awesome/icon,
   business, stereotypes), use cases (ellipse/rectangle), system boundaries
   (package tabs), notes, JSON tables and UML relations (associations,
