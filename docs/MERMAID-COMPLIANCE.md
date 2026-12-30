@@ -158,9 +158,9 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
   matches the enum and shared flowchart-like scenes stay `model: None`.
 - **Semantic audit (Wave 0a):** [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md)
   tracks the meaning-first audit of all families against mermaid.ai, including
-  fixed semantic bugs with regression tests. Remaining limits are scoped
-  platform choices rather than semantic gaps: external icon packs are not
-  bundled (built-in glyph registry paints known Mindmap/TreeView/Use Case
-  icons with generic or frame-only fallback for unknown names), and Agentflow
-  non-visual metadata stays metadata-only; see
+  fixed semantic bugs with regression tests. No open visual semantic gaps
+  remain: the built-in glyph registry resolves pack prefixes, style suffixes
+  and semantic name segments (unknown names use the same graceful fallback as
+  Mermaid without a registered pack), and Agentflow non-visual metadata is
+  preserved for consumers like Mermaid; see
   [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md).

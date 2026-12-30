@@ -100,10 +100,265 @@ pub fn icon_glyph(name: &str) -> IconGlyph {
     let tail = lower.split_whitespace().last().unwrap_or(&lower);
     let token = tail.rsplit([':', '/']).next().unwrap_or(tail);
     let token = token.trim_start_matches("fa-");
-    if matches!(token, "folder" | "directory" | "folder-open" | "dir") {
-        return IconGlyph::Folder;
+    if let Some(glyph) = icon_glyph_exact(token) {
+        return glyph;
     }
-    match token {
+    let mut stem = token;
+    for suffix in [
+        "-outline",
+        "-outlined",
+        "-filled",
+        "-fill",
+        "-sharp",
+        "-round",
+        "-rounded",
+        "-duotone",
+        "-twotone",
+        "-two-tone",
+        "-solid",
+        "-regular",
+        "-brands",
+        "-light",
+        "-thin",
+        "-alt1",
+        "-alt",
+        "-o",
+    ] {
+        if let Some(stripped) = stem.strip_suffix(suffix) {
+            stem = stripped;
+            if let Some(glyph) = icon_glyph_exact(stem) {
+                return glyph;
+            }
+        }
+    }
+    let parts: Vec<&str> = token
+        .split(['-', '_', ' '])
+        .filter(|part| !part.is_empty())
+        .collect();
+    for (keywords, glyph) in [
+        (
+            &["folder", "folders", "directory", "directories", "dir"][..],
+            IconGlyph::Folder,
+        ),
+        (
+            &[
+                "lock",
+                "locked",
+                "unlock",
+                "security",
+                "shield",
+                "key",
+                "keys",
+                "password",
+                "auth",
+                "authentication",
+                "private",
+                "privacy",
+                "encrypted",
+            ][..],
+            IconGlyph::Lock,
+        ),
+        (
+            &[
+                "cloud",
+                "clouds",
+                "aws",
+                "azure",
+                "gcp",
+                "kubernetes",
+                "k8s",
+                "server",
+                "servers",
+                "serverless",
+            ][..],
+            IconGlyph::Cloud,
+        ),
+        (
+            &[
+                "mail",
+                "email",
+                "envelope",
+                "inbox",
+                "message",
+                "messages",
+                "newsletter",
+                "send",
+            ][..],
+            IconGlyph::Mail,
+        ),
+        (
+            &[
+                "calendar",
+                "calendars",
+                "date",
+                "event",
+                "events",
+                "schedule",
+                "appointment",
+                "today",
+            ][..],
+            IconGlyph::Calendar,
+        ),
+        (
+            &[
+                "database",
+                "db",
+                "mysql",
+                "postgres",
+                "postgresql",
+                "sql",
+                "sqlite",
+                "redis",
+                "mongo",
+                "mongodb",
+                "table",
+                "tables",
+                "spreadsheet",
+                "excel",
+                "csv",
+                "chart",
+                "charts",
+                "graph",
+                "graphs",
+                "analytics",
+                "metrics",
+                "stats",
+                "data",
+            ][..],
+            IconGlyph::Data,
+        ),
+        (
+            &[
+                "image", "images", "img", "png", "jpg", "jpeg", "svg", "gif", "photo", "photos",
+                "picture", "pictures", "camera", "video", "movie", "film", "media",
+            ][..],
+            IconGlyph::Image,
+        ),
+        (
+            &[
+                "star", "stars", "favorite", "bookmark", "wallet", "tag", "label", "rating",
+                "award", "medal", "trophy", "badge", "pin",
+            ][..],
+            IconGlyph::Star,
+        ),
+        (
+            &[
+                "book", "books", "markdown", "md", "readme", "docs", "document", "notebook",
+                "journal", "diary", "wiki", "article", "note", "notes",
+            ][..],
+            IconGlyph::Book,
+        ),
+        (
+            &[
+                "terminal",
+                "shell",
+                "bash",
+                "console",
+                "command",
+                "cli",
+                "powershell",
+                "cmd",
+                "prompt",
+                "zsh",
+                "fish",
+            ][..],
+            IconGlyph::Terminal,
+        ),
+        (
+            &[
+                "git",
+                "branch",
+                "branches",
+                "merge",
+                "commit",
+                "clone",
+                "repo",
+                "repository",
+                "control",
+            ][..],
+            IconGlyph::Git,
+        ),
+        (
+            &[
+                "user", "users", "person", "account", "profile", "people", "team", "group",
+                "groups", "author", "owner",
+            ][..],
+            IconGlyph::User,
+        ),
+        (
+            &[
+                "gear",
+                "cog",
+                "settings",
+                "config",
+                "configuration",
+                "docker",
+                "package",
+                "npm",
+                "yaml",
+                "yml",
+                "toml",
+                "json",
+                "plugin",
+                "extension",
+                "module",
+                "build",
+                "cmake",
+                "make",
+                "gradle",
+                "maven",
+                "cargo",
+                "install",
+                "setup",
+                "tool",
+                "tools",
+                "wrench",
+            ][..],
+            IconGlyph::Config,
+        ),
+        (
+            &[
+                "code",
+                "typescript",
+                "ts",
+                "tsx",
+                "react",
+                "javascript",
+                "js",
+                "jsx",
+                "python",
+                "py",
+                "rust",
+                "rs",
+                "c",
+                "cpp",
+                "go",
+                "java",
+                "html",
+                "css",
+                "vue",
+                "svelte",
+                "source",
+                "lang",
+                "language",
+            ][..],
+            IconGlyph::Code,
+        ),
+        (
+            &["file", "files", "default", "blank", "text", "txt", "log"][..],
+            IconGlyph::File,
+        ),
+    ] {
+        if parts.iter().any(|part| keywords.contains(part)) {
+            return glyph;
+        }
+    }
+    IconGlyph::Unknown
+}
+
+fn icon_glyph_exact(token: &str) -> Option<IconGlyph> {
+    Some(match token {
+        "folder" | "folders" | "directory" | "folder-open" | "dir" => IconGlyph::Folder,
         "file" | "default" | "blank" | "text" | "txt" | "log" => IconGlyph::File,
         "typescript" | "ts" | "tsx" | "react" | "react-ts" | "javascript" | "js" | "jsx"
         | "python" | "py" | "rust" | "rs" | "c" | "cpp" | "go" | "java" | "code" | "html"
@@ -115,7 +370,7 @@ pub fn icon_glyph(name: &str) -> IconGlyph {
         "database" | "db" | "mysql" | "postgres" | "postgresql" | "sql" | "sqlite" | "redis"
         | "mongo" | "mongodb" | "table" | "spreadsheet" | "excel" | "csv" | "chart" | "graph"
         | "analytics" | "metrics" | "stats" => IconGlyph::Data,
-        "gear" | "settings" | "config" | "configuration" | "docker" | "package" | "npm"
+        "gear" | "cog" | "settings" | "config" | "configuration" | "docker" | "package" | "npm"
         | "yaml" | "yml" | "toml" | "json" | "plugin" | "extension" | "module" | "build"
         | "cmake" | "make" | "gradle" | "maven" | "cargo" | "install" | "setup" | "tools"
         | "wrench" => IconGlyph::Config,
@@ -135,8 +390,8 @@ pub fn icon_glyph(name: &str) -> IconGlyph {
             IconGlyph::Mail
         }
         "calendar" | "date" | "event" | "schedule" | "appointment" | "today" => IconGlyph::Calendar,
-        _ => IconGlyph::Unknown,
-    }
+        _ => return None,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -3606,6 +3861,18 @@ mod tests {
             ("fa:envelope", IconGlyph::Mail),
             ("fa:calendar", IconGlyph::Calendar),
             ("material-icon-theme:table", IconGlyph::Data),
+            ("mdi:cloud-outline", IconGlyph::Cloud),
+            ("fa-solid fa-lock", IconGlyph::Lock),
+            ("lucide:mail-open", IconGlyph::Mail),
+            ("mdi:calendar-month-outline", IconGlyph::Calendar),
+            ("mdi:file-code-outline", IconGlyph::Code),
+            ("mdi:notebook-pen", IconGlyph::Book),
+            ("mdi:folder-open-outline", IconGlyph::Folder),
+            ("mdi:server-network", IconGlyph::Cloud),
+            ("mdi:chart-bar", IconGlyph::Data),
+            ("fa:git-branch", IconGlyph::Git),
+            ("mdi:account-circle", IconGlyph::User),
+            ("mdi:cog-outline", IconGlyph::Config),
             ("custom:thing", IconGlyph::Unknown),
         ] {
             assert_eq!(icon_glyph(name), glyph, "{name}");

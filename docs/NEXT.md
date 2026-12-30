@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Mermaid remaining limits - icon pack name variants (30.12.2026):**
+  the shared icon-glyph registry now resolves Iconify/Font Awesome prefixes,
+  common style suffixes (`-outline`, `-fill`, `-sharp`, `-o`, etc.) and
+  semantic name segments (`mdi:cloud-outline`, `fa-solid fa-lock`,
+  `mdi:file-code-outline`, `fa:git-branch`, ...); unknown names still use the
+  generic/frame-only fallback like Mermaid without a registered icon pack.
+  Docs now record no open visual semantic gaps (Agentflow non-visual metadata
+  is preserved as metadata per Mermaid). Tests: `milly-mermaid` 89.
 - [x] **Mermaid remaining limits - Swimlanes directions (30.12.2026):**
   verified and documented that the shared swimlane layout honors `TB`/`BT`/
   `LR`/`RL` with `TB` default: LR/RL lanes are horizontal bands stacked

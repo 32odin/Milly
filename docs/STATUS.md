@@ -6,6 +6,14 @@
 
 ## Where we are
 
+- **Mermaid icon pack name variants (30.12.2026):** the built-in icon-glyph
+  registry resolves pack prefixes, common style suffixes (`-outline`, `-fill`,
+  `-sharp`, `-o`, etc.) and semantic name segments, so variants such as
+  `mdi:cloud-outline`, `fa-solid fa-lock`, `mdi:file-code-outline` and
+  `fa:git-branch` paint proper glyphs; truly unknown names keep the
+  generic/frame-only fallback. Docs now state no open visual semantic gaps
+  remain (Agentflow non-visual metadata is preserved per Mermaid). Validation:
+  `milly-mermaid` 89.
 - **Mermaid Swimlanes directions (30.12.2026):** verified the shared layout
   honors TB/BT/LR/RL (default TB): LR/RL lanes are horizontal bands stacked
   top-to-bottom, TB/BT lanes are vertical columns side by side, RL/BT reverse
