@@ -21,6 +21,7 @@ mod radar;
 mod railroad;
 pub mod svg;
 mod timeline;
+mod treemap;
 mod usecase;
 mod venn;
 mod wardley;
@@ -528,6 +529,30 @@ pub struct Radar {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct TreemapItem {
+    pub name: String,
+    pub value: f64,
+    pub children: Vec<usize>,
+    pub hue: Option<usize>,
+    pub stroke_hue: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Treemap {
+    pub items: Vec<TreemapItem>,
+    pub roots: Vec<usize>,
+    pub padding: Option<f64>,
+    pub diagram_padding: Option<f64>,
+    pub show_values: bool,
+    pub value_format: String,
+    pub border_width: Option<f64>,
+    pub value_font_size: Option<f64>,
+    pub label_font_size: Option<f64>,
+    pub node_width: Option<f64>,
+    pub node_height: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -541,6 +566,7 @@ pub enum FamilyModel {
     Packet(Packet),
     Quadrant(Quadrant),
     Radar(Radar),
+    Treemap(Treemap),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -601,6 +627,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = radar::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = treemap::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -1226,6 +1255,65 @@ fn unquote(text: &str) -> String {
         text.to_owned()
     };
     decode_label_entities(&decoded)
+}
+
+/// Maps a CSS hex color (or grayscale/unknown) to one of the six shared
+/// semantic hue slots: accent, info, warning, success, idea, danger.
+pub(crate) fn color_hue(text: &str) -> Option<usize> {
+    let raw = text
+        .trim()
+        .trim_matches(['"', '\''])
+        .trim_start_matches('#');
+    let (r, g, b) = match raw.len() {
+        3 => {
+            let digit = |at: usize| {
+                u8::from_str_radix(&raw[at..=at], 16)
+                    .ok()
+                    .map(|value| value * 17)
+            };
+            (digit(0)?, digit(1)?, digit(2)?)
+        }
+        6 => (
+            u8::from_str_radix(&raw[0..2], 16).ok()?,
+            u8::from_str_radix(&raw[2..4], 16).ok()?,
+            u8::from_str_radix(&raw[4..6], 16).ok()?,
+        ),
+        _ => return None,
+    };
+    let (r, g, b) = (
+        f64::from(r) / 255.0,
+        f64::from(g) / 255.0,
+        f64::from(b) / 255.0,
+    );
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+    if delta < 0.001 {
+        return None;
+    }
+    let mut hue = if (max - r).abs() < f64::EPSILON {
+        60.0 * (((g - b) / delta) % 6.0)
+    } else if (max - g).abs() < f64::EPSILON {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    if hue < 0.0 {
+        hue += 360.0;
+    }
+    Some(if hue < 18.0 || hue >= 345.0 {
+        5
+    } else if hue < 70.0 {
+        2
+    } else if hue < 170.0 {
+        3
+    } else if hue < 200.0 {
+        1
+    } else if hue < 260.0 {
+        0
+    } else {
+        4
+    })
 }
 
 fn decode_label_entities(text: &str) -> String {
@@ -3608,6 +3696,137 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_treemap_hierarchy_values_classes_and_config() {
+        let model = scene(
+            "---\nconfig:\n  treemap:\n    padding: 12\n    diagramPadding: 20\n    showValues: true\n    valueFormat: '$0,0'\n    borderWidth: 2\n    labelFontSize: 15\n    valueFontSize: 11\n    nodeWidth: 120\n    nodeHeight: 50\n---\ntreemap\n\"Products\"\n    \"Electronics\"\n        \"Phones\": 50\n        \"Computers\": 30\n        \"Accessories\": 20\n    \"Clothing\"\n        \"Men's\": 40\n        \"Women's\":::important\n            \"Tops\": 15:::accent\n            \"Bottoms\": 25\nclassDef important fill:#f96,stroke:#333,stroke-width:2px;\nclassDef accent fill:#00aaff\n",
+        );
+        assert_eq!(model.family, "treemap");
+        let treemap = match &model.model {
+            Some(FamilyModel::Treemap(treemap)) => treemap,
+            _ => panic!("treemap model"),
+        };
+        assert_eq!(treemap.roots, [0]);
+        assert_eq!(treemap.items.len(), 10);
+        assert_eq!(treemap.items[0].name, "Products");
+        assert_eq!(treemap.items[0].value, 180.0);
+        assert_eq!(treemap.items[1].name, "Electronics");
+        assert_eq!(treemap.items[1].value, 100.0);
+        let item = |name: &str| {
+            treemap
+                .items
+                .iter()
+                .find(|item| item.name == name)
+                .unwrap_or_else(|| panic!("missing item {name}"))
+        };
+        assert_eq!(item("Phones").value, 50.0);
+        assert_eq!(item("Women's").value, 40.0);
+        assert_eq!(
+            item("Women's").hue,
+            Some(2),
+            "warm fill maps to warning hue"
+        );
+        assert_eq!(item("Tops").hue, Some(0), "blue fill maps to accent hue");
+        assert_eq!(item("Men's").hue, None);
+        assert_eq!(treemap.padding, Some(12.0));
+        assert_eq!(treemap.diagram_padding, Some(20.0));
+        assert!(treemap.show_values);
+        assert_eq!(treemap.value_format, "$0,0");
+        assert_eq!(treemap.border_width, Some(2.0));
+        assert_eq!(treemap.label_font_size, Some(15.0));
+        assert_eq!(treemap.value_font_size, Some(11.0));
+        assert_eq!(treemap.node_width, Some(120.0));
+        assert_eq!(treemap.node_height, Some(50.0));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let treemap_layout = match &laid.model {
+            Some(layout::FamilyLayout::Treemap(layout)) => layout,
+            _ => panic!("treemap layout"),
+        };
+        assert_eq!(treemap_layout.cells.len(), 10);
+        assert_eq!(treemap_layout.w, 720.0);
+        assert_eq!(treemap_layout.h, 450.0);
+        assert_eq!(treemap_layout.border_width, 2.0);
+        let cell = |name: &str| {
+            treemap_layout
+                .cells
+                .iter()
+                .find(|cell| cell.name.as_ref().is_some_and(|line| line.text == name))
+                .unwrap_or_else(|| panic!("missing cell {name}"))
+        };
+        for name in [
+            "Products",
+            "Electronics",
+            "Phones",
+            "Computers",
+            "Clothing",
+            "Tops",
+        ] {
+            let cell = cell(name);
+            assert!(cell.x >= 20.0 && cell.y >= 20.0);
+            assert!(cell.x + cell.w <= 740.0 && cell.y + cell.h <= 470.0);
+        }
+        assert_eq!(cell("Products").value.as_ref().unwrap().text, "$180");
+        assert_eq!(cell("Phones").value.as_ref().unwrap().text, "$50");
+        assert_eq!(cell("Tops").value.as_ref().unwrap().text, "$15");
+        assert!(cell("Phones").w * cell("Phones").h > cell("Computers").w * cell("Computers").h);
+        let phones = &treemap_layout.cells[cell("Phones").item];
+        assert!(phones.x > cell("Electronics").x && phones.y > cell("Electronics").y);
+
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Products",
+            "Electronics",
+            "Phones",
+            "$50",
+            "$15",
+            "Clothing",
+            "Tops",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "treemap svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let percent = scene(
+            "---\nconfig:\n  treemap:\n    valueFormat: '.1%'\n    showValues: true\n---\ntreemap\n\"Market Share\"\n    \"Company A\": 0.35\n    \"Company B\": 0.65\n",
+        );
+        let laid = layout::layout(
+            &percent,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let treemap_layout = match &laid.model {
+            Some(layout::FamilyLayout::Treemap(layout)) => layout,
+            _ => panic!("treemap layout"),
+        };
+        let values: Vec<&str> = treemap_layout
+            .cells
+            .iter()
+            .filter_map(|cell| cell.value.as_ref().map(|line| line.text.as_str()))
+            .collect();
+        assert!(values.contains(&"35.0%"), "{values:?}");
+        assert!(values.contains(&"65.0%"), "{values:?}");
+        let hidden = scene(
+            "---\nconfig:\n  treemap:\n    showValues: false\n---\ntreemap\n\"Root\"\n    \"Leaf\": 5\n",
+        );
+        let laid = layout::layout(
+            &hidden,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let treemap_layout = match &laid.model {
+            Some(layout::FamilyLayout::Treemap(layout)) => layout,
+            _ => panic!("treemap layout"),
+        };
+        assert!(treemap_layout.cells.iter().all(|cell| cell.value.is_none()));
     }
 
     #[test]

@@ -95,6 +95,9 @@ pub(super) const RADAR_CURVE_STROKE: f64 = LINK * 4.0 / 3.0;
 pub(super) const RADAR_POINT_RADIUS: f64 = 3.0;
 pub(super) const RADAR_GRATICULE: f64 = BORDER;
 
+pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
+pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

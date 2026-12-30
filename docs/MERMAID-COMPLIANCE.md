@@ -41,7 +41,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Radar | `radar.html` | Next preview | `radar`/`radar-beta` parser/model/layout/SVG: multiple axis/curve lines, positional and key-value curve values, min/max/ticks/graticule circle (default) or polygon, showLegend, rounded curves via shared closed-path helper, width/height/margins/axisLabelFactor/curveTension config; native Next and export consume the shared layout; Classic keeps its legacy Radar renderer |
 | Sankey | `sankey.html` | yes | `sankey.rs`; cycles and zero flows |
 | Packet | `packet.html` | Next preview | `packet`/`packet-beta` parser/model/layout/SVG: explicit `start-end`/single-bit ranges, `+count` auto ranges, title, `bitsPerRow`, `showBits` and `bitOrder: descending` mirroring with per-row bit labels; native Next and export consume the shared layout; Classic keeps its legacy Packet renderer |
-| Treemap | `treemap.html` | yes | `treemap.rs` |
+| Treemap | `treemap.html` | Next preview | `treemap`/`treemap-beta` parser/model/layout/SVG: quoted parent/leaf hierarchy by indentation/tabs, `:::class` and `classDef` fill/stroke mapped to token hues, parent value summation, squarified layout proportional to values, class hue overrides, `padding`/`diagramPadding`/`showValues`/`valueFormat` (`,`/`$`/decimal/percent patterns)/`borderWidth`/font sizes/`nodeWidth`/`nodeHeight` config; shared native Next and export layout; Classic keeps its legacy Treemap renderer |
 | Requirement | `requirementDiagram.html` | yes | `requirement.rs` |
 | C4 | `c4.html` | yes | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` |
 | Architecture | `architecture.html` | yes | groups, services and vector icons |
@@ -81,13 +81,13 @@ exists.
   fixtures covering all 23 supported families (C4 has Context, Container,
   Component, Dynamic and Deployment) plus the Next-preview Swimlanes, TreeView,
   Use Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event
-  Modeling, JSON, YAML, Timeline, Packet, Quadrant and Radar families. Each
-  block records its family, source page and `%% expect:` labels;
+  Modeling, JSON, YAML, Timeline, Packet, Quadrant, Radar and Treemap
+  families. Each block records its family, source page and `%% expect:` labels;
   `official_mermaid_fixtures_render_expected_composition` asserts real-font
   labels and shape paths for every fixture, and the Next test covers its
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
-  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar
-  fixtures.
+  Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
+  Treemap fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -102,7 +102,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -166,8 +166,8 @@ The default-engine decision is tracked here while Next is stabilized:
   SVG from the shared model, not only the hand-picked examples.
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
-  JSON/YAML, Timeline, Packet, Quadrant and Radar (Wave 1). Sequence, Class,
-  State, ER, Mindmap, Pie, Gantt, Journey, Sankey, Treemap, Requirement, C4,
+  JSON/YAML, Timeline, Packet, Quadrant, Radar and Treemap (Wave 1). Sequence,
+  Class, State, ER, Mindmap, Pie, Gantt, Journey, Sankey, Requirement, C4,
   Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still render
   through the Classic fallback inside `Engine::Next` (Wave 1 families keep
   their legacy Classic renderers); making Next the default requires either

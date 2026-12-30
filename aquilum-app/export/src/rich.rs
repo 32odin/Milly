@@ -612,6 +612,17 @@ mod tests {
         for expected in ["Restaurant Comparison", "Food", "Quality", "Restaurant A", "Restaurant B", "<circle", " Q "] {
             assert!(radar.contains(expected), "Next Radar SVG missing {expected:?}: {radar}");
         }
+        let treemap = mermaid_svg_with_appearance(
+            "---\nconfig:\n  treemap:\n    valueFormat: '$0,0'\n---\ntreemap\n\"Products\"\n    \"Electronics\"\n        \"Phones\": 50\n        \"Computers\": 30\n    \"Clothing\"\n        \"Men's\": 40\n        \"Women's\": 40:::important\nclassDef important fill:#f96",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("treemap svg");
+        for expected in ["Products", "Electronics", "Phones", "$50", "Clothing", "Women's"] {
+            assert!(treemap.contains(expected), "Next Treemap SVG missing {expected:?}: {treemap}");
+        }
     }
 
     #[test]

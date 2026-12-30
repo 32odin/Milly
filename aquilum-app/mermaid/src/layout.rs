@@ -680,6 +680,39 @@ pub struct RadarLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidTreemapText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidTreemapCell {
+    pub item: usize,
+    pub depth: usize,
+    pub hue: usize,
+    pub stroke_hue: Option<usize>,
+    pub has_children: bool,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub name: Option<LaidTreemapText>,
+    pub value: Option<LaidTreemapText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreemapLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub border_width: f64,
+    pub cells: Vec<LaidTreemapCell>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -693,6 +726,7 @@ pub enum FamilyLayout {
     Packet(PacketLayout),
     Quadrant(QuadrantLayout),
     Radar(RadarLayout),
+    Treemap(TreemapLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -810,6 +844,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Radar(radar)) => {
             return layout_radar(radar, measure, options);
+        }
+        Some(FamilyModel::Treemap(treemap)) => {
+            return layout_treemap(treemap, measure, options);
         }
         None => {}
     }
@@ -1911,6 +1948,396 @@ fn timeline_wrap(
         lines.push(String::new());
     }
     lines
+}
+
+fn treemap_format(value: f64, format: &str) -> String {
+    let mut spec = format.trim();
+    let mut prefix = "";
+    let mut suffix = "";
+    let mut percent = false;
+    if let Some(rest) = spec.strip_prefix('$') {
+        prefix = "$";
+        spec = rest;
+    }
+    if let Some(rest) = spec.strip_suffix('%') {
+        percent = true;
+        suffix = "%";
+        spec = rest;
+    }
+    let grouping = spec.contains(',');
+    let precision = spec
+        .find('.')
+        .and_then(|dot| spec[dot + 1..].chars().next())
+        .and_then(|ch| ch.to_digit(10));
+    let integer_spec = spec.contains('0') && !spec.contains('.');
+    let scaled = if percent { value * 100.0 } else { value };
+    let decimals = if let Some(precision) = precision {
+        Some(precision as usize)
+    } else if integer_spec {
+        Some(0)
+    } else {
+        None
+    };
+    let mut number = match decimals {
+        Some(decimals) => format!("{scaled:.decimals$}"),
+        None => format!("{scaled}"),
+    };
+    if grouping {
+        let rebuilt = {
+            let (integer, fraction) = number
+                .split_once('.')
+                .map_or((number.as_str(), None), |(integer, fraction)| {
+                    (integer, Some(fraction))
+                });
+            let (sign, digits) = integer
+                .strip_prefix('-')
+                .map_or(("", integer), |digits| ("-", digits));
+            let mut grouped = String::new();
+            for (index, ch) in digits.chars().enumerate() {
+                if index > 0 && (digits.len() - index) % 3 == 0 {
+                    grouped.push(',');
+                }
+                grouped.push(ch);
+            }
+            let mut text = format!("{sign}{grouped}");
+            if let Some(fraction) = fraction {
+                text.push('.');
+                text.push_str(fraction);
+            }
+            text
+        };
+        number = rebuilt;
+    }
+    format!("{prefix}{number}{suffix}")
+}
+
+fn treemap_worst(row: &[f64], side: f64) -> f64 {
+    let sum: f64 = row.iter().sum();
+    let (lo, hi) = row.iter().fold((f64::MAX, 0.0f64), |(lo, hi), &value| {
+        (lo.min(value), hi.max(value))
+    });
+    (side * side * hi / (sum * sum)).max(sum * sum / (side * side * lo))
+}
+
+fn treemap_squarify(values: &[f64], rect: (f64, f64, f64, f64)) -> Vec<(f64, f64, f64, f64)> {
+    let total: f64 = values.iter().sum();
+    let area = (rect.2 - rect.0).max(0.0) * (rect.3 - rect.1).max(0.0);
+    if total <= 0.0 || area <= 0.0 {
+        return vec![rect; values.len()];
+    }
+    let scale = area / total;
+    let areas: Vec<f64> = values.iter().map(|value| value * scale).collect();
+    let mut out = Vec::with_capacity(areas.len());
+    let mut index = 0usize;
+    let (mut x0, mut y0, x1, y1) = rect;
+    while index < areas.len() {
+        let side = (x1 - x0).min(y1 - y0);
+        let mut end = index + 1;
+        while end < areas.len()
+            && treemap_worst(&areas[index..=end], side) <= treemap_worst(&areas[index..end], side)
+        {
+            end += 1;
+        }
+        let sum: f64 = areas[index..end].iter().sum();
+        let across = x1 - x0 >= y1 - y0;
+        let thickness = sum / if across { y1 - y0 } else { x1 - x0 };
+        let mut at = if across { y0 } else { x0 };
+        for value in &areas[index..end] {
+            let length = value / thickness;
+            out.push(if across {
+                (x0, at, x0 + thickness, at + length)
+            } else {
+                (at, y0, at + length, y0 + thickness)
+            });
+            at += length;
+        }
+        if across {
+            x0 += thickness;
+        } else {
+            y0 += thickness;
+        }
+        index = end;
+    }
+    out
+}
+
+struct TreemapPlaced {
+    item: usize,
+    depth: usize,
+    rect: (f64, f64, f64, f64),
+    hue: usize,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn treemap_place_children(
+    items: &[crate::TreemapItem],
+    children: &[usize],
+    area: (f64, f64, f64, f64),
+    depth: usize,
+    root_hue: usize,
+    gap: f64,
+    header_h: f64,
+    inner_pad: f64,
+    placed: &mut Vec<TreemapPlaced>,
+) {
+    let mut kids: Vec<usize> = children
+        .iter()
+        .copied()
+        .filter(|&index| items[index].value > 0.0)
+        .collect();
+    kids.sort_by(|a, b| items[*b].value.total_cmp(&items[*a].value));
+    if kids.is_empty() || area.2 - area.0 < 1.0 || area.3 - area.1 < 1.0 {
+        return;
+    }
+    let values: Vec<f64> = kids.iter().map(|&index| items[index].value).collect();
+    let raw = treemap_squarify(&values, area);
+    for (&item_index, rect) in kids.iter().zip(raw) {
+        let visual = (
+            rect.0 + gap / 2.0,
+            rect.1 + gap / 2.0,
+            rect.2 - gap / 2.0,
+            rect.3 - gap / 2.0,
+        );
+        if visual.2 <= visual.0 || visual.3 <= visual.1 {
+            continue;
+        }
+        let hue = items[item_index].hue.unwrap_or(root_hue);
+        placed.push(TreemapPlaced {
+            item: item_index,
+            depth,
+            rect: visual,
+            hue,
+        });
+        if !items[item_index].children.is_empty() {
+            let child_area = (
+                visual.0 + inner_pad,
+                visual.1 + header_h,
+                visual.2 - inner_pad,
+                visual.3 - inner_pad,
+            );
+            treemap_place_children(
+                items,
+                &items[item_index].children,
+                child_area,
+                depth + 1,
+                root_hue,
+                gap,
+                header_h,
+                inner_pad,
+                placed,
+            );
+        }
+    }
+}
+
+fn layout_treemap(treemap: &crate::Treemap, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let node_width = treemap.node_width.unwrap_or(100.0).max(20.0);
+    let node_height = treemap.node_height.unwrap_or(40.0).max(12.0);
+    let canvas_w = node_width * 6.0;
+    let canvas_h = node_height * 9.0;
+    let diagram_pad = treemap.diagram_padding.unwrap_or(8.0).clamp(0.0, 320.0);
+    let gap = treemap.padding.unwrap_or(10.0).clamp(0.0, 40.0);
+    let label_size = treemap.label_font_size.unwrap_or((font * 1.05).max(10.0));
+    let value_size = treemap.value_font_size.unwrap_or((font * 0.86).max(9.0));
+    let header_h = (label_size * 1.9).max(font * 1.8);
+    let inner_pad = (gap * 0.5).max(2.0);
+    let mut placed = Vec::new();
+    let mut roots: Vec<(usize, usize)> = treemap
+        .roots
+        .iter()
+        .enumerate()
+        .map(|(order, &item)| (item, order % 5))
+        .collect();
+    roots.sort_by(|a, b| {
+        treemap.items[b.0]
+            .value
+            .total_cmp(&treemap.items[a.0].value)
+    });
+    if !roots.is_empty() {
+        let values: Vec<f64> = roots
+            .iter()
+            .map(|(item, _)| treemap.items[*item].value)
+            .collect();
+        let raw = treemap_squarify(
+            &values,
+            (
+                diagram_pad,
+                diagram_pad,
+                diagram_pad + canvas_w,
+                diagram_pad + canvas_h,
+            ),
+        );
+        for ((item_index, root_hue), rect) in roots.into_iter().zip(raw) {
+            let visual = (
+                rect.0 + gap / 2.0,
+                rect.1 + gap / 2.0,
+                rect.2 - gap / 2.0,
+                rect.3 - gap / 2.0,
+            );
+            if visual.2 <= visual.0 || visual.3 <= visual.1 {
+                continue;
+            }
+            let hue = treemap.items[item_index].hue.unwrap_or(root_hue);
+            placed.push(TreemapPlaced {
+                item: item_index,
+                depth: 0,
+                rect: visual,
+                hue,
+            });
+            if !treemap.items[item_index].children.is_empty() {
+                let child_area = (
+                    visual.0 + inner_pad,
+                    visual.1 + header_h,
+                    visual.2 - inner_pad,
+                    visual.3 - inner_pad,
+                );
+                treemap_place_children(
+                    &treemap.items,
+                    &treemap.items[item_index].children,
+                    child_area,
+                    1,
+                    root_hue,
+                    gap,
+                    header_h,
+                    inner_pad,
+                    &mut placed,
+                );
+            }
+        }
+    }
+    let mut cells = Vec::new();
+    for placed in placed {
+        let item = &treemap.items[placed.item];
+        let (x0, y0, x1, y1) = placed.rect;
+        let w = x1 - x0;
+        let h = y1 - y0;
+        let has_children = !item.children.is_empty();
+        let inset = (gap * 0.5).max(font * 0.45).min(w.min(h) * 0.25);
+        let avail_w = (w - inset * 2.0).max(0.0);
+        let value_label = if treemap.show_values {
+            let formatted = treemap_format(item.value, &treemap.value_format);
+            (!formatted.is_empty()).then_some(formatted)
+        } else {
+            None
+        };
+        let mut name_text = None;
+        let mut value_text = None;
+        if avail_w > 1.0 && h - inset * 2.0 > 1.0 {
+            if has_children {
+                let center_y = y0 + (header_h.min(h) * 0.5);
+                let mut value_slot = None;
+                let mut name_avail = avail_w;
+                if let Some(text) = &value_label {
+                    let value_w = measure(text, value_size).0;
+                    if value_w <= avail_w * 0.45 {
+                        name_avail = (avail_w - value_w - gap * 0.5).max(0.0);
+                        value_slot = Some((text.clone(), value_w));
+                    }
+                }
+                if name_avail < label_size * 1.2 && value_slot.is_some() {
+                    value_slot = None;
+                    name_avail = avail_w;
+                }
+                if name_avail > 1.0 {
+                    let size = fit_font_size(&item.name, name_avail, label_size, &mut measure);
+                    let width = measure(&item.name, size).0;
+                    if size >= 6.0 && width <= name_avail + 0.5 {
+                        name_text = Some(LaidTreemapText {
+                            text: item.name.clone(),
+                            x: x0 + inset,
+                            y: center_y,
+                            size,
+                        });
+                    }
+                }
+                if let Some((text, width)) = value_slot
+                    && (name_text.is_some() || name_avail <= 1.0)
+                {
+                    value_text = Some(LaidTreemapText {
+                        text,
+                        x: x0 + w - inset - width,
+                        y: center_y,
+                        size: value_size,
+                    });
+                }
+            } else {
+                let name_size = fit_font_size(&item.name, avail_w, label_size, &mut measure);
+                let name_width = measure(&item.name, name_size).0;
+                let name_fits = name_size >= 6.0 && name_width <= avail_w + 0.5;
+                let mut value_slot = value_label.and_then(|text| {
+                    let size = fit_font_size(&text, avail_w, value_size, &mut measure);
+                    let width = measure(&text, size).0;
+                    (size >= 6.0 && width <= avail_w + 0.5).then_some((text, size, width))
+                });
+                let name_lh = name_size * 1.5;
+                let value_lh = value_slot.as_ref().map_or(0.0, |(_, size, _)| size * 1.5);
+                let avail_h = h - inset * 2.0;
+                if name_fits && value_slot.is_some() && avail_h < name_lh + value_lh + 1.0 {
+                    value_slot = None;
+                }
+                if name_fits {
+                    let name_y = y0 + inset + name_lh / 2.0;
+                    name_text = Some(LaidTreemapText {
+                        text: item.name.clone(),
+                        x: x0 + inset,
+                        y: name_y,
+                        size: name_size,
+                    });
+                    if let Some((text, size, _width)) = value_slot {
+                        let value_y = if avail_h >= name_lh + value_lh + font * 1.6 {
+                            y1 - inset - value_lh / 2.0
+                        } else {
+                            name_y + name_lh / 2.0 + value_lh / 2.0
+                        };
+                        value_text = Some(LaidTreemapText {
+                            text,
+                            x: x0 + inset,
+                            y: value_y,
+                            size,
+                        });
+                    }
+                } else if avail_h >= value_lh
+                    && let Some((text, size, _)) = value_slot
+                {
+                    value_text = Some(LaidTreemapText {
+                        text,
+                        x: x0 + inset,
+                        y: y0 + inset + value_lh / 2.0,
+                        size,
+                    });
+                }
+            }
+        }
+        cells.push(LaidTreemapCell {
+            item: placed.item,
+            depth: placed.depth,
+            hue: placed.hue,
+            stroke_hue: item.stroke_hue,
+            has_children,
+            x: x0,
+            y: y0,
+            w,
+            h,
+            name: name_text,
+            value: value_text,
+        });
+    }
+    Layout {
+        width: (canvas_w + diagram_pad * 2.0).max(1.0),
+        height: (canvas_h + diagram_pad * 2.0).max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Treemap(TreemapLayout {
+            x: diagram_pad,
+            y: diagram_pad,
+            w: canvas_w,
+            h: canvas_h,
+            border_width: treemap.border_width.unwrap_or(1.0).clamp(0.0, 8.0),
+            cells,
+        })),
+    }
 }
 
 fn layout_radar(radar: &crate::Radar, mut measure: Measure<'_>, options: Options) -> Layout {

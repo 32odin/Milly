@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `treemap` / `treemap-beta` parses quoted indentation/tab hierarchies with
+  parent summation, `:::class`/`classDef` token hues and treemap config
+  (padding, diagramPadding, showValues, valueFormat, border/font/node sizes);
+  layout squarifies nested cells with parent headers and fitted labels.
 - `radar` / `radar-beta` parses multiple axis/curve definitions, positional and
   axis-keyed values, min/max/ticks, circle/polygon graticule, legend and chart
   config; layout draws graticule rings, wrapped axis labels, rounded closed

@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Treemap Next end-to-end slice: `treemap`/`treemap-beta` parse
+    quoted indentation/tab hierarchies, parent value summation, `:::class` and
+    `classDef` fill/stroke mapped to token hues, and padding/diagramPadding/
+    showValues/valueFormat/borderWidth/font-size/node-size config into
+    `Treemap`/`FamilyModel::Treemap`; layout renders squarified nested cells
+    with parent headers, fitted names/values and shared value formatting;
+    native Next and SVG/export share the layout. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy Treemap renderer.
   - [x] Wave 1 Radar Next end-to-end slice: `radar`/`radar-beta` parse
     multiple axis/curve lines, positional and key-value curve values, title,
     min/max/ticks/graticule (circle default, polygon opt-in), showLegend and

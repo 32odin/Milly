@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Treemap:** `treemap`/`treemap-beta` now parse indented/tab
+  hierarchies, parent value summation, classDef/class styles mapped to shared
+  token hues and treemap config (padding, diagramPadding, showValues,
+  valueFormat, borderWidth, font/node sizes) through `milly-mermaid`; layout
+  renders squarified nested cells with parent headers and fitted value/name
+  labels, shared by native Next and SVG/export with shared tokens. Gallery,
+  official fixture, parser/layout/SVG/export tests, comparison case and docs
+  included; Classic keeps its legacy Treemap renderer.
 - **Mermaid Next Radar:** `radar`/`radar-beta` now parse multiple axis and
   curve lines, positional/key-value values, min/max/ticks, circle-default or
   polygon graticule, showLegend and chart config through `milly-mermaid`;

@@ -8,8 +8,8 @@ use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout, RadarLayout,
-    RailroadBoxKind, RailroadLayout, TimelineLayout, TreeLayout, VennItemKind, VennLayout,
-    WardleyLayout,
+    RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout, VennItemKind,
+    VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -130,6 +130,78 @@ fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
         style::connector_radius(),
     );
     path_ops_bezier(&ops)
+}
+
+fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::kurbo::Rect) {
+    (
+        quadrant_hue(hue),
+        masonry::kurbo::Rect::new(x, y, x + w, y + h),
+    )
+}
+
+fn paint_treemap(canvas: &mut Canvas, treemap: &TreemapLayout) {
+    for cell in &treemap.cells {
+        let (hue, rect) = indexed_cell(cell.hue, cell.x, cell.y, cell.w, cell.h);
+        let radius = if cell.has_children {
+            style::radius(style::TREEMAP_PARENT_RADIUS)
+        } else {
+            style::radius(style::TREEMAP_LEAF_RADIUS)
+        };
+        node_shadow(canvas, rect, radius);
+        let border = cell
+            .stroke_hue
+            .map(|stroke| {
+                Pen::new(
+                    Tone::Ink(quadrant_hue(stroke)),
+                    treemap.border_width.max(1.0),
+                )
+            })
+            .or_else(|| {
+                cell.has_children.then(|| {
+                    Pen::new(Tone::Ink(hue), style::BORDER).softened()
+                })
+            });
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, radius),
+            Some(if cell.has_children {
+                Tone::Role(hue, Look::Zone)
+            } else {
+                Tone::Role(hue, Look::Solid)
+            }),
+            border,
+        );
+        if let Some(line) = &cell.name {
+            let (brush, weight_bold) = if cell.has_children {
+                (ink(hue), true)
+            } else {
+                (ON_FILL, true)
+            };
+            let mut label = Label::new(
+                masonry::kurbo::Point::new(line.x, line.y),
+                line.text.as_str(),
+                line.size,
+                brush,
+            )
+            .start(0.0);
+            if weight_bold {
+                label = label.bold();
+            }
+            canvas.label(label);
+        }
+        if let Some(line) = &cell.value {
+            let brush = if cell.has_children { ink(hue) } else { ON_FILL };
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    brush,
+                )
+                .medium()
+                .start(0.0),
+            );
+        }
+    }
 }
 
 fn paint_radar(canvas: &mut Canvas, radar: &RadarLayout) {
@@ -977,8 +1049,7 @@ fn paint_quadrant(canvas: &mut Canvas, quadrant: &QuadrantLayout) {
         Some(Pen::border(Tone::Border)),
     );
     for cell in &quadrant.cells {
-        let hue = quadrant_hue(cell.hue);
-        let rect = masonry::kurbo::Rect::new(cell.x, cell.y, cell.x + cell.w, cell.y + cell.h);
+        let (hue, rect) = indexed_cell(cell.hue, cell.x, cell.y, cell.w, cell.h);
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 rect,
@@ -1714,6 +1785,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet),
             FamilyLayout::Quadrant(quadrant) => paint_quadrant(&mut canvas, quadrant),
             FamilyLayout::Radar(radar) => paint_radar(&mut canvas, radar),
+            FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

@@ -7,8 +7,8 @@ use std::fmt::Write as _;
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
     LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
-    RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, VennItemKind,
-    VennLayout, WardleyLayout,
+    RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, TreemapLayout,
+    VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -114,6 +114,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Packet(packet) => packet_svg(packet, theme, &mut out),
             FamilyLayout::Quadrant(quadrant) => quadrant_svg(quadrant, theme, &mut out),
             FamilyLayout::Radar(radar) => radar_svg(radar, theme, &mut out),
+            FamilyLayout::Treemap(treemap) => treemap_svg(treemap, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1378,6 +1379,79 @@ fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
                 line.y,
                 line.size,
                 escape(&theme.text),
+                escape(&line.text)
+            );
+        }
+    }
+}
+
+fn treemap_svg(treemap: &TreemapLayout, theme: &SvgTheme, out: &mut String) {
+    for cell in &treemap.cells {
+        let color = quadrant_color(cell.hue, theme);
+        let stroke_color = quadrant_color(cell.stroke_hue.unwrap_or(cell.hue), theme);
+        let radius = if cell.has_children {
+            16.0 * theme.appearance.corner_scale
+        } else {
+            12.0 * theme.appearance.corner_scale
+        };
+        let (fill_opacity, stroke_opacity) = if cell.has_children {
+            (0.08, 0.35)
+        } else {
+            (0.22, 0.7)
+        };
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let stroke_width =
+            treemap
+                .border_width
+                .max(if cell.stroke_hue.is_some() { 1.0 } else { 0.0 });
+        let stroke = if stroke_width > 0.0 {
+            format!(
+                "stroke=\"{}\" stroke-opacity=\"{stroke_opacity}\" stroke-width=\"{stroke_width:.2}\"",
+                escape(stroke_color)
+            )
+        } else {
+            "stroke=\"none\"".to_owned()
+        };
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"{fill_opacity}\" {stroke}/>",
+            cell.x,
+            cell.y,
+            cell.w,
+            cell.h,
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        let (name_fill, value_fill) = if cell.has_children {
+            (escape(color).to_string(), escape(color).to_string())
+        } else {
+            (
+                escape(&theme.text).to_string(),
+                escape(&theme.text).to_string(),
+            )
+        };
+        if let Some(line) = &cell.name {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{name_fill}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(&line.text)
+            );
+        }
+        if let Some(line) = &cell.value {
+            let weight = if cell.has_children { "600" } else { "500" };
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{value_fill}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
                 escape(&line.text)
             );
         }

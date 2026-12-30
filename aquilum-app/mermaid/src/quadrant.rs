@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Quadrant, QuadrantPoint, Scene};
+use crate::{Direction, FamilyModel, Quadrant, QuadrantPoint, Scene, color_hue};
 
 #[derive(Default, Clone, Copy)]
 struct PointStyle {
@@ -253,12 +253,12 @@ fn parse_style_list(text: &str) -> PointStyle {
         let key = key.trim().to_ascii_lowercase();
         let value = value.trim();
         match key.as_str() {
-            "color" => style.color = parse_color_hue(value),
+            "color" => style.color = color_hue(value),
             "radius" => style.radius = parse_px(value).map(|value| value.clamp(1.0, 32.0)),
             "stroke-width" => {
                 style.stroke_width = parse_px(value).map(|value| value.clamp(0.0, 12.0))
             }
-            "stroke-color" => style.stroke_color = parse_color_hue(value),
+            "stroke-color" => style.stroke_color = color_hue(value),
             _ => {}
         }
     }
@@ -271,63 +271,6 @@ fn parse_px(text: &str) -> Option<f64> {
         .trim()
         .parse::<f64>()
         .ok()
-}
-
-fn parse_color_hue(text: &str) -> Option<usize> {
-    let raw = text
-        .trim()
-        .trim_matches(['"', '\''])
-        .trim_start_matches('#');
-    let (r, g, b) = match raw.len() {
-        3 => {
-            let digit = |at: usize| {
-                u8::from_str_radix(&raw[at..=at], 16)
-                    .ok()
-                    .map(|value| value * 17)
-            };
-            (digit(0)?, digit(1)?, digit(2)?)
-        }
-        6 => (
-            u8::from_str_radix(&raw[0..2], 16).ok()?,
-            u8::from_str_radix(&raw[2..4], 16).ok()?,
-            u8::from_str_radix(&raw[4..6], 16).ok()?,
-        ),
-        _ => return None,
-    };
-    let (r, g, b) = (
-        f64::from(r) / 255.0,
-        f64::from(g) / 255.0,
-        f64::from(b) / 255.0,
-    );
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-    let delta = max - min;
-    if delta < 0.001 {
-        return None;
-    }
-    let mut hue = if (max - r).abs() < f64::EPSILON {
-        60.0 * (((g - b) / delta) % 6.0)
-    } else if (max - g).abs() < f64::EPSILON {
-        60.0 * ((b - r) / delta + 2.0)
-    } else {
-        60.0 * ((r - g) / delta + 4.0)
-    };
-    if hue < 0.0 {
-        hue += 360.0;
-    }
-    Some(if hue < 20.0 || hue >= 345.0 {
-        5
-    } else if hue < 70.0 {
-        2
-    } else if hue < 170.0 {
-        3
-    } else if hue < 200.0 {
-        1
-    } else if hue < 260.0 {
-        0
-    } else {
-        4
-    })
 }
 
 fn unquote(text: &str) -> String {
