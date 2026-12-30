@@ -657,6 +657,17 @@ mod tests {
         for expected in ["Work split", "Bugs", "Docs", "Tiny", "42.5", "59%", "41%", "<path", "<rect"] {
             assert!(pie.contains(expected), "Next Pie SVG missing {expected:?}: {pie}");
         }
+        let kanban = mermaid_svg_with_appearance(
+            "---\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://tracker/#TICKET#'\n---\nkanban\n  todo[Todo]\n    a[Create docs]@{ ticket: DOC-1, priority: 'High' }\n  doing[In progress]\n    b[Fix render]@{ assigned: 'Ann', priority: 'Very High' }\n  done[Done]\n    c[Release]@{ ticket: REL-2 }",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("kanban svg");
+        for expected in ["Todo", "Create docs", "DOC-1", "In progress", "Fix render", "Ann", "Done", "REL-2", "<rect", "<circle"] {
+            assert!(kanban.contains(expected), "Next Kanban SVG missing {expected:?}: {kanban}");
+        }
     }
 
     #[test]

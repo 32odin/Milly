@@ -98,6 +98,11 @@ pub(super) const RADAR_GRATICULE: f64 = BORDER;
 pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const KANBAN_COLUMN_RADIUS: f64 = size::RADIUS_3XL;
+pub(super) const KANBAN_CARD_RADIUS: f64 = size::RADIUS_2XL;
+pub(super) const KANBAN_CHIP_RADIUS: f64 = size::RADIUS_SM;
+pub(super) const KANBAN_BAR_RADIUS: f64 = size::RADIUS_SM;
+
 pub(super) const PIE_SEAM: f64 = size::BORDER_1 * 2.0;
 pub(super) const PIE_SWATCH_RADIUS: f64 = size::RADIUS_SM;
 pub(super) const PIE_TOTAL: f64 = BODY * 1.6;

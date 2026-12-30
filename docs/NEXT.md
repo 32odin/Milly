@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 Kanban Next end-to-end slice: `kanban` parses id/bracket
+    columns and cards, indentation nesting, `@{...}` ticket/assigned/priority
+    metadata with extra keys, fallback ids and flattened `ticketBaseUrl`;
+    layout wraps long task text and places colored columns, headers/counts,
+    cards, tag chips and priority bars; native Next and SVG/export share the
+    layout. Gallery, official fixture, parser/layout/SVG/export tests,
+    comparison case and docs updated; Classic keeps its legacy Kanban renderer.
   - [x] Wave 2 Pie Next end-to-end slice: `pie` parses title, `showData`,
     ordered positive slices (first duplicate wins) and flattened frontmatter
     config (`textPosition`, `donutHole`, `legendPosition`, `highlightSlice`);

@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    JourneyLayout, LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout,
-    RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout,
-    TreemapLayout, VennItemKind, VennLayout, WardleyLayout,
+    JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point,
+    QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout,
+    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -119,6 +119,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Treemap(treemap) => treemap_svg(treemap, theme, &mut out),
             FamilyLayout::Journey(journey) => journey_svg(journey, theme, &mut out),
             FamilyLayout::Pie(pie) => pie_svg(pie, theme, &mut out),
+            FamilyLayout::Kanban(kanban) => kanban_svg(kanban, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1935,6 +1936,114 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             escape(&theme.muted),
             escape(&cell.range.text)
         );
+    }
+}
+
+fn kanban_chip_svg(chip: &crate::layout::LaidKanbanChip, theme: &SvgTheme, out: &mut String) {
+    let color = quadrant_color(chip.hue, theme);
+    let radius = chip.h * 0.5;
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.16\"/>",
+        chip.x,
+        chip.y,
+        chip.w,
+        chip.h,
+        escape(color)
+    );
+    let _ = writeln!(
+        out,
+        "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+        chip.text_x,
+        chip.text_y,
+        chip.text_size,
+        escape(color),
+        escape(&chip.text)
+    );
+}
+
+fn kanban_svg(kanban: &KanbanLayout, theme: &SvgTheme, out: &mut String) {
+    for column in &kanban.columns {
+        let color = quadrant_color(column.hue, theme);
+        let panel_radius = 24.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{panel_radius:.1}\" fill=\"{}\" fill-opacity=\"0.08\" stroke=\"{}\" stroke-opacity=\"0.22\"/>",
+            column.x,
+            column.y,
+            column.w,
+            column.h,
+            escape(color),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+            column.dot_x,
+            column.dot_y,
+            column.dot_radius,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            column.title_x,
+            column.title_y,
+            column.title_size,
+            escape(&theme.text),
+            escape(&column.title)
+        );
+        kanban_chip_svg(&column.count, theme, out);
+        for card in &column.cards {
+            let card_radius = 12.0 * theme.appearance.corner_scale;
+            if theme.appearance.shadows {
+                let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+            }
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{card_radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\"/>",
+                card.x,
+                card.y,
+                card.w,
+                card.h,
+                escape(&theme.surface),
+                escape(color)
+            );
+            if theme.appearance.shadows {
+                let _ = writeln!(out, "</g>");
+            }
+            for line in &card.lines {
+                let _ = writeln!(
+                    out,
+                    "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                    line.x,
+                    line.y,
+                    line.size,
+                    escape(&theme.text),
+                    escape(&line.text)
+                );
+            }
+            for chip in &card.chips {
+                kanban_chip_svg(chip, theme, out);
+            }
+            for bar in &card.bars {
+                let bar_color = if bar.lit {
+                    quadrant_color(bar.hue, theme).to_owned()
+                } else {
+                    theme.border.clone()
+                };
+                let radius = bar.w * 0.5;
+                let _ = writeln!(
+                    out,
+                    "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"/>",
+                    bar.x,
+                    bar.y,
+                    bar.w,
+                    bar.h,
+                    escape(&bar_color)
+                );
+            }
+        }
     }
 }
 

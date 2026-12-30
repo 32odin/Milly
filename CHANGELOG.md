@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Kanban:** `kanban` parses id/bracket columns and cards,
+  indentation nesting, `@{...}` metadata (`ticket`, `assigned`, `priority`,
+  extra keys), fallback ids for bare items and flattened `ticketBaseUrl` config
+  into `Kanban`/`FamilyModel::Kanban`; layout wraps long task text, sizes cards
+  with chips and priority bars, and native Next/SVG paint tokenized columns,
+  headers, counts, sheets, tag chips and priority bars. Gallery, official
+  fixture, parser/layout/SVG/export tests, comparison case and docs included;
+  Classic keeps its legacy Kanban renderer.
 - **Mermaid Next Pie:** `pie` parses title, `showData`, quoted positive
   slices (first duplicate wins, non-positive values skipped), flattened
   frontmatter config (`textPosition`, `donutHole`, `legendPosition`,

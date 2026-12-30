@@ -46,7 +46,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | C4 | `c4.html` | yes | `C4Context`/`C4Container`/`C4Component`/`C4Dynamic`/`C4Deployment` |
 | Architecture | `architecture.html` | yes | groups, services and vector icons |
 | Block | `block.html` | yes | groups, block arrows and spaces |
-| Kanban | `kanban.html` | yes | `kanban.rs` |
+| Kanban | `kanban.html` | Next preview | `kanban` parser/model/layout/SVG: id/bracket columns and cards, bare `[Title]` fallback ids, indentation nesting, `@{...}` ticket/assigned/priority metadata and extra keys, `ticketBaseUrl` config, wrapped task text, token-hued columns/headers/counts/cards/tag chips/priority bars; native Next and export share the layout; Classic keeps its legacy Kanban renderer |
 | Timeline | `timeline.html` | Next preview | `timeline` parser/model/layout/SVG: directions LR/TD, title, sections with hue schemes, multiple events/continuation lines, `<br>` breaks and `disableMulticolor` config; native Next and export consume the shared timeline layout; Classic keeps its own legacy Timeline renderer |
 | GitGraph | `gitgraph.html` | yes | `git/` |
 | XY Chart | `xyChart.html` | yes | `xychart.rs` |
@@ -88,7 +88,7 @@ exists.
   labels and shape paths for every fixture, and the Next test covers its
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
   Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
-  Treemap/User Journey/Requirement/Pie fixtures.
+  Treemap/User Journey/Requirement/Pie/Kanban fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -103,7 +103,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -168,8 +168,8 @@ The default-engine decision is tracked here while Next is stabilized:
 - **Family coverage:** Next owns Flowchart/Graph, Swimlanes, TreeView, Use
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
   JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey,
-  Requirement and Pie (Wave 1/2). Sequence, Class, State, ER, Mindmap, Gantt,
-  Sankey, C4, Architecture, Block, Kanban, GitGraph, XY Chart and ZenUML still
+  Requirement, Pie and Kanban (Wave 1/2). Sequence, Class, State, ER, Mindmap,
+  Gantt, Sankey, C4, Architecture, Block, GitGraph, XY Chart and ZenUML still
   render through the Classic fallback inside `Engine::Next` (Wave 1 families
   keep their legacy Classic renderers); making Next the default requires
   either accepting that mixed path or migrating those families one by one.

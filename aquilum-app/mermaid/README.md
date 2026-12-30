@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `kanban` parses id/bracket columns and cards, indentation nesting, `@{...}`
+  ticket/assigned/priority metadata and `ticketBaseUrl` into
+  `Kanban`/`FamilyModel::Kanban`; layout wraps task text and places header
+  count chips, tag chips and priority bars.
 - `pie` parses title/showData and quoted positive slices with flattened
   `textPosition`/`donutHole`/`legendPosition`/`highlightSlice` config into
   `Pie`/`FamilyModel::Pie`; layout draws token-hued clockwise slices, percentage

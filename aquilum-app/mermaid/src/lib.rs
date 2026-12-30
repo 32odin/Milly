@@ -15,6 +15,7 @@ mod data;
 mod event;
 mod ishikawa;
 mod journey;
+mod kanban;
 pub mod layout;
 mod packet;
 mod pie;
@@ -564,6 +565,29 @@ pub struct JourneyStep {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct KanbanCard {
+    pub id: String,
+    pub text: String,
+    pub assigned: Option<String>,
+    pub ticket: Option<String>,
+    pub priority: Option<String>,
+    pub metadata: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct KanbanColumn {
+    pub id: String,
+    pub title: String,
+    pub cards: Vec<KanbanCard>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kanban {
+    pub columns: Vec<KanbanColumn>,
+    pub ticket_base_url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct PieSlice {
     pub label: String,
     pub value: f64,
@@ -603,6 +627,7 @@ pub enum FamilyModel {
     Treemap(Treemap),
     Journey(Journey),
     Pie(Pie),
+    Kanban(Kanban),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -675,6 +700,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = pie::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = kanban::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3741,6 +3769,90 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_kanban_columns_cards_metadata_priority_and_layout() {
+        let model = scene(
+            "---\ntitle: Board\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://tracker/#TICKET#'\n---\nkanban\n  todo[Todo]\n    [Create Documentation]\n    docs[Create Blog about the new diagram]@{ ticket: MC-2037, assigned: 'knsv', priority: 'High' }\n  [In progress]\n    long[Create renderer so that it works in all cases and wraps across several lines on the board]@{ priority: 'Very High', ticket: 'MC-1' }\n  done[Done]\n    c[Release]@{ priority: 'Very Low' }\n    d[Ship]@{ assigned: 'Ann' }\n",
+        );
+        assert_eq!(model.family, "kanban");
+        assert_eq!(model.title.as_deref(), Some("Board"));
+        let kanban = match &model.model {
+            Some(FamilyModel::Kanban(kanban)) => kanban,
+            _ => panic!("kanban model"),
+        };
+        assert_eq!(
+            kanban.ticket_base_url.as_deref(),
+            Some("https://tracker/#TICKET#")
+        );
+        assert_eq!(kanban.columns.len(), 3);
+        assert_eq!(kanban.columns[0].id, "todo");
+        assert_eq!(kanban.columns[0].title, "Todo");
+        assert_eq!(kanban.columns[1].id, "column-1");
+        assert_eq!(kanban.columns[1].title, "In progress");
+        assert_eq!(kanban.columns[2].id, "done");
+        let todo = &kanban.columns[0].cards;
+        assert_eq!(todo.len(), 2);
+        assert_eq!(todo[0].id, "todo-task-0");
+        assert_eq!(todo[0].text, "Create Documentation");
+        assert_eq!(todo[1].id, "docs");
+        assert_eq!(todo[1].ticket.as_deref(), Some("MC-2037"));
+        assert_eq!(todo[1].assigned.as_deref(), Some("knsv"));
+        assert_eq!(todo[1].priority.as_deref(), Some("High"));
+        assert_eq!(
+            todo[1].metadata.get("ticket").map(String::as_str),
+            Some("MC-2037")
+        );
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let board = match &laid.model {
+            Some(layout::FamilyLayout::Kanban(layout)) => layout,
+            _ => panic!("kanban layout"),
+        };
+        assert_eq!(board.columns.len(), 3);
+        assert_eq!(board.columns[0].hue, 0);
+        assert_eq!(board.columns[1].hue, 2);
+        assert_eq!(board.columns[1].count.text, "1");
+        assert_eq!(board.columns[0].cards.len(), 2);
+        assert!(
+            board.columns[1].cards[0].lines.len() > 1,
+            "long card text wraps"
+        );
+        assert_eq!(board.columns[0].cards[1].chips.len(), 2);
+        let lit = |card: &layout::LaidKanbanCard| card.bars.iter().filter(|bar| bar.lit).count();
+        assert_eq!(lit(&board.columns[0].cards[1]), 2, "High lights two bars");
+        assert_eq!(
+            lit(&board.columns[1].cards[0]),
+            3,
+            "Very High lights three bars"
+        );
+        assert_eq!(lit(&board.columns[2].cards[0]), 0, "Very Low lights none");
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Board",
+            "Todo",
+            "Create",
+            "Documentation",
+            "Blog",
+            "MC-2037",
+            "knsv",
+            "In progress",
+            "Done",
+            "Release",
+            "Ann",
+            "<rect",
+            "<circle",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "kanban svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

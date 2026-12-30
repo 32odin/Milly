@@ -7,7 +7,7 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    JourneyLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
+    JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
     VennItemKind, VennLayout, WardleyLayout,
 };
@@ -471,6 +471,114 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn box_rect(x: f64, y: f64, w: f64, h: f64) -> masonry::kurbo::Rect {
+    masonry::kurbo::Rect::new(x, y, x + w, y + h)
+}
+
+fn paint_kanban_chip(canvas: &mut Canvas, chip: &milly_mermaid::layout::LaidKanbanChip) {
+    let hue = quadrant_hue(chip.hue);
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(
+            masonry::kurbo::Rect::new(chip.x, chip.y, chip.x + chip.w, chip.y + chip.h),
+            style::radius(style::KANBAN_CHIP_RADIUS),
+        ),
+        Some(Tone::Role(hue, Look::Chip)),
+        None,
+    );
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(chip.text_x, chip.text_y),
+            chip.text.as_str(),
+            chip.text_size,
+            ink(hue),
+        )
+        .bold(),
+    );
+}
+
+fn paint_kanban(canvas: &mut Canvas, kanban: &KanbanLayout) {
+    for column in &kanban.columns {
+        let hue = quadrant_hue(column.hue);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                masonry::kurbo::Rect::new(
+                    column.x,
+                    column.y,
+                    column.x + column.w,
+                    column.y + column.h,
+                ),
+                style::radius(style::KANBAN_COLUMN_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Group)),
+            None,
+        );
+        canvas.shape(
+            masonry::kurbo::Circle::new(
+                masonry::kurbo::Point::new(column.dot_x, column.dot_y),
+                column.dot_radius,
+            ),
+            Some(Tone::Solid(hue)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(column.title_x, column.title_y),
+                column.title.as_str(),
+                column.title_size,
+                TEXT,
+            )
+            .bold()
+            .start(0.0),
+        );
+        paint_kanban_chip(canvas, &column.count);
+        for card in &column.cards {
+            let rect = box_rect(card.x, card.y, card.w, card.h);
+            let radius = style::radius(style::KANBAN_CARD_RADIUS);
+            node_shadow(canvas, rect, radius);
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(rect, radius),
+                Some(Tone::Role(hue, Look::Sheet)),
+                None,
+            );
+            for line in &card.lines {
+                canvas.label(
+                    Label::new(
+                        masonry::kurbo::Point::new(line.x, line.y),
+                        line.text.as_str(),
+                        line.size,
+                        TEXT,
+                    )
+                    .bold()
+                    .start(0.0),
+                );
+            }
+            for chip in &card.chips {
+                paint_kanban_chip(canvas, chip);
+            }
+            for bar in &card.bars {
+                let bar_hue = quadrant_hue(bar.hue);
+                canvas.shape(
+                    masonry::kurbo::RoundedRect::from_rect(
+                        masonry::kurbo::Rect::new(
+                            bar.x,
+                            bar.y,
+                            bar.x + bar.w,
+                            bar.y + bar.h,
+                        ),
+                        style::radius(style::KANBAN_BAR_RADIUS),
+                    ),
+                    Some(if bar.lit {
+                        Tone::Solid(bar_hue)
+                    } else {
+                        Tone::Border
+                    }),
+                    None,
+                );
+            }
+        }
+    }
 }
 
 fn pie_slice_path(
@@ -1665,12 +1773,7 @@ fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout) {
     }
     for card in &timeline.cards {
         let hue = super::hue(card.tone);
-        let rect = masonry::kurbo::Rect::new(
-            card.x,
-            card.y,
-            card.x + card.w,
-            card.y + card.h,
-        );
+        let rect = box_rect(card.x, card.y, card.w, card.h);
         let radius = style::radius(style::TIMELINE_CARD_RADIUS);
         node_shadow(canvas, rect, radius);
         canvas.shape(
@@ -2233,6 +2336,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap),
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey),
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
+            FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

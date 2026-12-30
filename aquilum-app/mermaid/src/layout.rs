@@ -788,6 +788,77 @@ pub struct JourneyLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidKanbanText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidKanbanChip {
+    pub text: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub text_x: f64,
+    pub text_y: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidKanbanBar {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub lit: bool,
+    pub hue: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidKanbanCard {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub hue: usize,
+    pub lines: Vec<LaidKanbanText>,
+    pub chips: Vec<LaidKanbanChip>,
+    pub bars: Vec<LaidKanbanBar>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidKanbanColumn {
+    pub id: String,
+    pub title: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub dot_x: f64,
+    pub dot_y: f64,
+    pub dot_radius: f64,
+    pub title_x: f64,
+    pub title_y: f64,
+    pub title_size: f64,
+    pub count: LaidKanbanChip,
+    pub cards: Vec<LaidKanbanCard>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct KanbanLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub columns: Vec<LaidKanbanColumn>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidPieSlice {
     pub label: String,
     pub value: f64,
@@ -850,6 +921,7 @@ pub enum FamilyLayout {
     Treemap(TreemapLayout),
     Journey(JourneyLayout),
     Pie(PieLayout),
+    Kanban(KanbanLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -976,6 +1048,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Pie(pie)) => {
             return layout_pie(pie, measure, options);
+        }
+        Some(FamilyModel::Kanban(kanban)) => {
+            return layout_kanban(kanban, measure, options);
         }
         None => {}
     }
@@ -6304,6 +6379,214 @@ fn layout_pie(pie: &crate::Pie, mut measure: Measure<'_>, options: Options) -> L
             total,
             slices,
             legend,
+        })),
+    }
+}
+
+fn kanban_priority(priority: &str) -> Option<(usize, usize)> {
+    Some(match priority.trim().to_ascii_lowercase().as_str() {
+        "very high" => (3, 5),
+        "high" | "medium" => (2, 2),
+        "low" => (1, 2),
+        "very low" => (0, 2),
+        _ => return None,
+    })
+}
+
+fn layout_kanban(kanban: &crate::Kanban, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let column_w = font * 14.2;
+    let gap = font * 1.25;
+    let pad = font * 0.85;
+    let inset_x = font * 0.83;
+    let inset_y = font * 0.75;
+    let head = font * 1.33;
+    let caption = font * 0.86;
+    let dot = font * 0.33;
+    let tag_h = font * 1.33;
+    let bar_w = font * 0.33;
+    let bars = [font * 0.33, font * 0.58, font * 0.83];
+    let gap_md = font * 0.67;
+    let chip_pad = font * 0.67;
+    let line_h = font * 1.45;
+    let mut tag_list: Vec<String> = Vec::new();
+    for card in kanban.columns.iter().flat_map(|column| &column.cards) {
+        for tag in [card.ticket.as_ref(), card.assigned.as_ref()]
+            .into_iter()
+            .flatten()
+        {
+            if !tag_list.contains(tag) {
+                tag_list.push(tag.clone());
+            }
+        }
+    }
+    let tag_palette = [4usize, 1, 0, 3];
+    let tag_hue = |tag: &str| {
+        let index = tag_list.iter().position(|known| known == tag).unwrap_or(0);
+        tag_palette[index % tag_palette.len()]
+    };
+    let wrap_width = (column_w - pad * 2.0 - inset_x * 2.0).max(1.0);
+    let wrapped: Vec<Vec<Vec<String>>> = kanban
+        .columns
+        .iter()
+        .map(|column| {
+            column
+                .cards
+                .iter()
+                .map(|card| timeline_wrap(&card.text, wrap_width, font, &mut measure))
+                .collect()
+        })
+        .collect();
+    let card_height = |card: &crate::KanbanCard, lines: usize| {
+        let marked = card.ticket.is_some()
+            || card.assigned.is_some()
+            || card
+                .priority
+                .as_deref()
+                .is_some_and(|priority| kanban_priority(priority).is_some());
+        inset_y * 2.0 + lines.max(1) as f64 * line_h + if marked { gap_md + tag_h } else { 0.0 }
+    };
+    let column_heights: Vec<f64> = kanban
+        .columns
+        .iter()
+        .enumerate()
+        .map(|(index, column)| {
+            let mut height = pad + head + pad;
+            for (card_index, card) in column.cards.iter().enumerate() {
+                let lines = wrapped[index][card_index].len();
+                height += card_height(card, lines) + pad;
+            }
+            height
+        })
+        .collect();
+    let count = kanban.columns.len() as f64;
+    let width = margin * 2.0 + count * column_w + (count - 1.0).max(0.0) * gap;
+    let height = margin * 2.0 + column_heights.iter().copied().fold(0.0, f64::max);
+    let column_palette = [0usize, 2, 3, 4, 1];
+    let mut columns = Vec::new();
+    for (column_index, column) in kanban.columns.iter().enumerate() {
+        let hue = column_palette[column_index % column_palette.len()];
+        let x = margin + column_index as f64 * (column_w + gap);
+        let y = margin;
+        let h = column_heights[column_index];
+        let dot_x = x + pad + dot;
+        let dot_y = y + pad + head / 2.0;
+        let title_x = dot_x + dot + gap_md;
+        let title_y = dot_y;
+        let count_text = column.cards.len().to_string();
+        let count_w = measure(&count_text, caption).0 * 1.08 + chip_pad * 2.0;
+        let count_h = caption * 1.4;
+        let count_x = title_x + measure(&column.title, font).0 * 1.08 + gap_md;
+        let count = LaidKanbanChip {
+            text: count_text,
+            hue,
+            x: count_x,
+            y: title_y - count_h / 2.0,
+            w: count_w,
+            h: count_h,
+            text_x: count_x + count_w / 2.0,
+            text_y: title_y,
+            text_size: caption,
+        };
+        let mut cards = Vec::new();
+        let mut card_y = y + pad + head + pad;
+        for (card_index, card) in column.cards.iter().enumerate() {
+            let lines = &wrapped[column_index][card_index];
+            let card_w = column_w - pad * 2.0;
+            let card_h = card_height(card, lines.len());
+            let card_x = x + pad;
+            let mut line_items = Vec::new();
+            for (line_index, line) in lines.iter().enumerate() {
+                line_items.push(LaidKanbanText {
+                    text: line.clone(),
+                    x: card_x + inset_x,
+                    y: card_y + inset_y + line_h * (line_index as f64 + 0.5),
+                    size: font,
+                });
+            }
+            let tags: Vec<&String> = [card.ticket.as_ref(), card.assigned.as_ref()]
+                .into_iter()
+                .flatten()
+                .collect();
+            let priority = card.priority.as_deref().and_then(kanban_priority);
+            let marked = !tags.is_empty() || priority.is_some();
+            let mut chips = Vec::new();
+            let mut bars_out = Vec::new();
+            if marked {
+                let center_y = card_y + card_h - inset_y - tag_h / 2.0;
+                let mut cursor = card_x + inset_x;
+                for tag in &tags {
+                    let tag_w = measure(tag, caption).0 * 1.08 + (gap_md + 1.0) * 2.0;
+                    chips.push(LaidKanbanChip {
+                        text: (*tag).clone(),
+                        hue: tag_hue(tag),
+                        x: cursor,
+                        y: center_y - tag_h / 2.0,
+                        w: tag_w,
+                        h: tag_h,
+                        text_x: cursor + tag_w / 2.0,
+                        text_y: center_y,
+                        text_size: caption,
+                    });
+                    cursor += tag_w + gap_md;
+                }
+                if let Some((lit, bar_hue)) = priority {
+                    for (index, bar_h) in bars.iter().enumerate() {
+                        bars_out.push(LaidKanbanBar {
+                            x: cursor,
+                            y: center_y - bar_h / 2.0,
+                            w: bar_w,
+                            h: *bar_h,
+                            lit: index < lit,
+                            hue: bar_hue,
+                        });
+                        cursor += bar_w + gap_md;
+                    }
+                }
+            }
+            cards.push(LaidKanbanCard {
+                x: card_x,
+                y: card_y,
+                w: card_w,
+                h: card_h,
+                hue,
+                lines: line_items,
+                chips,
+                bars: bars_out,
+            });
+            card_y += card_h + pad;
+        }
+        columns.push(LaidKanbanColumn {
+            id: column.id.clone(),
+            title: column.title.clone(),
+            hue,
+            x,
+            y,
+            w: column_w,
+            h,
+            dot_x,
+            dot_y,
+            dot_radius: dot,
+            title_x,
+            title_y,
+            title_size: font,
+            count,
+            cards,
+        });
+    }
+    Layout {
+        width: width.max(margin * 2.0),
+        height: height.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Kanban(KanbanLayout {
+            x: margin,
+            y: margin,
+            w: (width - margin * 2.0).max(1.0),
+            h: (height - margin * 2.0).max(1.0),
+            columns,
         })),
     }
 }
