@@ -55,6 +55,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Flowchart minimum link lengths: extra dashes/equals/dots parse into
     edge `min_length` metadata (including labeled links) and extend rank
     spans in shared layout; parser/layout/native tests/docs updated.
+  - [x] JSON/YAML YAML semantics: reject tags (`!!str`, `!custom`) and
+    complex `?` keys as syntax errors; resolve anchors/aliases for block and
+    inline values with `<<` merge precedence; parser/export tests and docs
+    updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

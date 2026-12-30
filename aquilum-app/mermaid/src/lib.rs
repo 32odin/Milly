@@ -7628,6 +7628,73 @@ mod tests {
     }
 
     #[test]
+    fn yaml_rejects_tags_and_complex_keys_and_resolves_anchors_aliases() {
+        for invalid in [
+            "yaml\nname: !!str value\n",
+            "yaml\nname: !custom value\n",
+            "yaml\n? [a, b]\n: value\n",
+            "yaml\n? key\n: value\n",
+            "yaml\nitems:\n  - !!str one\n",
+            "yaml\nlist: [!!str one]\n",
+            "yaml\nref: *missing\n",
+        ] {
+            assert!(
+                parse(invalid).is_none(),
+                "expected YAML syntax error: {invalid}"
+            );
+        }
+        let scene = scene(
+            "yaml\ndefaults: &defaults\n  adapter: postgres\n  host: localhost\nservice:\n  <<: *defaults\n  host: prod\ncopy: *defaults\nports: &ports [5432, 6432]\nbackup: *ports\nname: &label checkout\nmirror: *label\n",
+        );
+        let data = match &scene.model {
+            Some(FamilyModel::Data(model)) => model,
+            _ => panic!("yaml data"),
+        };
+        let crate::DataValue::Object(root) = &data.root else {
+            panic!("yaml root")
+        };
+        let entry = |key: &str| {
+            root.iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, value)| value)
+                .unwrap_or_else(|| panic!("missing key {key}"))
+        };
+        let crate::DataValue::Object(service) = entry("service") else {
+            panic!("service mapping")
+        };
+        assert!(service.iter().any(|(key, value)| key == "adapter"
+            && value == &crate::DataValue::Scalar("postgres".to_owned())));
+        assert!(
+            service.iter().any(|(key, value)| key == "host"
+                && value == &crate::DataValue::Scalar("prod".to_owned()))
+        );
+        assert_eq!(
+            service.iter().filter(|(key, _)| key == "host").count(),
+            1,
+            "explicit key overrides the merged key"
+        );
+        let crate::DataValue::Object(copy) = entry("copy") else {
+            panic!("copy mapping")
+        };
+        assert!(copy.iter().any(|(key, value)| key == "host"
+            && value == &crate::DataValue::Scalar("localhost".to_owned())));
+        let crate::DataValue::Array(backup) = entry("backup") else {
+            panic!("backup sequence")
+        };
+        assert_eq!(
+            backup,
+            &vec![
+                crate::DataValue::Scalar("5432".to_owned()),
+                crate::DataValue::Scalar("6432".to_owned()),
+            ]
+        );
+        assert_eq!(
+            entry("mirror"),
+            &crate::DataValue::Scalar("checkout".to_owned())
+        );
+    }
+
+    #[test]
     fn unsupported_families_are_a_clean_parse_miss() {
         assert!(parse("unknownDiagram\n    A --> B").is_none());
         assert!(parse("not mermaid").is_none());

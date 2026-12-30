@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid JSON/YAML YAML semantics:** YAML tags and complex `?` mapping
+  keys now fail as syntax errors, while `&` anchors, `*` aliases and `<<`
+  merges resolve in block and inline values; parser/export tests and docs
+  updated.
 - **Mermaid Flowchart minimum link lengths:** extra dashes/equals/dots in
   solid, thick and dotted links (including labeled closing sequences) now
   reserve additional rank spans in shared layout; parser/layout/native tests

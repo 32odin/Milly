@@ -48,7 +48,7 @@ regression test in `milly-mermaid` and/or `milly-export`.
 | Railroad | audited | None needed | None found in documented EBNF/ABNF/PEG/IR syntax |
 | Agentflow | audited | None needed | Non-visual metadata keys (`labelType`, `algorithm`, diagnostics) are preserved as metadata only |
 | Event Modeling | audited | Inline/data-block fields split quote- and bracket-aware, preserving commas and nested `{…}` values; verified namespaces, swimlanes, reset breaks, explicit `->>` refs and out-of-order frame numbers; `layout: swimlane` (top-level or `config:` frontmatter) packs frames into shared time-order columns, rotates lane headers vertically and routes edges orthogonally between lanes | None found for the audited constructs |
-| JSON & YAML | audited | YAML literal/folded block scalars (`|`/`>`), JSON duplicate keys last-wins/first position, surrogate pairs, quoted paths `["key with spaces"]` for fold/style/class and commit order of root fold statements before JSON | YAML tags (`!!str`, `!custom`) and complex `?` keys are not rejected with an explicit syntax error; anchors/aliases are not resolved |
+| JSON & YAML | audited | YAML literal/folded block scalars (`|`/`>`), JSON duplicate keys last-wins/first position, surrogate pairs, quoted paths `["key with spaces"]` for fold/style/class and commit order of root fold statements before JSON; YAML tags (`!!str`, `!custom`) and complex `?` mapping keys are rejected as syntax errors; anchors (`&name`) and aliases (`*name`) resolve for block/inline values and `<<` merges apply mapping precedence | None found for the audited constructs |
 
 ## Regression anchors
 

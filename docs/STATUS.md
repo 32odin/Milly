@@ -17,8 +17,9 @@
   headers and orthogonal edges via `layout: swimlane`; Use Case applies
   `classDef`/`class`/`style` token hues to nodes and boundaries and cleans
   Markdown-string labels; TreeView honors `rowIndent` and `lineThickness`;
-  Flowchart enforces minimum link lengths as rank spans. Further documented
-  family gaps are next.
+  Flowchart enforces minimum link lengths as rank spans; JSON/YAML rejects
+  YAML tags/complex keys and resolves anchors/aliases/merges. Further
+  documented family gaps are next.
 - **Mermaid final cutover (30.12.2026):** every Mermaid family now renders
   through the single Next parser/model/layout + native/SVG painter pipeline.
   Removed the Classic backend, engine switch, legacy native renderers, export

@@ -521,13 +521,13 @@ mod tests {
             assert!(event_swimlane.contains(expected), "Next Event Modeling swimlane SVG missing {expected:?}: {event_swimlane}");
         }
         let structure = mermaid_svg_with_appearance(
-            "yaml\ndirection LR\nname: deploy-docs\njobs:\n  build:\n    runs-on: ubuntu-latest",
+            "yaml\ndirection LR\nname: deploy-docs\ndefaults: &runner\n  runs-on: ubuntu-latest\njobs:\n  build: *runner\nbackup: *runner",
             &colors(),
             16.0,
             milly_mermaid::Appearance::default(),
         )
         .expect("yaml svg");
-        for expected in ["deploy-docs", "jobs", "build", "ubuntu-latest", "linearGradient"] {
+        for expected in ["deploy-docs", "jobs", "build", "backup", "ubuntu-latest", "linearGradient"] {
             assert!(structure.contains(expected), "Next YAML SVG missing {expected:?}: {structure}");
         }
         let timeline = mermaid_svg_with_appearance(

@@ -146,7 +146,8 @@ normalized scene. The former Classic backend was removed on 30.12.2026.
   columns with rotated lane headers and orthogonal inter-lane edges.
 - `json` / `yaml` (`-beta` aliases) parse structural documents into nested
   key-value cards with linked child records, collapsed paths, class/style
-  hues and SVG output.
+  hues and SVG output; YAML resolves anchors/aliases and rejects tags/complex
+  keys.
 - New families are added here one slice at a time and inherit the shared
   appearance presets (`smooth` connectors default, gradients on, shadows,
   thickness, density and corner scales).

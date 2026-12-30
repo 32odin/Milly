@@ -253,7 +253,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             let mut index = 0;
             let base = yaml_lines.first()?.0;
-            let root = parse_yaml_block(&yaml_lines, &mut index, base)?;
+            let mut anchors = BTreeMap::new();
+            let root = parse_yaml_block(&yaml_lines, &mut index, base, &mut anchors)?;
             let collapse_depth = metadata
                 .get("collapseDepth")
                 .and_then(|value| value.parse().ok());
@@ -504,12 +505,16 @@ fn parse_yaml_block(
     lines: &[(usize, String)],
     index: &mut usize,
     indent: usize,
+    anchors: &mut BTreeMap<String, DataValue>,
 ) -> Option<DataValue> {
     let (_, first) = lines.get(*index)?;
+    if is_yaml_complex_key(first) || first.trim_start().starts_with('!') {
+        return None;
+    }
     if first == "-" || first.starts_with("- ") {
-        parse_yaml_sequence(lines, index, indent)
+        parse_yaml_sequence(lines, index, indent, anchors)
     } else {
-        parse_yaml_mapping(lines, index, indent)
+        parse_yaml_mapping(lines, index, indent, anchors)
     }
 }
 
@@ -517,6 +522,7 @@ fn parse_yaml_sequence(
     lines: &[(usize, String)],
     index: &mut usize,
     indent: usize,
+    anchors: &mut BTreeMap<String, DataValue>,
 ) -> Option<DataValue> {
     let mut items = Vec::new();
     while let Some((line_indent, content)) = lines.get(*index) {
@@ -535,7 +541,7 @@ fn parse_yaml_sequence(
                 .is_some_and(|(next_indent, _)| *next_indent > indent)
             {
                 let next_indent = lines[*index].0;
-                items.push(parse_yaml_block(lines, index, next_indent)?);
+                items.push(parse_yaml_block(lines, index, next_indent, anchors)?);
             } else {
                 items.push(DataValue::Scalar(String::new()));
             }
@@ -546,21 +552,32 @@ fn parse_yaml_sequence(
             continue;
         }
         let cleaned = strip_comment(&rest).trim().to_owned();
+        if is_yaml_complex_key(&cleaned) || cleaned.starts_with('!') {
+            return None;
+        }
         if let Some((key, value_text)) = split_yaml_entry(&cleaned) {
             let mut entries = Vec::new();
-            let value = parse_yaml_value(lines, index, indent, &value_text)?;
-            entries.push((key, value));
+            let mut merges = Vec::new();
+            let value = parse_yaml_value(lines, index, indent, &value_text, anchors)?;
+            if key == "<<" {
+                merges.push(value);
+            } else {
+                entries.push((key, value));
+            }
             if lines.get(*index).is_some_and(|(next_indent, next)| {
                 *next_indent > indent && !next.trim_start().starts_with('-')
             }) {
                 let child_indent = lines[*index].0;
-                if let DataValue::Object(more) = parse_yaml_mapping(lines, index, child_indent)? {
+                if let DataValue::Object(more) =
+                    parse_yaml_mapping(lines, index, child_indent, anchors)?
+                {
                     entries.extend(more);
                 }
             }
+            apply_yaml_merges(&mut entries, merges)?;
             items.push(DataValue::Object(entries));
         } else {
-            items.push(parse_yaml_value(lines, index, indent, &cleaned)?);
+            items.push(parse_yaml_value(lines, index, indent, &cleaned, anchors)?);
         }
     }
     Some(DataValue::Array(items))
@@ -570,8 +587,10 @@ fn parse_yaml_mapping(
     lines: &[(usize, String)],
     index: &mut usize,
     indent: usize,
+    anchors: &mut BTreeMap<String, DataValue>,
 ) -> Option<DataValue> {
     let mut entries = Vec::new();
+    let mut merges = Vec::new();
     while let Some((line_indent, content)) = lines.get(*index) {
         if *line_indent != indent {
             break;
@@ -580,12 +599,51 @@ fn parse_yaml_mapping(
         if content.is_empty() || content.starts_with('-') {
             break;
         }
+        if is_yaml_complex_key(content) || content.starts_with('!') {
+            return None;
+        }
         let (key, value_text) = split_yaml_entry(content)?;
         *index += 1;
-        let value = parse_yaml_value(lines, index, indent, &value_text)?;
-        entries.push((key, value));
+        let value = parse_yaml_value(lines, index, indent, &value_text, anchors)?;
+        if key == "<<" {
+            merges.push(value);
+        } else {
+            entries.push((key, value));
+        }
     }
+    apply_yaml_merges(&mut entries, merges)?;
     (!entries.is_empty()).then_some(DataValue::Object(entries))
+}
+
+fn is_yaml_complex_key(text: &str) -> bool {
+    let trimmed = text.trim_start();
+    trimmed == "?" || trimmed.starts_with("? ") || trimmed.starts_with("?\t")
+}
+
+fn apply_yaml_merges(entries: &mut Vec<(String, DataValue)>, merges: Vec<DataValue>) -> Option<()> {
+    let mut merged = Vec::new();
+    for value in merges {
+        match value {
+            DataValue::Object(pairs) => merged.push(pairs),
+            DataValue::Array(items) => {
+                for item in items {
+                    let DataValue::Object(pairs) = item else {
+                        return None;
+                    };
+                    merged.push(pairs);
+                }
+            }
+            _ => return None,
+        }
+    }
+    for pairs in merged {
+        for (key, value) in pairs {
+            if !entries.iter().any(|(existing, _)| existing == &key) {
+                entries.push((key, value));
+            }
+        }
+    }
+    Some(())
 }
 
 fn block_scalar_style(text: &str) -> Option<char> {
@@ -649,22 +707,57 @@ fn parse_yaml_value(
     index: &mut usize,
     parent_indent: usize,
     value_text: &str,
+    anchors: &mut BTreeMap<String, DataValue>,
 ) -> Option<DataValue> {
-    let text = value_text.trim();
-    if let Some(style) = block_scalar_style(text) {
-        return Some(parse_yaml_block_scalar(lines, index, parent_indent, style));
+    let mut text = value_text.trim();
+    let mut anchor = None;
+    if let Some(rest) = text.strip_prefix('&') {
+        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let name = &rest[..end];
+        if name.is_empty()
+            || name
+                .chars()
+                .any(|ch| matches!(ch, '[' | ']' | '{' | '}' | ','))
+        {
+            return None;
+        }
+        anchor = Some(name.to_owned());
+        text = rest[end..].trim();
     }
-    if text.is_empty() {
+    if text.starts_with('!') {
+        return None;
+    }
+    if let Some(alias) = text.strip_prefix('*') {
+        let name = alias.trim();
+        if anchor.is_some()
+            || name.is_empty()
+            || name
+                .chars()
+                .any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '{' | '}' | ','))
+        {
+            return None;
+        }
+        return anchors.get(name).cloned();
+    }
+    let value = if let Some(style) = block_scalar_style(text) {
+        parse_yaml_block_scalar(lines, index, parent_indent, style)
+    } else if text.is_empty() {
         if lines
             .get(*index)
             .is_some_and(|(next_indent, _)| *next_indent > parent_indent)
         {
             let next_indent = lines[*index].0;
-            return parse_yaml_block(lines, index, next_indent);
+            parse_yaml_block(lines, index, next_indent, anchors)?
+        } else {
+            DataValue::Object(Vec::new())
         }
-        return Some(DataValue::Object(Vec::new()));
+    } else {
+        parse_yaml_inline(text, anchors)?
+    };
+    if let Some(name) = anchor {
+        anchors.insert(name, value.clone());
     }
-    parse_yaml_inline(text)
+    Some(value)
 }
 
 fn split_yaml_entry(text: &str) -> Option<(String, String)> {
@@ -682,7 +775,11 @@ fn split_yaml_entry(text: &str) -> Option<(String, String)> {
             '[' | '{' => depth += 1,
             ']' | '}' => depth -= 1,
             ':' if depth <= 0 => {
-                let key = unquote(text[..at].trim());
+                let raw_key = text[..at].trim();
+                if raw_key.starts_with('!') || is_yaml_complex_key(raw_key) {
+                    return None;
+                }
+                let key = unquote(raw_key);
                 if key.is_empty() {
                     return None;
                 }
@@ -694,31 +791,68 @@ fn split_yaml_entry(text: &str) -> Option<(String, String)> {
     None
 }
 
-fn parse_yaml_inline(text: &str) -> Option<DataValue> {
-    let text = text.trim();
-    if text.starts_with('[') && text.ends_with(']') {
+fn parse_yaml_inline(text: &str, anchors: &mut BTreeMap<String, DataValue>) -> Option<DataValue> {
+    let mut text = text.trim();
+    let mut anchor = None;
+    if let Some(rest) = text.strip_prefix('&') {
+        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let name = &rest[..end];
+        if name.is_empty()
+            || name
+                .chars()
+                .any(|ch| matches!(ch, '[' | ']' | '{' | '}' | ','))
+        {
+            return None;
+        }
+        anchor = Some(name.to_owned());
+        text = rest[end..].trim();
+    }
+    if text.starts_with('!') {
+        return None;
+    }
+    if let Some(alias) = text.strip_prefix('*') {
+        let name = alias.trim();
+        if anchor.is_some()
+            || name.is_empty()
+            || name
+                .chars()
+                .any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '{' | '}' | ','))
+        {
+            return None;
+        }
+        return anchors.get(name).cloned();
+    }
+    let value = if text.starts_with('[') && text.ends_with(']') {
         let inner = &text[1..text.len() - 1];
         let mut items = Vec::new();
         for part in split_top(inner) {
             if !part.trim().is_empty() {
-                items.push(parse_yaml_inline(part)?);
+                items.push(parse_yaml_inline(part, anchors)?);
             }
         }
-        return Some(DataValue::Array(items));
-    }
-    if text.starts_with('{') && text.ends_with('}') {
+        DataValue::Array(items)
+    } else if text.starts_with('{') && text.ends_with('}') {
         let inner = &text[1..text.len() - 1];
         let mut entries = Vec::new();
         for part in split_top(inner) {
-            if part.trim().is_empty() {
+            let part = part.trim();
+            if part.is_empty() {
                 continue;
             }
+            if is_yaml_complex_key(part) || part.starts_with('!') {
+                return None;
+            }
             let (key, value) = split_yaml_entry(part)?;
-            entries.push((key, parse_yaml_inline(&value)?));
+            entries.push((key, parse_yaml_inline(&value, anchors)?));
         }
-        return Some(DataValue::Object(entries));
+        DataValue::Object(entries)
+    } else {
+        DataValue::Scalar(unquote(text))
+    };
+    if let Some(name) = anchor {
+        anchors.insert(name, value.clone());
     }
-    Some(DataValue::Scalar(unquote(text)))
+    Some(value)
 }
 
 fn split_first_top_word(text: &str) -> (&str, &str) {
