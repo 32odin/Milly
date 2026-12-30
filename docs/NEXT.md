@@ -21,6 +21,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] GitGraph `rotateCommitLabel`: commit labels rotate -45° by default in
     LR/TB/BT with reserved layout extents; `false` keeps them horizontal, while
     branch/tag labels stay horizontal. SVG/native/export tests updated.
+  - [x] Architecture `align row`/`align column`: directives move parsed
+    services to a shared row/column before grid metrics, avoiding occupied
+    cells; layout tests and docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

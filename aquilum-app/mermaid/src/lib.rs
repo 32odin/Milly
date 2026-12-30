@@ -5149,6 +5149,22 @@ mod tests {
                 .iter()
                 .all(|edge| edge.points.len() >= 2)
         );
+        let rect = |id: &str| {
+            let node = architecture_layout
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing {id}"));
+            (node.x + node.w * 0.5, node.y + node.h * 0.5)
+        };
+        assert!(
+            (rect("db").1 - rect("server").1).abs() < 0.01,
+            "align row db server puts services in one row"
+        );
+        assert!(
+            (rect("internet").0 - rect("hub").0).abs() < 0.01,
+            "align column internet hub puts services in one column"
+        );
         let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
         for expected in [
             "Cloud",
@@ -5168,6 +5184,45 @@ mod tests {
                 "architecture svg missing {expected:?}: {svg}"
             );
         }
+    }
+
+    #[test]
+    fn architecture_align_directives_place_services_in_rows_and_columns() {
+        let centers = |source: &str, id: &str| {
+            let model = scene(source);
+            let laid = layout::layout(
+                &model,
+                &mut layout::approx_measure,
+                layout::Options::default(),
+            );
+            let architecture = match &laid.model {
+                Some(layout::FamilyLayout::Architecture(layout)) => layout,
+                _ => panic!("architecture layout"),
+            };
+            let node = architecture
+                .nodes
+                .iter()
+                .find(|node| node.id == id)
+                .unwrap_or_else(|| panic!("missing {id}"));
+            (node.x + node.w * 0.5, node.y + node.h * 0.5)
+        };
+        let connected = "architecture-beta\n    service alpha(server)[A]\n    service beta(server)[B]\n    alpha:B -- T:beta\n";
+        let (a, b) = (centers(connected, "alpha"), centers(connected, "beta"));
+        assert!(
+            (a.1 - b.1).abs() > 1.0,
+            "without align the edge places beta below alpha: {a:?} vs {b:?}"
+        );
+        let aligned_row = "architecture-beta\n    service alpha(server)[A]\n    service beta(server)[B]\n    alpha:B -- T:beta\n    align row alpha beta\n";
+        assert!((centers(aligned_row, "alpha").1 - centers(aligned_row, "beta").1).abs() < 0.01);
+        assert!((centers(aligned_row, "alpha").0 - centers(aligned_row, "beta").0).abs() > 1.0);
+
+        let aligned_column = "architecture-beta\n    service alpha(server)[A]\n    service beta(server)[B]\n    align column alpha beta\n";
+        assert!(
+            (centers(aligned_column, "alpha").0 - centers(aligned_column, "beta").0).abs() < 0.01
+        );
+        assert!(
+            (centers(aligned_column, "alpha").1 - centers(aligned_column, "beta").1).abs() > 1.0
+        );
     }
 
     #[test]

@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Architecture alignment:** `align row`/`align column` directives
+  now place services in a shared row or column before grid sizing, using the
+  nearest free cell on collision; layout/tests/docs updated.
 - **Mermaid GitGraph rotated commit labels:** `rotateCommitLabel` now rotates
   commit labels -45° by default across LR/TB/BT orientations (and keeps them
   horizontal when false), with rotated layout extents and SVG/native painting;

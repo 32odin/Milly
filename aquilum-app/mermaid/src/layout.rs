@@ -9550,6 +9550,67 @@ fn arch_place(
     taken.insert(at, index);
 }
 
+fn arch_apply_align(
+    groups: &[Vec<String>],
+    same_row: bool,
+    node_index: &HashMap<&str, usize>,
+    cells: &mut [Option<(i32, i32)>],
+    taken: &mut HashMap<(i32, i32), usize>,
+) {
+    for group in groups {
+        let members: Vec<usize> = group
+            .iter()
+            .filter_map(|id| node_index.get(id.as_str()).copied())
+            .filter(|&index| cells[index].is_some())
+            .collect();
+        if members.len() < 2 {
+            continue;
+        }
+        let anchor = cells[members[0]].unwrap_or((0, 0));
+        let target = if same_row { anchor.1 } else { anchor.0 };
+        for &member in &members[1..] {
+            let Some(old) = cells[member] else {
+                continue;
+            };
+            let preferred = if same_row {
+                (old.0, target)
+            } else {
+                (target, old.1)
+            };
+            if preferred == old {
+                continue;
+            }
+            if taken.get(&old) == Some(&member) {
+                taken.remove(&old);
+            }
+            let mut cell = preferred;
+            if taken.contains_key(&cell) {
+                for delta in 1..10_000 {
+                    let mut found = false;
+                    for candidate in [1, -1].map(|sign| {
+                        if same_row {
+                            (preferred.0 + sign * delta, preferred.1)
+                        } else {
+                            (preferred.0, preferred.1 + sign * delta)
+                        }
+                    }) {
+                        if !taken.contains_key(&candidate) {
+                            cell = candidate;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if found {
+                        break;
+                    }
+                }
+            }
+            cells[member] = Some(cell);
+            taken.insert(cell, member);
+        }
+    }
+}
+
 fn layout_architecture(
     architecture: &crate::Architecture,
     measure: Measure<'_>,
@@ -9654,6 +9715,20 @@ fn layout_architecture(
             }
         }
     }
+    arch_apply_align(
+        &architecture.align_rows,
+        true,
+        &node_index,
+        &mut cells,
+        &mut taken,
+    );
+    arch_apply_align(
+        &architecture.align_columns,
+        false,
+        &node_index,
+        &mut cells,
+        &mut taken,
+    );
     let xs: std::collections::BTreeSet<i32> = cells.iter().flatten().map(|cell| cell.0).collect();
     let ys: std::collections::BTreeSet<i32> = cells.iter().flatten().map(|cell| cell.1).collect();
     let mut columns: HashMap<i32, (f64, f64)> = HashMap::new();
