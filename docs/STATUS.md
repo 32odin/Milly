@@ -6,6 +6,11 @@
 
 ## Where we are
 
+- **Mermaid Swimlanes directions (30.12.2026):** verified the shared layout
+  honors TB/BT/LR/RL (default TB): LR/RL lanes are horizontal bands stacked
+  top-to-bottom, TB/BT lanes are vertical columns side by side, RL/BT reverse
+  rank flow, and cross-lane edges route in all four. Added all-direction
+  layout coverage and removed the stale fixed-orientation note.
 - **Mermaid Agentflow label metadata (30.12.2026):** `label`/`labelType`
   metadata now controls node and container labels: metadata labels default to
   Markdown cleanup, explicit `string`/`text` stays literal, bracket labels

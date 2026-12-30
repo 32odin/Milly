@@ -56,7 +56,7 @@ below uses the same Next pipeline in the editor and in export.
 | Ishikawa | `ishikawa.html` | yes | `ishikawa`/`ishikawa-beta`; event/cause indentation tree, alternating fishbone bones, nested causes, SVG/native export; gallery and official fixture |
 | JSON & YAML Beta | `json.html` | yes | `json`/`json-beta`/`yaml`/`yaml-beta`; strict JSON and indented YAML mappings/sequences/flow values, YAML anchors/aliases and `<<` merges, syntax rejection of YAML tags and complex `?` keys, nested key-value cards with linked child records, `direction`, path `@{ view: collapsed/expanded }`, `json.collapseDepth`, `classDef`/`class`/`style` token hues, title/comments; gallery and official fixture |
 | Railroad | `railroad.html` | yes | `railroad-ebnf`/`railroad-abnf`/`railroad-peg`/`railroad` (+ `-beta` aliases); EBNF W3C/ISO, ABNF, PEG and IR primitives; title/accessibility/comments, sequences/choices/optional/repetition/bounded repeats/predicates/special sequences; terminal/nonterminal/special boxes, branches, loops and start/end markers; gallery and official fixture |
-| Swimlanes | `swimlanes.html` | yes | `swimlane`/`swimlane-beta`; Next lane layout, nested boxes, accessibility, first-lane rule; gallery and official fixture |
+| Swimlanes | `swimlanes.html` | yes | `swimlane`/`swimlane-beta`; Next lane layout with TB/BT/LR/RL directions (default TB), nested boxes, accessibility, first-lane rule; gallery and official fixture |
 | TreeView | `treeView.html` | yes | `treeView`/`treeView-beta`; indentation and box-drawing, annotations (`icon`, `:::`/`highlight`, `##` description), `showIcons`, built-in icon-glyph registry (cloud/lock/mail/calendar and pack aliases), `rowIndent`/`lineThickness` layout config, tree layout/connectors, gallery and official fixture |
 | Use Case | `usecase.html` | yes | `usecase`/`usecase-beta`; actors/variants/business/stereotypes (normal stick, hollow outlined, awesome silhouette, icon frame with built-in glyph or frame-only external fallback), use cases, system boundaries/package tabs, notes, JSON tables, associations/include/extend/generalization, Markdown-string label formatting and multiline labels, `classDef`/`class`/`style` fill/stroke token hues on nodes and boundaries; gallery and official fixture |
 | Venn | `venn.html` | yes | `venn`/`venn-beta`; sets/labels/sizes, nested `text` nodes, 2–3+ set overlaps, union region label placement, style parsing; gallery and official fixture |
@@ -161,6 +161,6 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
   fixed semantic bugs with regression tests. Remaining limits are scoped
   platform choices rather than semantic gaps: external icon packs are not
   bundled (built-in glyph registry paints known Mindmap/TreeView/Use Case
-  icons with generic or frame-only fallback for unknown names), Swimlanes lane
-  orientation is fixed, and Agentflow non-visual metadata stays metadata-only;
-  see [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md).
+  icons with generic or frame-only fallback for unknown names), and Agentflow
+  non-visual metadata stays metadata-only; see
+  [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md).

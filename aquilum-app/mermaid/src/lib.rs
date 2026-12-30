@@ -3401,6 +3401,81 @@ mod tests {
     }
 
     #[test]
+    fn swimlane_layout_honors_all_four_directions() {
+        let render = |direction: &str| {
+            let source = format!(
+                "swimlane {direction}\n  subgraph LaneA\n    a[Start]\n  end\n  subgraph LaneB\n    b[Finish]\n  end\n  a --> b\n"
+            );
+            let scene = scene(&source);
+            let laid = layout::layout(
+                &scene,
+                &mut layout::approx_measure,
+                layout::Options::default(),
+            );
+            (scene, laid)
+        };
+        for (direction, expected) in [
+            ("LR", Direction::LeftRight),
+            ("RL", Direction::RightLeft),
+            ("TB", Direction::TopDown),
+            ("BT", Direction::BottomTop),
+        ] {
+            let (scene, laid) = render(direction);
+            assert_eq!(scene.direction, expected, "{direction}");
+            let lane = |id: &str| {
+                laid.groups
+                    .iter()
+                    .find(|group| group.id == id)
+                    .unwrap_or_else(|| panic!("{direction}: missing lane {id}"))
+            };
+            let node = |id: &str| {
+                laid.nodes
+                    .iter()
+                    .find(|node| node.id == id)
+                    .unwrap_or_else(|| panic!("{direction}: missing node {id}"))
+            };
+            let (lane_a, lane_b) = (lane("LaneA"), lane("LaneB"));
+            let (a, b) = (node("a"), node("b"));
+            if matches!(expected, Direction::LeftRight | Direction::RightLeft) {
+                assert!(
+                    (lane_a.x - lane_b.x).abs() < 0.5 && lane_a.y + lane_a.h <= lane_b.y + 0.5,
+                    "{direction}: lanes must be horizontal bands stacked top to bottom: {lane_a:?} {lane_b:?}"
+                );
+                if expected == Direction::LeftRight {
+                    assert!(
+                        a.x + a.w <= b.x + 0.5,
+                        "{direction}: flow must run left to right"
+                    );
+                } else {
+                    assert!(
+                        b.x + b.w <= a.x + 0.5,
+                        "{direction}: flow must run right to left"
+                    );
+                }
+            } else {
+                assert!(
+                    (lane_a.y - lane_b.y).abs() < 0.5 && lane_a.x + lane_a.w <= lane_b.x + 0.5,
+                    "{direction}: lanes must be vertical columns side by side: {lane_a:?} {lane_b:?}"
+                );
+                if expected == Direction::TopDown {
+                    assert!(
+                        a.y + a.h <= b.y + 0.5,
+                        "{direction}: flow must run top to bottom"
+                    );
+                } else {
+                    assert!(
+                        b.y + b.h <= a.y + 0.5,
+                        "{direction}: flow must run bottom to top"
+                    );
+                }
+            }
+            assert_eq!(laid.edges.len(), 1, "{direction}: cross-lane edge routed");
+        }
+        let default = scene("swimlane\n  subgraph A\n    a\n  end\n");
+        assert_eq!(default.direction, Direction::TopDown);
+    }
+
+    #[test]
     fn parses_treeview_indentation_box_drawing_and_annotations() {
         let indented = scene(
             "---\ntitle: \"Project tree\"\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n    my-project/\n        \"folder with spaces\"/\n            App.tsx :::highlight icon(logos:react) ## main component\n            index.js icon(none)\n            empty.js icon()\n        package.json\n",

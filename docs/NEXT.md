@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Mermaid remaining limits - Swimlanes directions (30.12.2026):**
+  verified and documented that the shared swimlane layout honors `TB`/`BT`/
+  `LR`/`RL` with `TB` default: LR/RL lanes are horizontal bands stacked
+  top-to-bottom, TB/BT lanes are vertical columns side by side, and rank flow
+  reverses for RL/BT; cross-lane edges route in all four. Added a layout test
+  for all directions and removed the stale fixed-orientation limitation.
 - [x] **Mermaid remaining limits - Agentflow labels (30.12.2026):**
   `label`/`labelType` metadata now drives node and container labels: metadata
   labels default to Markdown cleanup (`**`/`*`/`<br>`), explicit
