@@ -4038,6 +4038,96 @@ fn class_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
 }
 
+fn er_node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
+    let font = theme.font_size;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let name_size = font * 1.05;
+    let row_size = font * 0.82;
+    let line_h = font * 1.35;
+    let hue = node
+        .metadata
+        .get("er_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .unwrap_or(0);
+    let color = quadrant_color(hue, theme);
+    let radius = 12.0 * theme.appearance.corner_scale;
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+    }
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\"/>",
+        node.x,
+        node.y,
+        node.w,
+        node.h,
+        escape(&theme.surface),
+        escape(color)
+    );
+    if theme.appearance.shadows {
+        let _ = writeln!(out, "</g>");
+    }
+    let left = node.x + pad_x;
+    let mut y = node.y + pad_y;
+    let name = node
+        .metadata
+        .get("er_name")
+        .map_or(node.label.as_str(), String::as_str);
+    let _ = writeln!(
+        out,
+        "<text x=\"{left:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{name_size:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+        y + name_size * 0.65,
+        escape(&theme.text),
+        escape(name)
+    );
+    y += name_size * 1.35;
+    let rows: Vec<(&str, &str)> = node
+        .metadata
+        .get("er_rows")
+        .map_or("", String::as_str)
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(|line| line.split_once('\t').unwrap_or((line, "")))
+        .collect();
+    if rows.is_empty() {
+        return;
+    }
+    let _ = writeln!(
+        out,
+        "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.6\"/>",
+        node.x,
+        y + font * 0.22,
+        node.x + node.w,
+        y + font * 0.22,
+        escape(&theme.border)
+    );
+    y += font * 0.45;
+    let kind_width = rows
+        .iter()
+        .map(|(kind, _)| kind.chars().count() as f64 * row_size * 0.62)
+        .fold(0.0, f64::max);
+    for (kind, attr) in rows {
+        let line_y = y + line_h * 0.5;
+        if !kind.is_empty() {
+            let _ = writeln!(
+                out,
+                "<text x=\"{left:.1}\" y=\"{line_y:.1}\" dominant-baseline=\"middle\" font-size=\"{row_size:.1}\" fill=\"{}\">{}</text>",
+                escape(color),
+                escape(kind)
+            );
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{line_y:.1}\" dominant-baseline=\"middle\" font-size=\"{row_size:.1}\" fill=\"{}\">{}</text>",
+            left + kind_width + font * 0.5,
+            escape(&theme.text),
+            escape(attr)
+        );
+        y += line_h;
+    }
+}
+
 fn state_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut String) {
     let hue = node
         .metadata
@@ -4170,6 +4260,10 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     }
     if let Some(kind) = node.metadata.get("st_kind") {
         state_node_svg(node, kind, theme, out);
+        return;
+    }
+    if node.metadata.contains_key("er_kind") {
+        er_node_svg(node, theme, out);
         return;
     }
     let fill = if matches!(node.shape, Shape::Diamond | Shape::Hexagon) {
@@ -4382,6 +4476,60 @@ fn svg_arrowhead(
     );
 }
 
+fn er_marker_svg(
+    out: &mut String,
+    tip: Point,
+    toward: Point,
+    token: &str,
+    color: &str,
+    theme: &SvgTheme,
+) {
+    let (dx, dy) = (toward.x - tip.x, toward.y - tip.y);
+    let length = dx.hypot(dy).max(0.001);
+    let (ux, uy) = (dx / length, dy / length);
+    let (px, py) = (-uy, ux);
+    let step = 4.0 * theme.appearance.line_scale;
+    let at = |along: f64, side: f64| {
+        (
+            tip.x + ux * along + px * side,
+            tip.y + uy * along + py * side,
+        )
+    };
+    let width = 1.4 * theme.appearance.line_scale;
+    let bars = token.chars().filter(|ch| *ch == '|').count();
+    for index in 0..bars {
+        let along = step * (1.4 + index as f64 * 0.9);
+        let (x1, y1) = at(along, -step);
+        let (x2, y2) = at(along, step);
+        let _ = writeln!(
+            out,
+            "<line x1=\"{x1:.1}\" y1=\"{y1:.1}\" x2=\"{x2:.1}\" y2=\"{y2:.1}\" stroke=\"{}\" stroke-width=\"{width:.2}\"/>",
+            escape(color)
+        );
+    }
+    if token.contains('o') {
+        let (cx, cy) = at(step * 1.4, 0.0);
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{width:.2}\"/>",
+            step * 0.55,
+            escape(&theme.background),
+            escape(color)
+        );
+    }
+    if token.contains('{') || token.contains('}') {
+        let (bx, by) = at(step * 2.4, 0.0);
+        for side in [-step * 1.2, 0.0, step * 1.2] {
+            let (ex, ey) = at(0.0, side);
+            let _ = writeln!(
+                out,
+                "<line x1=\"{bx:.1}\" y1=\"{by:.1}\" x2=\"{ex:.1}\" y2=\"{ey:.1}\" stroke=\"{}\" stroke-width=\"{width:.2}\"/>",
+                escape(color)
+            );
+        }
+    }
+}
+
 fn edge_svg(
     edge: &RoutedEdge,
     theme: &SvgTheme,
@@ -4515,6 +4663,27 @@ fn edge_svg(
             );
         }
         End::None => {}
+    }
+    if let Some(token) = edge.metadata.get("er_from") {
+        er_marker_svg(
+            out,
+            edge.points[0],
+            edge.points[1],
+            token,
+            from_color,
+            theme,
+        );
+    }
+    if let Some(token) = edge.metadata.get("er_to") {
+        let last = edge.points.len() - 1;
+        er_marker_svg(
+            out,
+            edge.points[last],
+            edge.points[last - 1],
+            token,
+            from_color,
+            theme,
+        );
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let _ = writeln!(

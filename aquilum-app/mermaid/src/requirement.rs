@@ -212,6 +212,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 style: EdgeStyle::Solid,
                 start: End::None,
                 end: End::Arrow,
+                metadata: std::collections::BTreeMap::new(),
             });
         }
     }

@@ -58,6 +58,7 @@ pub struct RoutedEdge {
     pub end: End,
     pub points: Vec<Point>,
     pub label_at: Option<Point>,
+    pub metadata: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -5679,6 +5680,47 @@ fn node_sizes(scene: &Scene, measure: Measure<'_>, options: Options) -> Vec<(f64
                     }
                 }
             }
+            if node.metadata.contains_key("er_kind") {
+                let font = options.font_size;
+                let pad_x = font * 0.85;
+                let pad_y = font * 0.7;
+                let name_size = font * 1.05;
+                let row_size = font * 0.82;
+                let line_h = font * 1.35;
+                let name = node
+                    .metadata
+                    .get("er_name")
+                    .map_or(node.label.as_str(), String::as_str);
+                let rows: Vec<(&str, &str)> = node
+                    .metadata
+                    .get("er_rows")
+                    .map_or("", String::as_str)
+                    .lines()
+                    .filter(|line| !line.is_empty())
+                    .map(|line| line.split_once('\t').unwrap_or((line, "")))
+                    .collect();
+                let mut widest = measure(name, name_size).0;
+                let mut max_kind = 0.0f64;
+                let mut max_attr = 0.0f64;
+                for (kind, attr) in &rows {
+                    max_kind = max_kind.max(measure(kind, row_size).0);
+                    max_attr = max_attr.max(measure(attr, row_size).0);
+                }
+                if !rows.is_empty() {
+                    widest = widest.max(max_kind + font * 0.5 + max_attr);
+                }
+                let height = pad_y * 2.0
+                    + name_size * 1.35
+                    + if rows.is_empty() {
+                        0.0
+                    } else {
+                        font * 0.45 + rows.len() as f64 * line_h + pad_y * 0.5
+                    };
+                return (
+                    (widest + pad_x * 2.0).max(font * 9.0),
+                    height.max(font * 3.6),
+                );
+            }
             if let Some(kind) = node.metadata.get("st_kind") {
                 let font = options.font_size;
                 let side = font * 1.4;
@@ -5869,6 +5911,7 @@ fn route_edges(
             end: edge.end,
             points,
             label_at: edge.label.as_ref().and(label_at),
+            metadata: edge.metadata.clone(),
         });
     }
     edges
@@ -6134,6 +6177,7 @@ fn route_group_edges(
             end: edge.end,
             points,
             label_at: edge.label.as_ref().and(label_at),
+            metadata: edge.metadata.clone(),
         });
     }
     edges

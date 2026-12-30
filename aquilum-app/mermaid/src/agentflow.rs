@@ -695,6 +695,7 @@ fn parse_chain(statement: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<(
                         style: link.style,
                         start: End::None,
                         end: link.end_marker,
+                        metadata: std::collections::BTreeMap::new(),
                     });
                 }
             }

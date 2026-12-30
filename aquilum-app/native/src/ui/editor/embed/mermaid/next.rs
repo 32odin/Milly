@@ -561,6 +561,94 @@ fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
     }
 }
 
+fn card_title(canvas: &mut Canvas, left: f64, y: f64, name: &str, size: f64) {
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(left, y + size * 0.65),
+            name,
+            size,
+            TEXT,
+        )
+        .bold()
+        .start(0.0),
+    );
+}
+
+fn card_divider(
+    canvas: &mut Canvas,
+    rect: masonry::kurbo::Rect,
+    y: f64,
+    font: f64,
+) -> f64 {
+    canvas.shape(
+        masonry::kurbo::Line::new(
+            masonry::kurbo::Point::new(rect.x0, y + font * 0.22),
+            masonry::kurbo::Point::new(rect.x1, y + font * 0.22),
+        ),
+        None,
+        Some(Pen::border(Tone::Grid)),
+    );
+    y + font * 0.45
+}
+
+fn paint_er_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
+    let font = BODY;
+    let pad_x = font * 0.85;
+    let pad_y = font * 0.7;
+    let name_size = font * 1.05;
+    let row_size = font * 0.82;
+    let line_h = font * 1.35;
+    let rect = paint_placed_sheet(canvas, placed, hue, hue, style::ER_CARD_RADIUS);
+    let left = rect.x0 + pad_x;
+    let mut y = rect.y0 + pad_y;
+    let name = placed
+        .metadata
+        .get("er_name")
+        .map_or(placed.label.as_str(), String::as_str);
+    card_title(canvas, left, y, name, name_size);
+    y += name_size * 1.35;
+    let rows: Vec<(&str, &str)> = placed
+        .metadata
+        .get("er_rows")
+        .map_or("", String::as_str)
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(|line| line.split_once('\t').unwrap_or((line, "")))
+        .collect();
+    if rows.is_empty() {
+        return;
+    }
+    y = card_divider(canvas, rect, y, font);
+    let kind_width = rows
+        .iter()
+        .map(|(kind, _)| super::canvas::width(kind, font))
+        .fold(0.0, f64::max);
+    for (kind, attr) in rows {
+        let line_y = y + line_h * 0.5;
+        if !kind.is_empty() {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(left, line_y),
+                    kind,
+                    row_size,
+                    ink(hue),
+                )
+                .start(0.0),
+            );
+        }
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(left + kind_width + font * 0.5, line_y),
+                attr,
+                row_size,
+                TEXT,
+            )
+            .start(0.0),
+        );
+        y += line_h;
+    }
+}
+
 fn paint_state_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
     let kind = placed
         .metadata
@@ -687,16 +775,7 @@ fn paint_class_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         .metadata
         .get("cls_name")
         .map_or(placed.label.as_str(), String::as_str);
-    canvas.label(
-        Label::new(
-            masonry::kurbo::Point::new(left, y + name_size * 0.65),
-            name,
-            name_size,
-            TEXT,
-        )
-        .bold()
-        .start(0.0),
-    );
+    card_title(canvas, left, y, name, name_size);
     y += name_size * 1.35;
     for key in ["cls_attrs", "cls_methods"] {
         let Some(text) = placed.metadata.get(key) else {
@@ -706,15 +785,7 @@ fn paint_class_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
         if lines.is_empty() {
             continue;
         }
-        canvas.shape(
-            masonry::kurbo::Line::new(
-                masonry::kurbo::Point::new(rect.x0, y + font * 0.22),
-                masonry::kurbo::Point::new(rect.x1, y + font * 0.22),
-            ),
-            None,
-            Some(Pen::border(Tone::Grid)),
-        );
-        y += font * 0.45;
+        y = card_divider(canvas, rect, y, font);
         for line in lines {
             canvas.label(
                 Label::new(
@@ -2131,6 +2202,52 @@ fn cross_marker(
     line(p(center.x - mark, center.y + mark), p(center.x + mark, center.y - mark));
 }
 
+fn er_cardinality_marker(
+    canvas: &mut Canvas,
+    tip: ModelPoint,
+    toward: ModelPoint,
+    token: &str,
+    pen: Pen,
+) {
+    let (dx, dy) = (toward.x - tip.x, toward.y - tip.y);
+    let length = dx.hypot(dy).max(0.001);
+    let (ux, uy) = (dx / length, dy / length);
+    let (px, py) = (-uy, ux);
+    let step = style::MARKER_RADIUS;
+    let at = |along: f64, side: f64| {
+        masonry::kurbo::Point::new(
+            tip.x + ux * along + px * side,
+            tip.y + uy * along + py * side,
+        )
+    };
+    let bars = token.chars().filter(|ch| *ch == '|').count();
+    for index in 0..bars {
+        let along = step * (1.4 + index as f64 * 0.9);
+        canvas.shape(
+            masonry::kurbo::Line::new(at(along, -step), at(along, step)),
+            None,
+            Some(pen),
+        );
+    }
+    if token.contains('o') {
+        canvas.shape(
+            masonry::kurbo::Circle::new(at(step * 1.4, 0.0), step * 0.55),
+            Some(Tone::Editor),
+            Some(pen),
+        );
+    }
+    if token.contains('{') || token.contains('}') {
+        let base = at(step * 2.4, 0.0);
+        for side in [-step * 1.2, 0.0, step * 1.2] {
+            canvas.shape(
+                masonry::kurbo::Line::new(base, at(0.0, side)),
+                None,
+                Some(pen),
+            );
+        }
+    }
+}
+
 fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue: Hue, to_hue: Option<Hue>) {
     if edge.points.len() < 2 || edge.style == EdgeStyle::Invisible {
         return;
@@ -2170,6 +2287,19 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
             Some(Tone::Editor),
         ),
         End::None => {}
+    }
+    if let Some(token) = edge.metadata.get("er_from") {
+        er_cardinality_marker(canvas, edge.points[0], edge.points[1], token, pen);
+    }
+    if let Some(token) = edge.metadata.get("er_to") {
+        let last = edge.points.len() - 1;
+        er_cardinality_marker(
+            canvas,
+            edge.points[last],
+            edge.points[last - 1],
+            token,
+            pen,
+        );
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
         let text = single(label);
@@ -3705,6 +3835,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let c4 = scene.family == "c4";
     let class = scene.family == "class";
     let state = scene.family == "state";
+    let er = scene.family == "er";
     let hues: Vec<Hue> = laid
         .nodes
         .iter()
@@ -3713,6 +3844,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
                 usecase_hue(node)
             } else if requirement {
                 requirement_node_hue(node)
+            } else if er {
+                node.metadata
+                    .get("er_hue")
+                    .and_then(|hue| hue.parse::<usize>().ok())
+                    .map_or_else(|| shape_hue(node.shape), quadrant_hue)
             } else if state {
                 node.metadata
                     .get("st_hue")
@@ -3770,6 +3906,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         }
         if state {
             paint_state_node(&mut canvas, placed, hue);
+            continue;
+        }
+        if er {
+            paint_er_node(&mut canvas, placed, hue);
             continue;
         }
         if agentflow {

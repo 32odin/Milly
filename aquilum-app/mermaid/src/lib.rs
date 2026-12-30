@@ -16,6 +16,7 @@ mod class;
 mod connector;
 mod cynefin;
 mod data;
+mod er;
 mod event;
 mod gantt;
 mod gitgraph;
@@ -101,6 +102,7 @@ pub struct Edge {
     pub style: EdgeStyle,
     pub start: End,
     pub end: End,
+    pub metadata: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1038,6 +1040,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = state::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = er::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -2335,6 +2340,7 @@ fn parse_chain(
                         style: link.style,
                         start: link.from_end,
                         end: link.to_end,
+                        metadata: BTreeMap::new(),
                     });
                 }
             }
@@ -4104,6 +4110,97 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_er_entities_attributes_cardinalities_and_layout() {
+        let model = scene(
+            "erDiagram\n    direction LR\n    CUSTOMER {\n        string name\n        string custNumber PK\n    }\n    CUSTOMER ||--o{ ORDER : places\n    ORDER {\n        int id PK\n        string code FK\n    }\n    CUSTOMER |o..o{ PROFILE : has\n    NOTE }o--|| USER : \"written by\"\n",
+        );
+        assert_eq!(model.family, "er");
+        assert_eq!(model.direction, Direction::LeftRight);
+        assert_eq!(model.nodes.len(), 5);
+        assert_eq!(model.edges.len(), 3);
+        let customer = model
+            .nodes
+            .iter()
+            .find(|node| node.id == "CUSTOMER")
+            .unwrap();
+        assert_eq!(
+            customer.metadata.get("er_name").map(String::as_str),
+            Some("CUSTOMER")
+        );
+        assert_eq!(
+            customer.metadata.get("er_rows").map(String::as_str),
+            Some("string\tname\nstring\tcustNumber PK")
+        );
+        assert!(customer.metadata.contains_key("er_hue"));
+        let order = model.nodes.iter().find(|node| node.id == "ORDER").unwrap();
+        assert_eq!(
+            order.metadata.get("er_rows").map(String::as_str),
+            Some("int\tid PK\nstring\tcode FK")
+        );
+        let places = model
+            .edges
+            .iter()
+            .find(|edge| edge.from == "CUSTOMER" && edge.to == "ORDER")
+            .unwrap();
+        assert_eq!(places.label.as_deref(), Some("places"));
+        assert_eq!(places.style, EdgeStyle::Solid);
+        assert_eq!(
+            places.metadata.get("er_from").map(String::as_str),
+            Some("||")
+        );
+        assert_eq!(places.metadata.get("er_to").map(String::as_str), Some("o{"));
+        let has = model
+            .edges
+            .iter()
+            .find(|edge| edge.to == "PROFILE")
+            .unwrap();
+        assert_eq!(has.style, EdgeStyle::Dotted);
+        assert_eq!(has.metadata.get("er_from").map(String::as_str), Some("|o"));
+        assert_eq!(has.metadata.get("er_to").map(String::as_str), Some("o{"));
+        let written = model.edges.iter().find(|edge| edge.to == "USER").unwrap();
+        assert_eq!(written.label.as_deref(), Some("written by"));
+        assert_eq!(
+            written.metadata.get("er_from").map(String::as_str),
+            Some("}o")
+        );
+        assert_eq!(
+            written.metadata.get("er_to").map(String::as_str),
+            Some("||")
+        );
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        assert_eq!(laid.nodes.len(), 5);
+        assert_eq!(laid.edges.len(), 3);
+        assert!(
+            laid.nodes
+                .iter()
+                .all(|node| node.w >= 108.0 && node.h >= 43.0)
+        );
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "CUSTOMER",
+            "ORDER",
+            "PROFILE",
+            "NOTE",
+            "USER",
+            "custNumber PK",
+            "code FK",
+            "places",
+            "has",
+            "written by",
+            "<rect",
+            "<path",
+            "<line",
+        ] {
+            assert!(svg.contains(expected), "er svg missing {expected:?}: {svg}");
+        }
     }
 
     #[test]

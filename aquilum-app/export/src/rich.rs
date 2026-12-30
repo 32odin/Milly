@@ -778,6 +778,17 @@ mod tests {
         for expected in ["Idle", "Active", "Loading", "Ready", "Viewing", "Editing", "Error", "Done", "start", "loaded", "edit", "fail", "idle note", "<polygon", "<circle", "<rect"] {
             assert!(state.contains(expected), "Next State SVG missing {expected:?}: {state}");
         }
+        let er = mermaid_svg_with_appearance(
+            "erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    CUSTOMER |o..o{ PROFILE : has\n    CUSTOMER {\n        string name\n        string custNumber PK\n    }\n    ORDER {\n        int id PK\n    }",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("er svg");
+        for expected in ["CUSTOMER", "ORDER", "PROFILE", "string", "custNumber PK", "places", "has", "<rect", "<path", "<line"] {
+            assert!(er.contains(expected), "Next ER SVG missing {expected:?}: {er}");
+        }
     }
 
     #[test]

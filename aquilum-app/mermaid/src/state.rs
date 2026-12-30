@@ -333,6 +333,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     style: EdgeStyle::Invisible,
                     start: End::None,
                     end: End::None,
+                    metadata: BTreeMap::new(),
                 }
             } else {
                 Edge {
@@ -342,6 +343,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     style: EdgeStyle::Invisible,
                     start: End::None,
                     end: End::None,
+                    metadata: BTreeMap::new(),
                 }
             });
             continue;
@@ -415,6 +417,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             style: EdgeStyle::Solid,
             start: End::None,
             end: End::Arrow,
+            metadata: BTreeMap::new(),
         });
     }
     let mut styles: BTreeMap<String, (Option<usize>, Option<usize>)> = direct_styles;

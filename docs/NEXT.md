@@ -18,6 +18,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 4 Entity Relationship Next end-to-end slice: `erDiagram` parses
+    entity attribute blocks, inline entities, identifying/dotted relations,
+    labels and crow's-foot cardinalities into shared graph edge metadata;
+    metadata-sized entity cards and native Next/SVG crow's-foot markers plus
+    shared edge routing. Gallery, official fixture, parser/layout/SVG/export
+    tests, comparison case and docs updated; Classic keeps its legacy ER
+    renderer.
   - [x] Wave 4 State Next end-to-end slice: `stateDiagram`/`stateDiagram-v2`
     parse directions, state alias/description forms, nested composite groups,
     scope-local start/end and choice/fork/join pseudostates, labelled

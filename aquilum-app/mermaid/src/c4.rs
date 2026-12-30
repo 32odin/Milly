@@ -287,6 +287,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 style: EdgeStyle::Solid,
                 start: if bidirectional { End::Arrow } else { End::None },
                 end: End::Arrow,
+                metadata: BTreeMap::new(),
             });
             continue;
         }

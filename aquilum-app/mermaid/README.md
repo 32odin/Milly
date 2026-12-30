@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `erDiagram` parses entities, attribute type/name/key rows, quoted comments,
+  identifying/dotted relationships and crow's-foot cardinality metadata for
+  shared graph edge markers and entity cards.
 - `stateDiagram`/`stateDiagram-v2` parse nested composites, start/end/choice/
   fork/join pseudostates, transitions and attached notes into shared graph
   groups/edges with custom state/note rendering metadata.

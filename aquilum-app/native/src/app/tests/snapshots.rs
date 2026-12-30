@@ -479,6 +479,12 @@ fn mermaid_engine_compare() {
             "stateDiagram-v2\n    direction TB\n    [*] --> Idle\n    Idle --> Active: start\n    state Active {\n        [*] --> Loading\n        Loading --> Ready: loaded\n    }\n    Active --> Error: fail\n    Error --> [*]\n    state Check <<choice>>\n    Error --> Check\n    Check --> Done\n    note right of Idle: waiting",
             "https://mermaid.ai/open-source/syntax/stateDiagram.html",
         ),
+        (
+            "er-notes",
+            "ER — заметки и связи",
+            "erDiagram\n    USER ||--o{ NOTE : пишет\n    NOTE ||--o{ TAG : помечена\n    NOTE }o--|| VAULT : лежит\n    NOTE {\n        string id PK\n        string title\n    }",
+            "https://mermaid.ai/open-source/syntax/entityRelationshipDiagram.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

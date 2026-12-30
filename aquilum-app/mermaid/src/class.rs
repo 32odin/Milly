@@ -398,6 +398,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 style: relation.style,
                 start: relation.start,
                 end: relation.end,
+                metadata: std::collections::BTreeMap::new(),
             });
         }
     }

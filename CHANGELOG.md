@@ -9,6 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Entity Relationship:** `erDiagram` parses entities with
+  attribute blocks (type, name, PK/FK keys, quoted comments), inline entities,
+  identifying/non-identifying relations, quoted labels and crow's-foot
+  cardinality tokens stored as edge metadata; shared graph layout sizes
+  metadata-driven entity cards (type column + attribute/key column) and native
+  Next/SVG paint entity cards and per-endpoint crow's-foot cardinality markers
+  alongside shared edges. Gallery, official fixture, parser/layout/SVG/export
+  tests, comparison case and docs included; Classic keeps its legacy ER
+  renderer.
 - **Mermaid Next State:** `stateDiagram`/`stateDiagram-v2` parse directions,
   states with descriptions/aliases, nested composite `state X { ... }` groups,
   scope-local start/end pseudostates, choice/fork/join pseudostates, labelled

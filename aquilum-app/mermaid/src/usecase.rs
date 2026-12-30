@@ -617,6 +617,7 @@ fn parse_note(rest: &str, scene: &mut Scene) -> bool {
         style: EdgeStyle::Dotted,
         start: End::None,
         end: End::None,
+        metadata: std::collections::BTreeMap::new(),
     });
     true
 }
@@ -755,6 +756,7 @@ fn parse_relation(line: &str) -> Option<Edge> {
                 style,
                 start,
                 end,
+                metadata: std::collections::BTreeMap::new(),
             });
         }
     }
