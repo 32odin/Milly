@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Event Modeling swimlane layout:** `layout: swimlane` in top-level
+  or `config:` YAML frontmatter packs frames into shared time-order columns
+  with vertical rotated lane headers and orthogonal inter-lane edges in shared
+  layout/SVG/native; official fixture and tests/docs updated.
 - **Mermaid Block dotted links:** `-.->` links parse with dashed metadata and
   render as dashed connectors in SVG/native with labels and arrowheads;
   tests/docs updated.

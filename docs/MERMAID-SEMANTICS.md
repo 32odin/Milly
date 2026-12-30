@@ -47,7 +47,7 @@ regression test in `milly-mermaid` and/or `milly-export`.
 | Cynefin | audited | None needed | None found; `seed` is visually irrelevant because layout is deterministic |
 | Railroad | audited | None needed | None found in documented EBNF/ABNF/PEG/IR syntax |
 | Agentflow | audited | None needed | Non-visual metadata keys (`labelType`, `algorithm`, diagnostics) are preserved as metadata only |
-| Event Modeling | audited | Inline/data-block fields split quote- and bracket-aware, preserving commas and nested `{…}` values; verified namespaces, swimlanes, reset breaks, explicit `->>` refs and out-of-order frame numbers | `layout: swimlane` frontmatter is parsed but the alternate swimlane-column layout is not implemented yet |
+| Event Modeling | audited | Inline/data-block fields split quote- and bracket-aware, preserving commas and nested `{…}` values; verified namespaces, swimlanes, reset breaks, explicit `->>` refs and out-of-order frame numbers; `layout: swimlane` (top-level or `config:` frontmatter) packs frames into shared time-order columns, rotates lane headers vertically and routes edges orthogonally between lanes | None found for the audited constructs |
 | JSON & YAML | audited | YAML literal/folded block scalars (`|`/`>`), JSON duplicate keys last-wins/first position, surrogate pairs, quoted paths `["key with spaces"]` for fold/style/class and commit order of root fold statements before JSON | YAML tags (`!!str`, `!custom`) and complex `?` keys are not rejected with an explicit syntax error; anchors/aliases are not resolved |
 
 ## Regression anchors

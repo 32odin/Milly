@@ -3158,16 +3158,19 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
             Some(Tone::SurfaceSubtle),
             Some(Pen::border(Tone::Border)),
         );
-        canvas.label(
-            Label::new(
-                masonry::kurbo::Point::new(lane.x + pad, lane.y + lane.h / 2.0),
-                label_text(&lane.label),
-                BODY,
-                TEXT,
-            )
-            .bold()
-            .start(0.0),
-        );
+        let mut label = Label::new(
+            masonry::kurbo::Point::new(lane.label_x, lane.label_y),
+            label_text(&lane.label),
+            BODY,
+            TEXT,
+        )
+        .bold();
+        if lane.label_rotated {
+            label = label.rotated(-90.0);
+        } else {
+            label = label.start(0.0);
+        }
+        canvas.label(label);
     }
     for edge in &model.edges {
         if edge.points.len() < 2 {

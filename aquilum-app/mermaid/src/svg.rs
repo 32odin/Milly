@@ -1150,11 +1150,19 @@ fn event_modeling_svg(model: &EventModelLayout, theme: &SvgTheme, out: &mut Stri
             escape(&theme.surface),
             escape(&theme.border)
         );
+        let transform = if lane.label_rotated {
+            format!(
+                " text-anchor=\"middle\" transform=\"rotate(-90 {:.1} {:.1})\"",
+                lane.label_x, lane.label_y
+            )
+        } else {
+            String::new()
+        };
         let _ = writeln!(
             out,
-            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\">{}</text>",
-            lane.x + pad,
-            lane.y + lane.h / 2.0,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-weight=\"700\" fill=\"{}\"{transform}>{}</text>",
+            lane.label_x,
+            lane.label_y,
             escape(&theme.text),
             escape(&lane.label)
         );

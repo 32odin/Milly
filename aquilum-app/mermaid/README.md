@@ -140,7 +140,8 @@ normalized scene. The former Classic backend was removed on 30.12.2026.
   group-endpoint routing and SVG output.
 - `eventmodeling` / `eventmodeling-beta` parses timeline/reset frames,
   entity kinds, namespaces, data blocks and inferred/explicit links into lane
-  cards and gradient SVG links.
+  cards and gradient SVG links; `layout: swimlane` packs frames into shared
+  columns with rotated lane headers and orthogonal inter-lane edges.
 - `json` / `yaml` (`-beta` aliases) parse structural documents into nested
   key-value cards with linked child records, collapsed paths, class/style
   hues and SVG output.

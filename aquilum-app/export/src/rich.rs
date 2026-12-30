@@ -510,6 +510,16 @@ mod tests {
         for expected in ["CartUI", "AddItem", "ItemAdded", "UI / Automation", "linearGradient"] {
             assert!(event.contains(expected), "Next Event Modeling SVG missing {expected:?}: {event}");
         }
+        let event_swimlane = mermaid_svg_with_appearance(
+            "---\nconfig:\n  layout: swimlane\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded",
+            &colors(),
+            16.0,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("event modeling swimlane svg");
+        for expected in ["CartUI", "AddItem", "ItemAdded", "UI / Automation", "rotate(-90"] {
+            assert!(event_swimlane.contains(expected), "Next Event Modeling swimlane SVG missing {expected:?}: {event_swimlane}");
+        }
         let structure = mermaid_svg_with_appearance(
             "yaml\ndirection LR\nname: deploy-docs\njobs:\n  build:\n    runs-on: ubuntu-latest",
             &colors(),

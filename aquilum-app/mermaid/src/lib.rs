@@ -7325,6 +7325,83 @@ mod tests {
     }
 
     #[test]
+    fn event_modeling_swimlane_layout_packs_columns_and_rotates_lane_headers() {
+        let source = "---\nconfig:\n  layout: swimlane\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\ntf 04 cmd ChangeInventory\n";
+        let model = scene(source);
+        let flow = match &model.model {
+            Some(FamilyModel::EventModeling(model)) => model,
+            _ => panic!("event model"),
+        };
+        assert!(flow.swimlane_layout);
+        let top_level = scene(
+            "---\nlayout: swimlane\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\n",
+        );
+        let top_flow = match &top_level.model {
+            Some(FamilyModel::EventModeling(model)) => model,
+            _ => panic!("event model"),
+        };
+        assert!(top_flow.swimlane_layout);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let event_layout = match &laid.model {
+            Some(layout::FamilyLayout::EventModeling(model)) => model,
+            _ => panic!("event layout"),
+        };
+        assert_eq!(event_layout.lanes.len(), 3);
+        assert!(event_layout.lanes.iter().all(|lane| lane.label_rotated));
+        let ui_lane = &event_layout.lanes[0];
+        let command_lane = &event_layout.lanes[1];
+        let event_lane = &event_layout.lanes[2];
+        assert!((ui_lane.label_x - command_lane.label_x).abs() < 0.01);
+        assert!(ui_lane.label_x < event_layout.cards[0].x);
+        assert!(ui_lane.y + ui_lane.h <= command_lane.y);
+        assert!(command_lane.y + command_lane.h <= event_lane.y);
+        let center_x = |card: &layout::LaidEventCard| card.x + card.w / 2.0;
+        let cards = &event_layout.cards;
+        assert!((center_x(&cards[0]) - center_x(&cards[1])).abs() < 0.01);
+        assert!((center_x(&cards[1]) - center_x(&cards[2])).abs() < 0.01);
+        assert!(center_x(&cards[3]) > center_x(&cards[0]));
+        assert_eq!(cards[0].lane_index, 0);
+        assert_eq!(cards[1].lane_index, 1);
+        assert_eq!(cards[2].lane_index, 2);
+        assert_eq!(cards[3].lane_index, 1);
+        assert!(event_layout.edges.iter().any(|edge| edge.points.len() == 2));
+        assert!(event_layout.edges.iter().any(|edge| edge.points.len() == 4));
+        for edge in &event_layout.edges {
+            for segment in edge.points.windows(2) {
+                assert!(
+                    (segment[0].x - segment[1].x).abs() < 0.01
+                        || (segment[0].y - segment[1].y).abs() < 0.01,
+                    "event swimlane edge must be orthogonal: {:?}",
+                    edge.points
+                );
+            }
+        }
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("rotate(-90"), "{svg}");
+        assert!(svg.contains("UI / Automation"), "{svg}");
+
+        let default_model =
+            scene("eventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n");
+        let default_laid = layout::layout(
+            &default_model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let default_event = match &default_laid.model {
+            Some(layout::FamilyLayout::EventModeling(model)) => model,
+            _ => panic!("event layout"),
+        };
+        assert!(default_event.lanes.iter().all(|lane| !lane.label_rotated));
+        let default_svg = svg::to_svg(&default_model, &default_laid, &svg::SvgTheme::default());
+        assert!(!default_svg.contains("rotate(-90"), "{default_svg}");
+    }
+
+    #[test]
     fn unsupported_families_are_a_clean_parse_miss() {
         assert!(parse("unknownDiagram\n    A --> B").is_none());
         assert!(parse("not mermaid").is_none());

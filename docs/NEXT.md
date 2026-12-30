@@ -37,6 +37,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Block `-.->` dotted links: shared model marks dashed edges and
     SVG/native paint dashed connectors with labels/arrowheads; tests/docs
     updated.
+  - [x] Event Modeling `layout: swimlane`: top-level or `config:` frontmatter
+    packs frames into shared time-order columns, rotates lane headers
+    vertically and routes edges orthogonally between lanes; official
+    swimlane fixture, parser/layout/SVG/native/export tests/docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

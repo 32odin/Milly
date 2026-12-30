@@ -1045,6 +1045,24 @@ fn next_engine_renders_agentflow_workflows_containers_and_semantic_edges_with_re
 }
 
 #[test]
+fn event_modeling_swimlane_layout_rotates_lane_headers() {
+    let drawing = draw(
+        "---\nconfig:\n  layout: swimlane\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt ItemAdded\n",
+        700.0,
+    )
+    .unwrap();
+    assert!(
+        drawing.items.iter().any(|item| matches!(
+            item,
+            Item::RotatedText(_, _, _, text, angle)
+                if text == "UI / Automation"
+                    && (*angle + std::f64::consts::FRAC_PI_2).abs() < 1e-6
+        )),
+        "swimlane layout should rotate lane headers vertically"
+    );
+}
+
+#[test]
 fn next_engine_renders_event_modeling_json_and_yaml_with_real_fonts() {
     let cases = [
         (

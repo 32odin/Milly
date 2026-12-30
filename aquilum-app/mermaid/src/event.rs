@@ -8,14 +8,21 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
-    if lines.first().map(|line| line.trim()) == Some("---")
+    let front_start = lines
+        .iter()
+        .position(|line| {
+            let trimmed = line.trim();
+            !trimmed.is_empty() && !trimmed.starts_with("%%")
+        })
+        .unwrap_or(lines.len());
+    if lines.get(front_start).map(|line| line.trim()) == Some("---")
         && let Some(end) = lines
             .iter()
-            .skip(1)
+            .skip(front_start + 1)
             .position(|line| line.trim() == "---")
-            .map(|at| at + 1)
+            .map(|at| at + front_start + 1)
     {
-        for line in &lines[1..end] {
+        for line in &lines[front_start + 1..end] {
             if let Some((key, value)) = line.trim().split_once(':') {
                 metadata.insert(key.trim().to_owned(), unquote(value.trim()));
             }

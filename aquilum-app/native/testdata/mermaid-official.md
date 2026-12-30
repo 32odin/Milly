@@ -730,6 +730,25 @@ tf 02 cmd AddItem { description: string }
 tf 03 evt ItemAdded { description: string }
 ```
 
+## Event Modeling Swimlane Layout
+
+```mermaid
+%% family: Event Modeling
+%% source: https://mermaid.ai/open-source/syntax/eventmodeling.html
+%% expect: CartUI
+%% expect: AddItem
+%% expect: ItemAdded
+%% expect: UI / Automation
+---
+config:
+  layout: swimlane
+---
+eventmodeling
+tf 01 ui CartUI
+tf 02 cmd AddItem
+tf 03 evt ItemAdded
+```
+
 ## JSON
 
 ```mermaid

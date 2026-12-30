@@ -455,6 +455,9 @@ pub struct LaidEventLane {
     pub y: f64,
     pub w: f64,
     pub h: f64,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub label_rotated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -4660,6 +4663,9 @@ fn layout_event_modeling(
                     y: 0.0,
                     w: 0.0,
                     h: 0.0,
+                    label_x: 0.0,
+                    label_y: 0.0,
+                    label_rotated: false,
                 });
                 lanes.len() - 1
             });
@@ -4700,16 +4706,54 @@ fn layout_event_modeling(
         .fold(0.0, f64::max)
         + pad * 2.5;
     let column_gap = options.node_gap * 0.65;
-    let mut col_x = Vec::with_capacity(cards.len());
-    let mut col_w = Vec::with_capacity(cards.len());
-    let mut cursor_x = options.margin + lane_label_w;
-    for card in &cards {
+    let swimlane = model.swimlane_layout;
+    let header_w = font * 1.9;
+    let mut card_layers = vec![0usize; cards.len()];
+    let mut col_w: Vec<f64> = Vec::with_capacity(cards.len());
+    if swimlane {
+        if !cards.is_empty() {
+            let mut next_free = vec![0usize; lanes.len()];
+            let mut previous = 0usize;
+            let mut max_layer = 0usize;
+            for (index, card) in cards.iter().enumerate() {
+                let lane = card.lane_index;
+                let layer = previous.max(next_free[lane]);
+                card_layers[index] = layer;
+                next_free[lane] = layer + 1;
+                previous = layer;
+                max_layer = max_layer.max(layer);
+            }
+            col_w.resize(max_layer + 1, 0.0);
+            for (index, card) in cards.iter().enumerate() {
+                let width = &mut col_w[card_layers[index]];
+                *width = (*width).max(card.w);
+            }
+        }
+    } else {
+        col_w = cards.iter().map(|card| card.w).collect();
+    }
+    let mut col_x = Vec::with_capacity(col_w.len());
+    let mut cursor_x = if swimlane {
+        options.margin + header_w + pad * 0.5
+    } else {
+        options.margin + lane_label_w
+    };
+    for width in &col_w {
         col_x.push(cursor_x);
-        col_w.push(card.w);
-        cursor_x += card.w + column_gap;
+        cursor_x += width + column_gap;
     }
     let total_w = cursor_x - column_gap + options.margin;
-    let mut lane_h: Vec<f64> = vec![font * 4.2; lanes.len()];
+    let mut lane_h: Vec<f64> = lanes
+        .iter()
+        .map(|lane| {
+            let fit = if swimlane {
+                measure(&lane.label, font).0 + pad * 2.4
+            } else {
+                0.0
+            };
+            (font * 4.2).max(fit)
+        })
+        .collect();
     for card in &cards {
         lane_h[card.lane_index] = lane_h[card.lane_index].max(card.h + pad * 1.2);
     }
@@ -4720,12 +4764,22 @@ fn layout_event_modeling(
         lane.y = cursor_y;
         lane.w = total_w - options.margin * 2.0;
         lane.h = lane_h[index];
+        if swimlane {
+            lane.label_x = lane.x + header_w / 2.0;
+            lane.label_y = lane.y + lane.h / 2.0;
+            lane.label_rotated = true;
+        } else {
+            lane.label_x = lane.x + pad;
+            lane.label_y = lane.y + lane.h / 2.0;
+            lane.label_rotated = false;
+        }
         cursor_y += lane.h + lane_gap;
     }
     let total_h = cursor_y - lane_gap + options.margin;
-    for card in &mut cards {
+    for (index, card) in cards.iter_mut().enumerate() {
+        let column = if swimlane { card_layers[index] } else { index };
         let lane = &lanes[card.lane_index];
-        card.x = col_x[card.frame_index] + (col_w[card.frame_index] - card.w) / 2.0;
+        card.x = col_x[column] + (col_w[column] - card.w) / 2.0;
         card.y = lane.y + (lane.h - card.h) / 2.0;
     }
     let mut links: Vec<(usize, usize)> = Vec::new();
@@ -4753,27 +4807,32 @@ fn layout_event_modeling(
     for (source, target) in links {
         let from = &cards[source];
         let to = &cards[target];
-        let (start, end) = if to.x >= from.x {
-            (
-                Point::new(from.x + from.w, from.y + from.h / 2.0),
-                Point::new(to.x, to.y + to.h / 2.0),
-            )
+        let points = if swimlane {
+            event_swimlane_edge(from, to, card_layers[source] == card_layers[target])
         } else {
-            (
-                Point::new(from.x, from.y + from.h / 2.0),
-                Point::new(to.x + to.w, to.y + to.h / 2.0),
-            )
-        };
-        let mid_x = (start.x + end.x) / 2.0;
-        edges.push(LaidEventEdge {
-            from_card: source,
-            to_card: target,
-            points: vec![
+            let (start, end) = if to.x >= from.x {
+                (
+                    Point::new(from.x + from.w, from.y + from.h / 2.0),
+                    Point::new(to.x, to.y + to.h / 2.0),
+                )
+            } else {
+                (
+                    Point::new(from.x, from.y + from.h / 2.0),
+                    Point::new(to.x + to.w, to.y + to.h / 2.0),
+                )
+            };
+            let mid_x = (start.x + end.x) / 2.0;
+            vec![
                 start,
                 Point::new(mid_x, start.y),
                 Point::new(mid_x, end.y),
                 end,
-            ],
+            ]
+        };
+        edges.push(LaidEventEdge {
+            from_card: source,
+            to_card: target,
+            points,
         });
     }
     Layout {
@@ -4791,6 +4850,50 @@ fn layout_event_modeling(
             cards,
             edges,
         })),
+    }
+}
+
+fn event_swimlane_edge(from: &LaidEventCard, to: &LaidEventCard, same_column: bool) -> Vec<Point> {
+    let from_center_y = from.y + from.h / 2.0;
+    let to_center_y = to.y + to.h / 2.0;
+    if same_column {
+        let from_center_x = from.x + from.w / 2.0;
+        let to_center_x = to.x + to.w / 2.0;
+        let downward = to_center_y >= from_center_y;
+        let start = Point::new(
+            from_center_x,
+            if downward { from.y + from.h } else { from.y },
+        );
+        let end = Point::new(to_center_x, if downward { to.y } else { to.y + to.h });
+        if (start.x - end.x).abs() < 0.5 {
+            vec![start, end]
+        } else {
+            let mid_y = (start.y + end.y) / 2.0;
+            vec![
+                start,
+                Point::new(start.x, mid_y),
+                Point::new(end.x, mid_y),
+                end,
+            ]
+        }
+    } else {
+        let to_right = to.x + to.w / 2.0 >= from.x + from.w / 2.0;
+        let start = Point::new(
+            if to_right { from.x + from.w } else { from.x },
+            from_center_y,
+        );
+        let end = Point::new(if to_right { to.x } else { to.x + to.w }, to_center_y);
+        if (start.y - end.y).abs() < 0.5 {
+            vec![start, end]
+        } else {
+            let mid_x = (start.x + end.x) / 2.0;
+            vec![
+                start,
+                Point::new(mid_x, start.y),
+                Point::new(mid_x, end.y),
+                end,
+            ]
+        }
     }
 }
 
