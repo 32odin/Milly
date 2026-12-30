@@ -694,7 +694,9 @@ formats without changing the app binary:
       reported 2 languages with no missing/extra keys; `ui::lint` 5; `git diff
       --check` passed. Local `cargo deny` is not installed; the Deny workflow
       runs on push (no dependency changes since 0.7.2).
-- [ ] Refresh Linux visual references for the 0.7.3 What's new changelog.
+- [x] Refresh Linux visual references for the 0.7.3 What's new changelog
+      (`screen-dark-whats-new.png`, `screen-light-whats-new.png` from the
+      Linux `visual-references` artifact).
 - [ ] Push tag `v0.7.3` (annotated) and run the **Release** workflow.
 - [ ] Publish the GitHub Release with `docs/RELEASE-NOTES-0.7.3.md` and verify
       the live updater feed.
