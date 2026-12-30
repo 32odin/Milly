@@ -6,9 +6,10 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point,
-    QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout,
-    TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
+    GanttLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout, PacketLayout, PieLayout,
+    PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind, RailroadLayout, RoutedEdge,
+    TimelineLayout, TreeLayout, TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor,
+    XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -121,6 +122,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Pie(pie) => pie_svg(pie, theme, &mut out),
             FamilyLayout::Kanban(kanban) => kanban_svg(kanban, theme, &mut out),
             FamilyLayout::XYChart(chart) => xychart_svg(chart, theme, &mut out),
+            FamilyLayout::Gantt(gantt) => gantt_svg(gantt, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1936,6 +1938,179 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             cell.range.size,
             escape(&theme.muted),
             escape(&cell.range.text)
+        );
+    }
+}
+
+fn gantt_task_label_svg(task: &crate::layout::LaidGanttTask, theme: &SvgTheme, out: &mut String) {
+    let weight = if task.milestone { "700" } else { "500" };
+    if task.label_backed {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\" paint-order=\"stroke\">{}</text>",
+            task.label_x,
+            task.label_y,
+            task.label_size,
+            escape(&theme.text),
+            escape(&theme.background),
+            escape(&task.label)
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+            task.label_x,
+            task.label_y,
+            task.label_size,
+            escape(&theme.text),
+            escape(&task.label)
+        );
+    }
+}
+
+fn gantt_svg(gantt: &GanttLayout, theme: &SvgTheme, out: &mut String) {
+    for band in &gantt.excluded {
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" fill=\"{}\" fill-opacity=\"0.55\"/>",
+            band.x0,
+            gantt.grid_top,
+            (band.x1 - band.x0).max(0.1),
+            (gantt.grid_bottom - gantt.grid_top).max(0.1),
+            escape(&theme.surface_alt)
+        );
+    }
+    for tick in &gantt.ticks {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.4\" stroke-width=\"1\"/>",
+            tick.x,
+            tick.grid_top,
+            tick.x,
+            tick.grid_bottom,
+            escape(&theme.border)
+        );
+        if let Some(label) = &tick.label {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"500\" fill=\"{}\">{}</text>",
+                tick.label_x,
+                tick.label_y,
+                tick.label_size,
+                escape(&theme.muted),
+                escape(label)
+            );
+        }
+    }
+    let _ = writeln!(
+        out,
+        "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.4\" stroke-width=\"1\"/>",
+        gantt.chart_right,
+        gantt.grid_top,
+        gantt.chart_right,
+        gantt.grid_bottom,
+        escape(&theme.border)
+    );
+    for section in &gantt.sections {
+        let color = quadrant_color(section.hue, theme);
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            section.x,
+            section.y,
+            section.size,
+            escape(color),
+            escape(&section.label)
+        );
+    }
+    for task in &gantt.tasks {
+        let color = quadrant_color(task.hue, theme);
+        if task.milestone {
+            let center = (task.x0 + task.x1) * 0.5;
+            let reach = task.marker_half * std::f64::consts::SQRT_2;
+            let _ = writeln!(
+                out,
+                "<polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{}\"/>",
+                center,
+                task.y - reach,
+                center + reach,
+                task.y,
+                center,
+                task.y + reach,
+                center - reach,
+                task.y,
+                escape(color)
+            );
+            gantt_task_label_svg(task, theme, out);
+            continue;
+        }
+        let width = (task.x1 - task.x0).max(0.1);
+        let radius = (task.h * 0.5 * theme.appearance.corner_scale).min(task.h * 0.5);
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let stroke = if task.active {
+            format!(
+                " stroke=\"{}\" stroke-width=\"2\"",
+                escape(&theme.background)
+            )
+        } else {
+            String::new()
+        };
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{width:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\"{stroke}/>",
+            task.x0,
+            task.y - task.h * 0.5,
+            task.h,
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        if let Some(progress) = &task.progress {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                progress.x,
+                progress.y,
+                progress.size,
+                escape(&theme.on_fill),
+                escape(&progress.text)
+            );
+        }
+        gantt_task_label_svg(task, theme, out);
+    }
+    for marker in &gantt.markers {
+        let color = quadrant_color(marker.hue, theme);
+        let width = 2.0 * theme.appearance.line_scale;
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-dasharray=\"4 4\"/>",
+            marker.x,
+            marker.y_top,
+            marker.x,
+            marker.y_bottom,
+            escape(color)
+        );
+        let pill_radius = marker.pill_h * 0.5;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{pill_radius:.1}\" fill=\"{}\"/>",
+            marker.pill_x,
+            marker.pill_y - marker.pill_h * 0.5,
+            marker.pill_w,
+            marker.pill_h,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            marker.pill_x + marker.pill_w * 0.5,
+            marker.pill_y,
+            marker.text_size,
+            escape(&theme.on_fill),
+            escape(&marker.label)
         );
     }
 }

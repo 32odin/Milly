@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 2 Gantt Next end-to-end slice: `gantt` parses date/time formats,
+    tickInterval/weekday, excludes/weekend rules with working-day arithmetic,
+    sections, statuses/ids, explicit/after/sequential/until scheduling,
+    milestones and vertical markers; shared layout computes adaptive ticks,
+    excluded bands, rows/lanes, bars/progress, diamonds and marker pills;
+    native Next and SVG/export share the layout. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy Gantt renderer. Documented gap: today marker line.
   - [x] Wave 2 XY Chart Next end-to-end slice: `xychart`/`xychart-beta`
     parse orientation, title, categorical/numeric x-axis, ranged/auto y-axis,
     named bar/line series, per-point line labels, bar data labels and nested

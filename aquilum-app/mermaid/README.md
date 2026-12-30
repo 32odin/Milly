@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `gantt` parses date/time formats, tickInterval/weekday, excludes/weekend
+  rules with working-day arithmetic, sections, task statuses/ids, explicit/
+  after/sequential/until scheduling, milestones and vertical markers; layout
+  builds adaptive ticks, excluded bands, rows, bars/progress and marker pills.
 - `xychart`/`xychart-beta` parse orientation, title, x/y axes, named bar/line
   series with per-point line labels and bar data labels, plus nested
   `config.xyChart` axis/palette options; layout computes ticks, grid, bars,

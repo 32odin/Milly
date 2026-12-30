@@ -13,6 +13,7 @@ mod connector;
 mod cynefin;
 mod data;
 mod event;
+mod gantt;
 mod ishikawa;
 mod journey;
 mod kanban;
@@ -589,6 +590,44 @@ pub struct Kanban {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct GanttTask {
+    pub id: Option<String>,
+    pub label: String,
+    pub section: Option<usize>,
+    pub start: f64,
+    pub end: f64,
+    pub active: bool,
+    pub done: bool,
+    pub crit: bool,
+    pub milestone: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GanttMarker {
+    pub label: String,
+    pub time: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gantt {
+    pub tasks: Vec<GanttTask>,
+    pub markers: Vec<GanttMarker>,
+    pub sections: Vec<String>,
+    pub excluded_dates: Vec<f64>,
+    pub excluded_weekdays: Vec<u8>,
+    pub exclude_weekends: bool,
+    pub weekend_friday: bool,
+    pub date_format: String,
+    pub axis_format: Option<String>,
+    pub tick_interval: Option<(f64, String)>,
+    pub weekday: Option<u8>,
+    pub displays_date: bool,
+    pub displays_time: bool,
+    pub origin_date: Option<f64>,
+    pub compact: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct XYAxis {
     pub title: String,
     pub names: Vec<String>,
@@ -683,6 +722,7 @@ pub enum FamilyModel {
     Pie(Pie),
     Kanban(Kanban),
     XYChart(XYChart),
+    Gantt(Gantt),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -761,6 +801,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = xychart::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = gantt::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3827,6 +3870,165 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_gantt_tasks_excludes_markers_compact_and_time_only() {
+        let day = |text: &str| crate::gantt::parse_gantt_datetime(text, "YYYY-MM-DD").unwrap();
+        let model = scene(
+            "gantt\n    title Plan\n    dateFormat YYYY-MM-DD\n    axisFormat %d.%m\n    excludes weekends\n    section Build\n      A task :done, a1, 2024-01-05, 3d\n      After A :active, after a1, 2d\n      Release :milestone, m1, after a1, 0d\n    section Docs\n      Write :docs, 2024-01-08, 2024-01-10\n      Mark :vert, v1, 2024-01-09, 0d\n",
+        );
+        assert_eq!(model.family, "gantt");
+        assert_eq!(model.title.as_deref(), Some("Plan"));
+        let gantt = match &model.model {
+            Some(FamilyModel::Gantt(gantt)) => gantt,
+            _ => panic!("gantt model"),
+        };
+        assert!(gantt.exclude_weekends);
+        assert_eq!(gantt.sections, ["Build", "Docs"]);
+        assert_eq!(gantt.axis_format.as_deref(), Some("%d.%m"));
+        assert!(gantt.displays_date);
+        assert!(!gantt.displays_time);
+        assert_eq!(gantt.origin_date, Some(day("2024-01-05")));
+        assert_eq!(gantt.tasks.len(), 4);
+        assert_eq!(gantt.markers.len(), 1);
+        let task = |label: &str| {
+            gantt
+                .tasks
+                .iter()
+                .find(|task| task.label == label)
+                .unwrap_or_else(|| panic!("missing task {label}"))
+        };
+        let a = task("A task");
+        assert_eq!(a.id.as_deref(), Some("a1"));
+        assert!(a.done);
+        assert_eq!(a.start, day("2024-01-05"));
+        assert_eq!(a.end, day("2024-01-10"), "3 working days skip the weekend");
+        let after = task("After A");
+        assert!(after.active);
+        assert_eq!(after.start, a.end);
+        assert_eq!(after.end, day("2024-01-12"));
+        let release = task("Release");
+        assert!(release.milestone);
+        assert_eq!(release.start, a.end);
+        assert_eq!(release.end, a.end);
+        let write = task("Write");
+        assert_eq!(write.section, Some(1));
+        assert_eq!(write.start, day("2024-01-08"));
+        assert_eq!(write.end, day("2024-01-10"));
+        assert_eq!(gantt.markers[0].label, "Mark");
+        assert_eq!(gantt.markers[0].time, day("2024-01-09"));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let gantt_layout = match &laid.model {
+            Some(layout::FamilyLayout::Gantt(layout)) => layout,
+            _ => panic!("gantt layout"),
+        };
+        assert_eq!(gantt_layout.sections.len(), 2);
+        assert_eq!(gantt_layout.sections[0].label, "BUILD");
+        assert_eq!(gantt_layout.sections[0].hue, 0);
+        assert_eq!(gantt_layout.sections[1].label, "DOCS");
+        assert_eq!(gantt_layout.tasks.len(), 4);
+        let laid_release = gantt_layout
+            .tasks
+            .iter()
+            .find(|task| task.label == "Release")
+            .unwrap();
+        assert!(laid_release.milestone);
+        assert_eq!(laid_release.hue, 5);
+        assert!(laid_release.label_backed);
+        let laid_a = gantt_layout
+            .tasks
+            .iter()
+            .find(|task| task.label == "A task")
+            .unwrap();
+        assert!(
+            laid_a
+                .progress
+                .as_ref()
+                .is_some_and(|progress| progress.text == "100%")
+        );
+        assert!(
+            !gantt_layout.excluded.is_empty(),
+            "weekend bands are shaded"
+        );
+        assert!(
+            gantt_layout
+                .ticks
+                .iter()
+                .filter_map(|tick| tick.label.as_deref())
+                .any(|label| label.contains("05.01"))
+        );
+        assert_eq!(gantt_layout.markers.len(), 1);
+        assert!(gantt_layout.markers[0].pill_y > gantt_layout.grid_bottom);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Plan",
+            "BUILD",
+            "DOCS",
+            "A task",
+            "After A",
+            "Release",
+            "Write",
+            "Mark",
+            "100%",
+            "<rect",
+            "<polygon",
+            "stroke-dasharray",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "gantt svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let compact = scene(
+            "---\ndisplayMode: compact\n---\ngantt\n    dateFormat DD-MM-YYYY\n    section One\n      first :f1, 01-02-2024, 2d\n      second :after f1, 3d\n",
+        );
+        let compact_gantt = match &compact.model {
+            Some(FamilyModel::Gantt(gantt)) => gantt,
+            _ => panic!("compact gantt"),
+        };
+        assert!(compact_gantt.compact);
+        let compact_day =
+            |text: &str| crate::gantt::parse_gantt_datetime(text, "DD-MM-YYYY").unwrap();
+        assert_eq!(compact_gantt.tasks[0].start, compact_day("01-02-2024"));
+        assert_eq!(compact_gantt.tasks[0].end, compact_day("03-02-2024"));
+        assert_eq!(compact_gantt.tasks[1].start, compact_day("03-02-2024"));
+        assert_eq!(compact_gantt.tasks[1].end, compact_day("06-02-2024"));
+
+        let timed = scene(
+            "gantt\n    dateFormat HH:mm\n    axisFormat %H:%M\n    Initial milestone : milestone, m1, 17:49, 2m\n    Task A : 10m\n    Task B : 5m\n",
+        );
+        let timed_gantt = match &timed.model {
+            Some(FamilyModel::Gantt(gantt)) => gantt,
+            _ => panic!("timed gantt"),
+        };
+        assert!(!timed_gantt.displays_date);
+        assert!(timed_gantt.displays_time);
+        assert_eq!(timed_gantt.tasks.len(), 3);
+        assert!(timed_gantt.tasks[0].milestone);
+        assert!(timed_gantt.tasks[1].start == timed_gantt.tasks[0].end);
+        let laid = layout::layout(
+            &timed,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let timed_layout = match &laid.model {
+            Some(layout::FamilyLayout::Gantt(layout)) => layout,
+            _ => panic!("timed gantt layout"),
+        };
+        assert!(
+            timed_layout
+                .ticks
+                .iter()
+                .filter_map(|tick| tick.label.as_deref())
+                .any(|label| label.contains(':'))
+        );
     }
 
     #[test]

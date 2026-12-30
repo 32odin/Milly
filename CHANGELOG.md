@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Gantt:** `gantt` parses frontmatter compact mode, title,
+  dateFormat/axisFormat, tickInterval/weekday, excludes (weekends, weekdays,
+  specific dates) with weekend layout, sections, task ids, statuses
+  (active/done/crit/milestone), explicit/after/sequential starts, date/
+  duration/until ends, weekend-excluding working-day arithmetic, milestones and
+  vertical markers; shared layout renders adaptive tick/grid scales, excluded
+  bands, section headers, token-hued task bars/progress, status rings, diamond
+  milestones, compact lanes and marker pills; native Next and SVG/export share
+  the layout with shared tokens. Gallery, official fixture, parser/layout/SVG/
+  export tests, comparison case and docs included; Classic keeps its legacy
+  Gantt renderer. Documented gap: today line is not drawn.
 - **Mermaid Next XY Chart:** `xychart`/`xychart-beta` parse vertical and
   horizontal orientation, title, categorical/numeric x-axis and ranged/auto
   y-axis, named/unnamed bar and line series (including per-point line labels

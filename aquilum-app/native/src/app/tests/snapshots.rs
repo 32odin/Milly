@@ -425,6 +425,12 @@ fn mermaid_engine_compare() {
             "xychart-beta\n    title \"Sales Revenue\"\n    x-axis [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar [5000, 6000, 7500]\n    line [4200, 6500, 8000]",
             "https://mermaid.ai/open-source/syntax/xyChart.html",
         ),
+        (
+            "gantt-release",
+            "Gantt — выпуск Milly",
+            "gantt\n    title Release plan\n    dateFormat YYYY-MM-DD\n    axisFormat %d.%m\n    excludes weekends\n    section Diagrams\n      Layout :done, a1, 2027-01-10, 3d\n      Rendering :active, a2, after a1, 5d\n    section Check\n      Mobile :a3, after a2, 2d\n      Release :milestone, m1, after a3, 0d\n      Mark :vert, v1, 2027-01-20, 0d",
+            "https://mermaid.ai/open-source/syntax/gantt.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

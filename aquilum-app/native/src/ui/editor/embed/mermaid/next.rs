@@ -7,6 +7,7 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
+    GanttLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
     VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
@@ -471,6 +472,200 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
         quadrant_hue(hue),
         masonry::kurbo::Rect::new(x, y, x + w, y + h),
     )
+}
+
+fn paint_gantt_label(
+    canvas: &mut Canvas,
+    label: &str,
+    x: f64,
+    y: f64,
+    size: f64,
+    weight_bold: bool,
+    backed: bool,
+) {
+    let mut text = Label::new(
+        masonry::kurbo::Point::new(x, y),
+        label,
+        size,
+        TEXT,
+    )
+    .start(0.0);
+    if weight_bold {
+        text = text.bold();
+    } else {
+        text = text.medium();
+    }
+    if backed {
+        text = text.backed();
+    }
+    canvas.label(text);
+}
+
+fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout) {
+    for band in &gantt.excluded {
+        canvas.shape(
+            masonry::kurbo::Rect::new(
+                band.x0,
+                gantt.grid_top,
+                band.x1,
+                gantt.grid_bottom,
+            ),
+            Some(Tone::SurfaceSubtle),
+            None,
+        );
+    }
+    for tick in &gantt.ticks {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(tick.x, tick.grid_top),
+                masonry::kurbo::Point::new(tick.x, tick.grid_bottom),
+            ),
+            None,
+            Some(Pen::new(Tone::Grid, style::BORDER)),
+        );
+        if let Some(label) = &tick.label {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(tick.label_x, tick.label_y),
+                    label.as_str(),
+                    tick.label_size,
+                    SECONDARY,
+                )
+                .medium()
+                .start(0.0),
+            );
+        }
+    }
+    canvas.shape(
+        masonry::kurbo::Line::new(
+            masonry::kurbo::Point::new(gantt.chart_right, gantt.grid_top),
+            masonry::kurbo::Point::new(gantt.chart_right, gantt.grid_bottom),
+        ),
+        None,
+        Some(Pen::new(Tone::Grid, style::BORDER)),
+    );
+    for section in &gantt.sections {
+        let hue = quadrant_hue(section.hue);
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(section.x, section.y),
+                section.label.as_str(),
+                section.size,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+    for task in &gantt.tasks {
+        let hue = quadrant_hue(task.hue);
+        if task.milestone {
+            let center = (task.x0 + task.x1) * 0.5;
+            let reach = task.marker_half * std::f64::consts::SQRT_2;
+            let points = [
+                masonry::kurbo::Point::new(center, task.y - reach),
+                masonry::kurbo::Point::new(center + reach, task.y),
+                masonry::kurbo::Point::new(center, task.y + reach),
+                masonry::kurbo::Point::new(center - reach, task.y),
+            ];
+            canvas.shape(
+                polygon(&points, true),
+                Some(Tone::Role(hue, Look::Flat)),
+                None,
+            );
+            paint_gantt_label(
+                canvas,
+                &task.label,
+                task.label_x,
+                task.label_y,
+                task.label_size,
+                true,
+                true,
+            );
+            continue;
+        }
+        let rect = masonry::kurbo::Rect::new(
+            task.x0,
+            task.y - task.h * 0.5,
+            task.x1,
+            task.y + task.h * 0.5,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                rect,
+                style::radius(style::GANTT_BAR_RADIUS),
+            ),
+            Some(Tone::Role(
+                hue,
+                if task.active { Look::Head } else { Look::Solid },
+            )),
+            task.active
+                .then(|| Pen::new(Tone::Editor, style::GANTT_BAR_RING)),
+        );
+        if let Some(progress) = &task.progress {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(progress.x, progress.y),
+                    progress.text.as_str(),
+                    progress.size,
+                    ON_FILL,
+                )
+                .bold()
+                .start(0.0),
+            );
+        }
+        paint_gantt_label(
+            canvas,
+            &task.label,
+            task.label_x,
+            task.label_y,
+            task.label_size,
+            false,
+            task.label_backed,
+        );
+    }
+    for marker in &gantt.markers {
+        let hue = quadrant_hue(marker.hue);
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(marker.x, marker.y_top),
+                masonry::kurbo::Point::new(marker.x, marker.y_bottom),
+            ),
+            None,
+            Some(
+                Pen::new(
+                    Tone::Ink(hue),
+                    style::edge_width(style::GANTT_MARKER),
+                )
+                .dashed(),
+            ),
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                masonry::kurbo::Rect::new(
+                    marker.pill_x,
+                    marker.pill_y - marker.pill_h * 0.5,
+                    marker.pill_x + marker.pill_w,
+                    marker.pill_y + marker.pill_h * 0.5,
+                ),
+                style::radius(style::GANTT_BAR_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Flat)),
+            None,
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(
+                    marker.pill_x + marker.pill_w * 0.5,
+                    marker.pill_y,
+                ),
+                marker.label.as_str(),
+                marker.text_size,
+                ON_FILL,
+            )
+            .bold(),
+        );
+    }
 }
 
 fn paint_xy_text(canvas: &mut Canvas, text: &milly_mermaid::layout::LaidXYText) {
@@ -2482,6 +2677,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
+            FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

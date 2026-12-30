@@ -873,6 +873,91 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttProgress {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttTask {
+    pub label: String,
+    pub hue: usize,
+    pub x0: f64,
+    pub x1: f64,
+    pub y: f64,
+    pub h: f64,
+    pub marker_half: f64,
+    pub milestone: bool,
+    pub active: bool,
+    pub done: bool,
+    pub crit: bool,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub label_size: f64,
+    pub label_backed: bool,
+    pub progress: Option<LaidGanttProgress>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttSection {
+    pub label: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttTick {
+    pub x: f64,
+    pub label: Option<String>,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub label_size: f64,
+    pub grid_top: f64,
+    pub grid_bottom: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttExcluded {
+    pub x0: f64,
+    pub x1: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidGanttMarker {
+    pub label: String,
+    pub hue: usize,
+    pub x: f64,
+    pub y_top: f64,
+    pub y_bottom: f64,
+    pub pill_x: f64,
+    pub pill_y: f64,
+    pub pill_w: f64,
+    pub pill_h: f64,
+    pub text_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GanttLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub chart_x: f64,
+    pub chart_right: f64,
+    pub grid_top: f64,
+    pub grid_bottom: f64,
+    pub sections: Vec<LaidGanttSection>,
+    pub tasks: Vec<LaidGanttTask>,
+    pub ticks: Vec<LaidGanttTick>,
+    pub excluded: Vec<LaidGanttExcluded>,
+    pub markers: Vec<LaidGanttMarker>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidKanbanText {
     pub text: String,
     pub x: f64,
@@ -1008,6 +1093,7 @@ pub enum FamilyLayout {
     Pie(PieLayout),
     Kanban(KanbanLayout),
     XYChart(XYChartLayout),
+    Gantt(GanttLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1140,6 +1226,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::XYChart(chart)) => {
             return layout_xychart(chart, measure, options);
+        }
+        Some(FamilyModel::Gantt(gantt)) => {
+            return layout_gantt(gantt, measure, options);
         }
         None => {}
     }
@@ -7285,6 +7374,388 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 .axis_line_width
                 .min(chart.x_style.axis_line_width)
                 * unit,
+        })),
+    }
+}
+
+fn layout_gantt(gantt: &crate::Gantt, measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let caption_size = font * 0.83;
+    let task_label_size = font * 0.92;
+    let tick_size = font * 0.92;
+    let progress_size = caption_size;
+    let row_h = font * 2.5;
+    let bar_h = font * 1.67;
+    let header_h = font * 1.33;
+    let marker_half = font * 0.5;
+    let gap_xs = font * 0.42;
+    let gap_md = font * 0.67;
+    let gap_lg = font * 0.83;
+    let inset = font * 0.83;
+    let pill_h = font * 1.5;
+    let chart_w = font * 34.0;
+    let pill_pad = font * 0.83;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Gantt(GanttLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            chart_x: margin,
+            chart_right: margin + chart_w,
+            grid_top: margin,
+            grid_bottom: margin,
+            sections: Vec::new(),
+            tasks: Vec::new(),
+            ticks: Vec::new(),
+            excluded: Vec::new(),
+            markers: Vec::new(),
+        })),
+    };
+    if gantt.tasks.is_empty() && gantt.markers.is_empty() {
+        return empty();
+    }
+    let first = gantt
+        .tasks
+        .iter()
+        .map(|task| task.start)
+        .chain(gantt.markers.iter().map(|marker| marker.time))
+        .fold(f64::INFINITY, f64::min);
+    let mut last = gantt
+        .tasks
+        .iter()
+        .map(|task| task.end)
+        .chain(gantt.markers.iter().map(|marker| marker.time))
+        .fold(f64::NEG_INFINITY, f64::max);
+    if !first.is_finite() || !last.is_finite() {
+        return empty();
+    }
+    if last <= first {
+        last = first
+            + if gantt.displays_time && !gantt.displays_date {
+                1.0 / 24.0
+            } else {
+                1.0
+            };
+    }
+    let mut left_w = 0.0f64;
+    for task in &gantt.tasks {
+        if !gantt.compact && !task.milestone {
+            left_w = left_w.max(measure(&task.label, task_label_size).0);
+        }
+    }
+    for section in &gantt.sections {
+        left_w = left_w.max(measure(&section.to_uppercase(), caption_size).0);
+    }
+    if left_w > 0.0 {
+        left_w += gap_lg;
+    }
+    let chart_x = margin + left_w;
+    let chart_right = chart_x + chart_w;
+    let scale = chart_w / (last - first);
+    let x_at = |time: f64| chart_x + (time - first) * scale;
+    let tick_row_y = margin + tick_size * 0.5;
+    let grid_top = margin + tick_size * 1.2;
+    let mut sections_out = Vec::new();
+    let mut row_info: Vec<Option<(f64, usize)>> = vec![None; gantt.tasks.len()];
+    let mut y_cursor = grid_top;
+    let mut last_section: Option<Option<usize>> = None;
+    let mut lanes: Vec<(f64, f64)> = Vec::new();
+    for (index, task) in gantt.tasks.iter().enumerate() {
+        if last_section != Some(task.section) {
+            last_section = Some(task.section);
+            lanes.clear();
+            if let Some(section_index) = task.section {
+                let label = gantt
+                    .sections
+                    .get(section_index)
+                    .cloned()
+                    .unwrap_or_default()
+                    .to_uppercase();
+                sections_out.push(LaidGanttSection {
+                    label,
+                    hue: section_index % 6,
+                    x: margin,
+                    y: y_cursor + header_h * 0.55,
+                    size: caption_size,
+                });
+                y_cursor += header_h;
+            }
+        }
+        let hue = if task.crit || task.milestone {
+            5
+        } else {
+            task.section.map_or(0, |section| section % 6)
+        };
+        let center_y = if gantt.compact {
+            if let Some((lane_y, lane_end)) = lanes.iter_mut().find(|(_, end)| task.start >= *end) {
+                *lane_end = task.end;
+                *lane_y
+            } else {
+                let y = y_cursor + row_h * 0.5;
+                lanes.push((y, task.end));
+                y_cursor += row_h;
+                y
+            }
+        } else {
+            let y = y_cursor + row_h * 0.5;
+            y_cursor += row_h;
+            y
+        };
+        row_info[index] = Some((center_y, hue));
+    }
+    let grid_bottom = y_cursor.max(grid_top + row_h * 0.5);
+    let excludes_active = gantt.displays_date
+        && (gantt.exclude_weekends
+            || !gantt.excluded_weekdays.is_empty()
+            || !gantt.excluded_dates.is_empty());
+    let mut excluded: Vec<LaidGanttExcluded> = Vec::new();
+    if excludes_active {
+        let first_day = first.floor() as i64;
+        let last_day = last.floor() as i64;
+        let mut day = first_day;
+        while day <= last_day && day - first_day < 40_000 {
+            if crate::gantt::is_excluded_day(
+                day as f64,
+                &gantt.excluded_dates,
+                &gantt.excluded_weekdays,
+                gantt.exclude_weekends,
+                gantt.weekend_friday,
+            ) {
+                let mut end_day = day + 1;
+                while end_day <= last_day
+                    && crate::gantt::is_excluded_day(
+                        end_day as f64,
+                        &gantt.excluded_dates,
+                        &gantt.excluded_weekdays,
+                        gantt.exclude_weekends,
+                        gantt.weekend_friday,
+                    )
+                {
+                    end_day += 1;
+                }
+                let start = (day as f64).max(first);
+                let end = (end_day as f64).min(last);
+                if end > start {
+                    let x0 = x_at(start);
+                    let x1 = x_at(end);
+                    if let Some(last_band) = excluded.last_mut()
+                        && (last_band.x1 - x0).abs() < 0.01
+                    {
+                        last_band.x1 = x1;
+                    } else {
+                        excluded.push(LaidGanttExcluded { x0, x1 });
+                    }
+                }
+                day = end_day;
+            } else {
+                day += 1;
+            }
+        }
+    }
+    let min_gap = font * 4.6;
+    let candidates = [
+        1.0 / 1440.0,
+        5.0 / 1440.0,
+        15.0 / 1440.0,
+        1.0 / 24.0,
+        3.0 / 24.0,
+        6.0 / 24.0,
+        12.0 / 24.0,
+        1.0,
+        2.0,
+        7.0,
+        14.0,
+        30.0,
+        91.0,
+        182.0,
+        365.0,
+        730.0,
+        1825.0,
+    ];
+    let mut step = candidates
+        .iter()
+        .copied()
+        .find(|step| step * scale >= min_gap)
+        .unwrap_or(1825.0);
+    let mut tick_start = first;
+    let mut tick_unit: Option<String> = None;
+    if let Some((count, unit)) = &gantt.tick_interval
+        && let Some(custom) = crate::gantt::gantt_step_days(*count, unit)
+    {
+        step = custom;
+        tick_unit = Some(unit.to_ascii_lowercase());
+    }
+    if let Some(unit) = &tick_unit
+        && matches!(unit.as_str(), "week" | "weeks" | "w")
+        && let Some(target) = gantt.weekday
+    {
+        let current = i64::from(crate::gantt::gantt_weekday(first));
+        let delta = (i64::from(target) - current).rem_euclid(7) as f64;
+        tick_start = first.floor() + delta;
+        while tick_start < first - 1e-9 {
+            tick_start += 7.0;
+        }
+    }
+    let rule = gantt.axis_format.clone().unwrap_or_else(|| {
+        if !gantt.displays_date || step < 1.0 {
+            "%H:%M".to_owned()
+        } else if step < 30.0 {
+            "%d.%m".to_owned()
+        } else if step < 365.0 {
+            "%m.%Y".to_owned()
+        } else {
+            "%Y".to_owned()
+        }
+    });
+    let mut ticks = Vec::new();
+    let mut tick_time = tick_start;
+    for _ in 0..2000 {
+        if tick_time > last + step * 0.5 {
+            break;
+        }
+        let x = x_at(tick_time);
+        let text = if gantt.origin_date.is_some() {
+            crate::gantt::format_gantt_time(tick_time, &rule)
+        } else {
+            xy_number((tick_time - first).max(0.0))
+        };
+        let label_x = x + gap_md;
+        let fits = label_x + measure(&text, tick_size).0 + gap_xs <= chart_right;
+        ticks.push(LaidGanttTick {
+            x,
+            label: fits.then_some(text),
+            label_x,
+            label_y: tick_row_y,
+            label_size: tick_size,
+            grid_top,
+            grid_bottom,
+        });
+        tick_time += step;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64() / 86_400.0)
+        .unwrap_or(0.0);
+    let mut tasks_out = Vec::new();
+    let mut max_content_right = chart_right;
+    for (index, task) in gantt.tasks.iter().enumerate() {
+        let Some((center_y, hue)) = row_info[index] else {
+            continue;
+        };
+        let start_x = x_at(task.start);
+        let end_x = x_at(task.end);
+        let (x0, x1) = if task.milestone {
+            (start_x, end_x)
+        } else {
+            (start_x, end_x.max(start_x + bar_h))
+        };
+        let (label_x, label_backed) = if task.milestone {
+            let center = (x0 + x1) * 0.5;
+            (
+                center + marker_half * std::f64::consts::SQRT_2 + gap_md,
+                true,
+            )
+        } else if gantt.compact {
+            (x1 + gap_lg, true)
+        } else {
+            (margin, false)
+        };
+        max_content_right =
+            max_content_right.max(label_x + measure(&task.label, task_label_size).0);
+        let progress = if task.milestone {
+            None
+        } else {
+            let fraction = if task.done {
+                Some(1.0)
+            } else if gantt.origin_date.is_some() && gantt.displays_date && task.end > task.start {
+                Some(((now - task.start) / (task.end - task.start)).clamp(0.0, 1.0))
+            } else {
+                None
+            };
+            fraction.and_then(|fraction| {
+                let text = format!("{:.0}%", fraction * 100.0);
+                let available = (x1 - x0).max(bar_h);
+                let needed = measure(&text, progress_size).0 * 1.08 + inset * 2.0;
+                (available >= needed).then_some(LaidGanttProgress {
+                    text,
+                    x: x0 + inset,
+                    y: center_y,
+                    size: progress_size,
+                })
+            })
+        };
+        tasks_out.push(LaidGanttTask {
+            label: task.label.clone(),
+            hue,
+            x0,
+            x1,
+            y: center_y,
+            h: bar_h,
+            marker_half,
+            milestone: task.milestone,
+            active: task.active,
+            done: task.done,
+            crit: task.crit,
+            label_x,
+            label_y: center_y,
+            label_size: task_label_size,
+            label_backed,
+            progress,
+        });
+    }
+    let pill_top = grid_bottom + gap_xs;
+    let mut markers_out = Vec::new();
+    for marker in &gantt.markers {
+        let x = x_at(marker.time);
+        let pill_w = measure(&marker.label, caption_size).0 * 1.08 + pill_pad * 2.0;
+        let pill_x = (x - pill_w * 0.5).max(margin);
+        max_content_right = max_content_right.max(pill_x + pill_w);
+        markers_out.push(LaidGanttMarker {
+            label: marker.label.clone(),
+            hue: 0,
+            x,
+            y_top: grid_top,
+            y_bottom: grid_bottom,
+            pill_x,
+            pill_y: pill_top + pill_h * 0.5,
+            pill_w,
+            pill_h,
+            text_size: caption_size,
+        });
+    }
+    let bottom = if markers_out.is_empty() {
+        grid_bottom + margin
+    } else {
+        grid_bottom + gap_xs + pill_h + margin
+    };
+    let width = (chart_right + margin).max(max_content_right + margin);
+    Layout {
+        width: width.max(margin * 2.0),
+        height: bottom.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Gantt(GanttLayout {
+            x: margin,
+            y: margin,
+            w: (width - margin * 2.0).max(1.0),
+            h: (bottom - margin * 2.0).max(1.0),
+            chart_x,
+            chart_right,
+            grid_top,
+            grid_bottom,
+            sections: sections_out,
+            tasks: tasks_out,
+            ticks,
+            excluded,
+            markers: markers_out,
         })),
     }
 }

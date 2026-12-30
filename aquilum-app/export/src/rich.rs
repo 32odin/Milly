@@ -679,6 +679,17 @@ mod tests {
         for expected in ["Sales Revenue", "Quarter", "Revenue (in $)", "jan", "Actual", "Plan", "start", "peak", "5000", "<rect", "<polyline", "<circle"] {
             assert!(xychart.contains(expected), "Next XY Chart SVG missing {expected:?}: {xychart}");
         }
+        let gantt = mermaid_svg_with_appearance(
+            "gantt\n    title Release plan\n    dateFormat YYYY-MM-DD\n    axisFormat %d.%m\n    excludes weekends\n    section Diagrams\n      Layout :done, a1, 2027-01-10, 3d\n      Rendering :active, a2, after a1, 5d\n    section Check\n      Mobile :a3, after a2, 2d\n      Release :milestone, m1, after a3, 0d\n      Mark :vert, v1, 2027-01-20, 0d",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("gantt svg");
+        for expected in ["Release plan", "DIAGRAMS", "Layout", "Rendering", "CHECK", "Mobile", "Release", "Mark", "100%", "<rect", "<polygon", "stroke-dasharray"] {
+            assert!(gantt.contains(expected), "Next Gantt SVG missing {expected:?}: {gantt}");
+        }
     }
 
     #[test]
