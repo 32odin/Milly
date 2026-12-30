@@ -24,6 +24,10 @@ no WebView. The desktop interface is native Rust on Masonry, winit and
   Architecture, C4, Block, ZenUML, Ishikawa, Venn, Wardley, Cynefin, Railroad,
   Agentflow, Event Modeling, JSON and YAML. Unknown syntax stays a plain code
   block and narrow Flowchart screens still flip LR/RL to TD.
+- **macOS packages deferred:** the first 0.7.3 packaging run could not acquire
+  the `macos-26-intel` hosted runner, so the release was packaged with
+  `skip_macos=true`; Windows, Linux and Android artifacts are complete and
+  macOS remains on `0.7.2` until the runner pool is healthy.
 - **Mermaid appearance settings:** Settings -> Mermaid now has shared
   appearance controls for connector style (`rounded`/`straight`), shadows,
   connector width, density, gradients and corner roundness. They persist with
@@ -82,7 +86,9 @@ Download the artifact matching your platform from the GitHub Release:
 
 - **Windows 10/11:** `Milly_0.7.3_x64-setup.exe`,
   `Milly_0.7.3_arm64-setup.exe`, or `Milly_0.7.3_<arch>-portable.zip`
-- **macOS 12+:** `Milly_0.7.3_aarch64.dmg` or `Milly_0.7.3_x64.dmg`
+- **macOS 12+:** packages are deferred in this run while the
+  `macos-26-intel` hosted runner pool is unavailable; macOS downloads remain
+  on `0.7.2` until the packages can be built
 - **Linux (x86_64):** `.deb`, `.rpm`, `Milly_0.7.3_amd64.AppImage`,
   `Milly_0.7.3_amd64.flatpak`, or the Arch `milly-bin` package
 - **Android 8+:** `Milly_0.7.3_arm64.apk`
