@@ -675,13 +675,13 @@ mod tests {
         .expect("flat gitgraph svg");
         assert!(git_flat.contains("flat") && !git_flat.contains("rotate(-45.00"), "{git_flat}");
         let block = mermaid_svg_with_appearance(
-            "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e",
+            "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  b -.->|dotted| d",
             &colors(),
             16.0,
             milly_mermaid::Appearance::default(),
         )
         .expect("block svg");
-        for expected in ["Input", "Process", "Output", "Canvas", "Screen", "Interface", "Editor", "Down", "width", "<polygon", "<path", "<rect"] {
+        for expected in ["Input", "Process", "Output", "Canvas", "Screen", "Interface", "Editor", "Down", "width", "dotted", "stroke-dasharray", "<polygon", "<path", "<rect"] {
             assert!(block.contains(expected), "Next Block SVG missing {expected:?}: {block}");
         }
         let architecture = mermaid_svg_with_appearance(

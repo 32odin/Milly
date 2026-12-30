@@ -405,13 +405,17 @@ fn block_token(token: &str) -> Option<(String, Option<String>, usize)> {
 }
 
 fn parse_link(line: &str) -> Option<BlockEdge> {
-    let (at, len, arrow, thick) = [
-        ("-->", true, false),
-        ("==>", true, true),
-        ("---", false, false),
+    let (at, len, arrow, thick, dashed) = [
+        ("-.->", true, false, true),
+        ("-->", true, false, false),
+        ("==>", true, true, false),
+        ("---", false, false, false),
     ]
     .into_iter()
-    .find_map(|(token, arrow, thick)| line.find(token).map(|at| (at, token.len(), arrow, thick)))?;
+    .find_map(|(token, arrow, thick, dashed)| {
+        line.find(token)
+            .map(|at| (at, token.len(), arrow, thick, dashed))
+    })?;
     let left = &line[..at];
     let right = line[at + len..].trim();
     let (from, label_left) = left
@@ -439,6 +443,7 @@ fn parse_link(line: &str) -> Option<BlockEdge> {
         label,
         arrow,
         thick,
+        dashed,
     })
 }
 

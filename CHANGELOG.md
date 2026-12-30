@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Block dotted links:** `-.->` links parse with dashed metadata and
+  render as dashed connectors in SVG/native with labels and arrowheads;
+  tests/docs updated.
 - **Mermaid Wardley trend indicators:** `Component -.- (x, y)` now parses
   standard `(evolution, visibility)` coordinates and draws a dashed
   success-colored arrow to the predicted position in shared layout/SVG/native;

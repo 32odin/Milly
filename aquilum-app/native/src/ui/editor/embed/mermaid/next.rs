@@ -1265,20 +1265,15 @@ fn paint_routed_edge(
     width: f64,
     arrow_start: bool,
     arrow_end: bool,
+    dashed: bool,
 ) {
     if points.len() < 2 {
         return;
     }
     let path = connector_bezier(points);
-    canvas.shape(
-        path,
-        None,
-        Some(
-            Pen::new(Tone::Ink(from), width)
-                .towards(Some(to))
-                .softened(),
-        ),
-    );
+    let pen = Pen::new(Tone::Ink(from), width).towards(Some(to));
+    let pen = if dashed { pen.dashed() } else { pen.softened() };
+    canvas.shape(path, None, Some(pen));
     if arrow_end {
         let last = points[points.len() - 1];
         let before = points[points.len() - 2];
@@ -1330,6 +1325,7 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout) {
             style::edge_width(style::ARCH_EDGE),
             edge.arrow_start,
             edge.arrow_end,
+            false,
         );
     }
     for node in &architecture.nodes {
@@ -1418,6 +1414,7 @@ fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
             }),
             false,
             edge.arrow,
+            edge.dashed,
         );
     }
     for node in &block.nodes {

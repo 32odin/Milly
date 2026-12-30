@@ -1129,6 +1129,7 @@ pub struct LaidBlockEdge {
     pub to_hue: usize,
     pub arrow: bool,
     pub thick: bool,
+    pub dashed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -9667,6 +9668,7 @@ fn layout_block(block: &crate::BlockDiagram, mut measure: Measure<'_>, options: 
             to_hue,
             arrow: edge.arrow,
             thick: edge.thick,
+            dashed: edge.dashed,
         });
     }
     Layout {

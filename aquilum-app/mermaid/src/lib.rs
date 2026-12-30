@@ -795,6 +795,7 @@ pub struct BlockEdge {
     pub label: Option<String>,
     pub arrow: bool,
     pub thick: bool,
+    pub dashed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -5381,7 +5382,7 @@ mod tests {
     #[test]
     fn parses_block_grid_groups_spans_arrows_styles_and_layout() {
         let model = scene(
-            "---\ntitle: Blocks\n---\nblock-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  style b fill:#f96, stroke:#00aaff\n  classDef hot fill:#00f\n  class a hot\n",
+            "---\ntitle: Blocks\n---\nblock-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  b -.->|dotted| d\n  style b fill:#f96, stroke:#00aaff\n  classDef hot fill:#00f\n  class a hot\n",
         );
         assert_eq!(model.family, "block");
         assert_eq!(model.title.as_deref(), Some("Blocks"));
@@ -5391,7 +5392,15 @@ mod tests {
         };
         assert_eq!(block.columns, Some(3));
         assert_eq!(block.items.len(), 7);
-        assert_eq!(block.edges.len(), 4);
+        assert_eq!(block.edges.len(), 5);
+        let dotted = block
+            .edges
+            .iter()
+            .find(|edge| edge.dashed)
+            .expect("dotted block link");
+        assert_eq!((dotted.from.as_str(), dotted.to.as_str()), ("b", "d"));
+        assert_eq!(dotted.label.as_deref(), Some("dotted"));
+        assert!(dotted.arrow);
         let leaf = |label: &str| {
             block
                 .items
@@ -5483,8 +5492,9 @@ mod tests {
         assert!(node("Canvas").w > node("Input").w);
         assert!(node("Editor").x > block_layout.groups[0].x);
         assert_eq!(node("Down").arrow, Some(BlockArrow::Down));
-        assert_eq!(block_layout.edges.len(), 4);
+        assert_eq!(block_layout.edges.len(), 5);
         assert!(block_layout.edges.iter().all(|edge| edge.points.len() >= 2));
+        assert!(block_layout.edges.iter().any(|edge| edge.dashed));
         assert_eq!(
             block_layout
                 .edges
@@ -5504,6 +5514,8 @@ mod tests {
             "Editor",
             "Down",
             "width",
+            "dotted",
+            "stroke-dasharray",
             "<rect",
             "<path",
             "<polygon",

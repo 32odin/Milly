@@ -2620,9 +2620,14 @@ fn block_svg(block: &BlockLayout, theme: &SvgTheme, out: &mut String) {
         } else {
             ""
         };
+        let dash = if edge.dashed {
+            " stroke-dasharray=\"5 4\""
+        } else {
+            ""
+        };
         let _ = writeln!(
             out,
-            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{marker}/>",
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{dash}{marker}/>",
             escape(color)
         );
     }
