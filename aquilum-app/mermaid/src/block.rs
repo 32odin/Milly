@@ -86,8 +86,19 @@ impl GridParser {
                 self.edges.push(edge);
                 continue;
             }
-            for token in tokens(&line) {
+            let line_tokens = tokens(&line);
+            let mut token_index = 0;
+            while token_index < line_tokens.len() {
+                let token = line_tokens[token_index];
+                token_index += 1;
+                if token == "end" {
+                    return (columns, items);
+                }
                 if let Some((id, title, span)) = block_token(token) {
+                    let remaining = &line_tokens[token_index..];
+                    if !remaining.is_empty() {
+                        self.lines.insert(self.index, remaining.join(" "));
+                    }
                     let (inner_columns, children) = self.parse_grid();
                     items.push(BlockItem::Group {
                         id,
@@ -96,7 +107,9 @@ impl GridParser {
                         span,
                         children,
                     });
-                } else if let Some(item) = leaf(token) {
+                    break;
+                }
+                if let Some(item) = leaf(token) {
                     items.push(item);
                 }
             }

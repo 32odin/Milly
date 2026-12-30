@@ -693,7 +693,7 @@ mod tests {
         .expect("flat gitgraph svg");
         assert!(git_flat.contains("flat") && !git_flat.contains("rotate(-45.00"), "{git_flat}");
         let block = mermaid_svg_with_appearance(
-            "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2\n    editor[\"Editor\"]\n    space:1\n  end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  b -.->|dotted| d",
+            "block-beta\n  columns 3\n  a[\"Input\"] b[\"Process\"] c[\"Output\"]\n  d[\"Canvas\"]:2 e((\"Screen\"))\n  block:front[\"Interface\"]:2 editor[\"Editor\"] space:1 end\n  B<[\"Down\"]>(down)\n  a --> b\n  b --> c\n  c --> d\n  d -->|width| e\n  b -.->|dotted| d",
             &colors(),
             16.0,
             milly_mermaid::Appearance::default(),

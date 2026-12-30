@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Block inline groups:** `block:id[...]` group headers can now
+  include nested child tokens on the same line (with same-line or following
+  `end`), extending parser/layout/SVG/export tests and docs.
 - **Mermaid Flowchart named shapes:** documented shape aliases (documents,
   storage/bucket, windows, delays, forks, cards, people, comments, etc.) map
   to shared core shapes, with dedicated text-block and triangle SVG/native

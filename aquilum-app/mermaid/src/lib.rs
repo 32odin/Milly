@@ -6092,6 +6092,62 @@ mod tests {
     }
 
     #[test]
+    fn block_inline_nested_tokens_build_group_children() {
+        let model = scene(
+            "block-beta\n  columns 2\n  block:outer[\"Outer\"] a b end\n  c\n  block:inline[\"Inline\"] d\n    e\n  end\n  a --> d\n",
+        );
+        let block = match &model.model {
+            Some(FamilyModel::Block(block)) => block,
+            _ => panic!("block model"),
+        };
+        assert_eq!(block.items.len(), 3);
+        let outer = block.items.iter().find_map(|item| match item {
+            BlockItem::Group {
+                id,
+                title,
+                children,
+                ..
+            } if id == "outer" => Some((title.clone(), children)),
+            _ => None,
+        });
+        let (outer_title, outer_children) = outer.expect("outer group");
+        assert_eq!(outer_title.as_deref(), Some("Outer"));
+        assert_eq!(outer_children.len(), 2);
+        let inline = block.items.iter().find_map(|item| match item {
+            BlockItem::Group {
+                id,
+                title,
+                children,
+                ..
+            } if id == "inline" => Some((title.clone(), children)),
+            _ => None,
+        });
+        let (inline_title, inline_children) = inline.expect("inline group");
+        assert_eq!(inline_title.as_deref(), Some("Inline"));
+        assert_eq!(inline_children.len(), 2);
+        assert_eq!(block.edges.len(), 1);
+        assert_eq!(
+            (block.edges[0].from.as_str(), block.edges[0].to.as_str()),
+            ("a", "d")
+        );
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let block_layout = match &laid.model {
+            Some(layout::FamilyLayout::Block(layout)) => layout,
+            _ => panic!("block layout"),
+        };
+        assert_eq!(block_layout.groups.len(), 2);
+        assert_eq!(block_layout.nodes.len(), 5);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in ["Outer", "Inline", "a", "b", "c", "d", "e"] {
+            assert!(svg.contains(expected), "missing {expected}: {svg}");
+        }
+    }
+
+    #[test]
     fn parses_gitgraph_branches_merges_cherry_pick_config_and_orientations() {
         let model = scene(
             "---\ntitle: Example Git diagram\nconfig:\n  gitGraph:\n    mainBranchName: trunk\n    mainBranchOrder: 2\n    showBranches: true\n    showCommitLabel: true\n    parallelCommits: false\n---\ngitGraph LR:\n    commit id: \"init\"\n    branch feature order: 1\n    commit id: \"feat\" tag: \"v1.0\"\n    checkout trunk\n    commit id: \"hotfix\" type: REVERSE\n    merge feature id: \"merge\" tag: \"v2.0\"\n    commit id: \"release\" type: HIGHLIGHT\n",
