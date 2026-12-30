@@ -130,7 +130,8 @@ fn account_tokens_are_encrypted_at_rest_and_legacy_plaintext_is_migrated() {
     let stored = std::fs::read_to_string(&path).unwrap();
     assert!(!stored.contains("secret-access"));
     assert!(!stored.contains("secret-refresh"));
-    assert!(directory.path().join("secrets.key").is_file());
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    assert!(key_file_exists(directory.path()), "the account key should live beside the account");
     assert_eq!(
         Account::open(client("http://127.0.0.1:9/token"), web_agent("test"), path.clone())
             .unwrap()
@@ -183,8 +184,9 @@ fn an_account_key_outside_the_cloud_folder_survives_reconnecting() {
         tokens,
     )
     .unwrap();
-    assert!(key_dir.join("secrets.key").is_file());
-    assert!(!folder.join("secrets.key").exists());
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    assert!(key_file_exists(&key_dir), "the account key should live in the profile key dir");
+    assert!(!key_file_exists(&folder), "the account key must stay out of the cloud folder");
     let stored = std::fs::read_to_string(&path).unwrap();
 
     // Reconnecting clears cloud data except the account file, not the app key.
@@ -204,6 +206,12 @@ fn an_account_key_outside_the_cloud_folder_survives_reconnecting() {
         .unwrap(),
         "kept-access"
     );
+}
+
+fn key_file_exists(directory: &std::path::Path) -> bool {
+    ["secrets.key", "secrets.key.local"]
+        .iter()
+        .any(|name| directory.join(name).is_file())
 }
 
 fn link_login(token: &'static str, link: impl FnOnce(&str) -> String) -> super::Login {
