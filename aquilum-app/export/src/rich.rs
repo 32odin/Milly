@@ -723,6 +723,17 @@ mod tests {
         for expected in ["Input", "Process", "Output", "Canvas", "Screen", "Interface", "Editor", "Down", "width", "<polygon", "<path", "<rect"] {
             assert!(block.contains(expected), "Next Block SVG missing {expected:?}: {block}");
         }
+        let architecture = mermaid_svg_with_appearance(
+            "architecture\n    group local(cloud)[Computer]\n    service editor(server)[Editor] in local\n    service index(database)[Index] in local\n    service sync(internet)[Cloud]\n    editor:R --> L:index\n    index:R --> L:sync",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("architecture svg");
+        for expected in ["Computer", "Editor", "Index", "Cloud", "<circle", "<path", "<rect", "marker-end"] {
+            assert!(architecture.contains(expected), "Next Architecture SVG missing {expected:?}: {architecture}");
+        }
     }
 
     #[test]

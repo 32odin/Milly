@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
-    self, BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind,
-    FishboneLayout, GanttLayout, GitGraphLayout,
+    self, ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout,
+    FamilyLayout, FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout,
     JourneyLayout, KanbanLayout, Options, PacketLayout, PieLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
     RadarLayout, RailroadBoxKind, RailroadLayout, SankeyLayout, TimelineLayout, TreemapLayout,
     TreeLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
@@ -474,6 +474,246 @@ fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::ku
     )
 }
 
+fn paint_arch_icon(
+    canvas: &mut Canvas,
+    kind: &str,
+    center: masonry::kurbo::Point,
+    size: f64,
+    hue: Hue,
+) {
+    let at = center;
+    let scale = size / 20.0;
+    let p = |x: f64, y: f64| masonry::kurbo::Point::new(at.x + x * scale, at.y + y * scale);
+    let pen = Pen::new(Tone::Ink(hue), style::BORDER * 1.4).softened();
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(
+            masonry::kurbo::Rect::from_center_size(at, (size, size)),
+            style::radius(size * 0.3),
+        ),
+        Some(Tone::Role(hue, Look::Chip)),
+        Some(Pen::border(Tone::Ink(hue))),
+    );
+    match kind {
+        "database" => {
+            let r = masonry::kurbo::Rect::from_center_size(at, (13.0 * scale, 13.0 * scale));
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(r, 4.0 * scale),
+                None,
+                Some(pen),
+            );
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    p(-4.5, -1.5),
+                    p(4.5, -1.5),
+                ),
+                None,
+                Some(pen),
+            );
+            canvas.shape(
+                masonry::kurbo::Line::new(
+                    p(-4.5, 2.0),
+                    p(4.5, 2.0),
+                ),
+                None,
+                Some(pen),
+            );
+        }
+        "disk" => {
+            let r = masonry::kurbo::Rect::from_center_size(
+                p(0.0, 1.0),
+                (14.0 * scale, 10.0 * scale),
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(r, 5.0 * scale),
+                None,
+                Some(pen),
+            );
+            canvas.shape(
+                masonry::kurbo::Circle::new(p(0.0, 1.0), 1.4 * scale),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+        }
+        "cloud" => {
+            let mut cloud = masonry::kurbo::BezPath::new();
+            cloud.move_to(p(-6.0, 3.5));
+            cloud.curve_to(p(-8.0, -1.5), p(-3.0, -4.0), p(-1.0, -2.5));
+            cloud.curve_to(p(1.0, -6.0), p(6.0, -4.0), p(5.0, -0.5));
+            cloud.curve_to(p(8.5, -0.5), p(7.5, 3.5), p(4.5, 3.5));
+            cloud.line_to(p(-6.0, 3.5));
+            canvas.shape(cloud, None, Some(pen));
+        }
+        "internet" => {
+            canvas.shape(
+                masonry::kurbo::Circle::new(at, 7.0 * scale),
+                None,
+                Some(pen),
+            );
+            canvas.shape(
+                masonry::kurbo::Line::new(p(-7.0, 0.0), p(7.0, 0.0)),
+                None,
+                Some(pen),
+            );
+            let mut meridian = masonry::kurbo::BezPath::new();
+            meridian.move_to(p(0.0, -7.0));
+            meridian.curve_to(p(-4.5, -2.0), p(-4.5, 2.0), p(0.0, 7.0));
+            meridian.curve_to(p(4.5, 2.0), p(4.5, -2.0), p(0.0, -7.0));
+            canvas.shape(meridian, None, Some(pen));
+        }
+        "server" => {
+            let r = masonry::kurbo::Rect::from_center_size(
+                at,
+                (14.0 * scale, 14.0 * scale),
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(r, 3.0 * scale),
+                None,
+                Some(pen),
+            );
+            for y in [-2.5, 2.5] {
+                canvas.shape(
+                    masonry::kurbo::Circle::new(p(-4.0, y), 1.0 * scale),
+                    Some(Tone::Ink(hue)),
+                    None,
+                );
+                canvas.shape(
+                    masonry::kurbo::Line::new(p(-1.0, y), p(5.0, y)),
+                    None,
+                    Some(pen),
+                );
+            }
+        }
+        _ => {
+            let r = masonry::kurbo::Rect::from_center_size(at, (12.0 * scale, 12.0 * scale));
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(r, 3.0 * scale),
+                None,
+                Some(pen),
+            );
+        }
+    }
+}
+
+fn paint_routed_edge(
+    canvas: &mut Canvas,
+    points: &[ModelPoint],
+    from: Hue,
+    to: Hue,
+    width: f64,
+    arrow_start: bool,
+    arrow_end: bool,
+) {
+    if points.len() < 2 {
+        return;
+    }
+    let path = connector_bezier(points);
+    canvas.shape(
+        path,
+        None,
+        Some(
+            Pen::new(Tone::Ink(from), width)
+                .towards(Some(to))
+                .softened(),
+        ),
+    );
+    if arrow_end {
+        let last = points[points.len() - 1];
+        let before = points[points.len() - 2];
+        arrowhead(canvas, last, before, to, false);
+    }
+    if arrow_start {
+        let first = points[0];
+        let after = points[1];
+        arrowhead(canvas, first, after, from, false);
+    }
+}
+
+fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout) {
+    for group in &architecture.groups {
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(group.x, group.y, group.w, group.h),
+                style::radius(style::ARCH_GROUP_RADIUS),
+            ),
+            Some(Tone::SurfaceSubtle),
+            Some(Pen::border(Tone::Border)),
+        );
+        if let Some(icon) = &group.icon {
+            paint_arch_icon(
+                canvas,
+                icon,
+                masonry::kurbo::Point::new(group.icon_x, group.icon_y),
+                group.icon_size,
+                Hue::Accent,
+            );
+        }
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(group.title_x, group.title_y),
+                group.label.as_str(),
+                group.title_size,
+                TEXT,
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+    for edge in &architecture.edges {
+        paint_routed_edge(
+            canvas,
+            &edge.points,
+            quadrant_hue(edge.from_hue),
+            quadrant_hue(edge.to_hue),
+            style::edge_width(style::ARCH_EDGE),
+            edge.arrow_start,
+            edge.arrow_end,
+        );
+    }
+    for node in &architecture.nodes {
+        let hue = quadrant_hue(node.hue);
+        if node.junction {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(
+                        node.x + node.w * 0.5,
+                        node.y + node.h * 0.5,
+                    ),
+                    node.w.min(node.h) * 0.5,
+                ),
+                Some(Tone::Solid(hue)),
+                None,
+            );
+            continue;
+        }
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                box_rect(node.x, node.y, node.w, node.h),
+                style::radius(style::ARCH_NODE_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Sheet)),
+            Some(Pen::new(Tone::Ink(hue), style::BORDER)),
+        );
+        if let Some(icon) = &node.icon {
+            paint_arch_icon(
+                canvas,
+                icon,
+                masonry::kurbo::Point::new(node.icon_x, node.icon_y),
+                node.icon_size,
+                hue,
+            );
+        }
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(node.label_x, node.label_y),
+                node.label.as_str(),
+                node.label_size,
+                ink(hue),
+            )
+            .bold(),
+        );
+    }
+}
+
 fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
     for group in &block.groups {
         canvas.shape(
@@ -503,31 +743,19 @@ fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
         }
     }
     for edge in &block.edges {
-        if edge.points.len() < 2 {
-            continue;
-        }
-        let path = connector_bezier(&edge.points);
-        let from = quadrant_hue(edge.from_hue);
-        let to = quadrant_hue(edge.to_hue);
-        let width = style::edge_width(if edge.thick {
-            style::BLOCK_EDGE * 1.6
-        } else {
-            style::BLOCK_EDGE
-        });
-        canvas.shape(
-            path,
-            None,
-            Some(
-                Pen::new(Tone::Ink(from), width)
-                    .towards(Some(to))
-                    .softened(),
-            ),
+        paint_routed_edge(
+            canvas,
+            &edge.points,
+            quadrant_hue(edge.from_hue),
+            quadrant_hue(edge.to_hue),
+            style::edge_width(if edge.thick {
+                style::BLOCK_EDGE * 1.6
+            } else {
+                style::BLOCK_EDGE
+            }),
+            false,
+            edge.arrow,
         );
-        if edge.arrow {
-            let last = edge.points[edge.points.len() - 1];
-            let previous = edge.points[edge.points.len() - 2];
-            arrowhead(canvas, last, previous, to, false);
-        }
     }
     for node in &block.nodes {
         let hue = quadrant_hue(node.hue);
@@ -3043,6 +3271,9 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
             FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git),
             FamilyLayout::Block(block) => paint_block(&mut canvas, block),
+            FamilyLayout::Architecture(architecture) => {
+                paint_architecture(&mut canvas, architecture)
+            }
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

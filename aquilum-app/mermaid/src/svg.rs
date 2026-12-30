@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::layout::{
-    BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind,
-    FishboneLayout, GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout, LaidGroup, Layout,
-    PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout, RailroadBoxKind,
-    RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout, TreemapLayout,
-    VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
+    ArchitectureLayout, BlockLayout, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout,
+    FishboneKind, FishboneLayout, GanttLayout, GitGraphLayout, JourneyLayout, KanbanLayout,
+    LaidGroup, Layout, PacketLayout, PieLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
+    RailroadBoxKind, RailroadLayout, RoutedEdge, SankeyLayout, TimelineLayout, TreeLayout,
+    TreemapLayout, VennItemKind, VennLayout, WardleyLayout, XYAnchor, XYChartLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -126,6 +126,9 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Sankey(sankey) => sankey_svg(sankey, theme, &mut out),
             FamilyLayout::GitGraph(git) => gitgraph_svg(git, theme, &mut out),
             FamilyLayout::Block(block) => block_svg(block, theme, &mut out),
+            FamilyLayout::Architecture(architecture) => {
+                architecture_svg(architecture, theme, &mut out)
+            }
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1941,6 +1944,222 @@ fn packet_svg(packet: &PacketLayout, theme: &SvgTheme, out: &mut String) {
             cell.range.size,
             escape(&theme.muted),
             escape(&cell.range.text)
+        );
+    }
+}
+
+fn architecture_icon_svg(
+    kind: &str,
+    cx: f64,
+    cy: f64,
+    size: f64,
+    hue: usize,
+    theme: &SvgTheme,
+    out: &mut String,
+) {
+    let color = quadrant_color(hue, theme);
+    let radius = size * 0.3;
+    let half = size * 0.5;
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.16\" stroke=\"{}\"/>",
+        cx - half,
+        cy - half,
+        size,
+        size,
+        escape(color),
+        escape(color)
+    );
+    let width = 1.4 * theme.appearance.line_scale;
+    let stroke = escape(color);
+    match kind {
+        "database" | "disk" => {
+            let r = (size * 0.3).max(2.0);
+            let _ = writeln!(
+                out,
+                "<ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"{:.1}\" ry=\"{r:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                r * 0.8
+            );
+            if kind == "database" {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                    cx - r * 0.8,
+                    cx + r * 0.8
+                );
+            }
+        }
+        "cloud" => {
+            let r = half * 0.42;
+            for (dx, dy) in [(-0.42, 0.1), (0.0, -0.15), (0.42, 0.1), (0.0, 0.25)] {
+                let _ = writeln!(
+                    out,
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{r:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                    cx + half * dx,
+                    cy + half * dy
+                );
+            }
+        }
+        "internet" => {
+            let r = half * 0.7;
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{r:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>"
+            );
+            let _ = writeln!(
+                out,
+                "<line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                cx - r,
+                cx + r
+            );
+            let _ = writeln!(
+                out,
+                "<ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"{:.1}\" ry=\"{r:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                r * 0.45
+            );
+        }
+        "server" => {
+            let r = half * 0.7;
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                cx - r,
+                cy - r,
+                r * 2.0,
+                r * 2.0,
+                r * 0.3
+            );
+            for offset in [-r * 0.35, r * 0.35] {
+                let _ = writeln!(
+                    out,
+                    "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                    cx - r * 0.5,
+                    cy + offset,
+                    cx + r * 0.5,
+                    cy + offset
+                );
+            }
+        }
+        _ => {
+            let r = half * 0.55;
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"none\" stroke=\"{stroke}\" stroke-width=\"{width:.2}\"/>",
+                cx - r,
+                cy - r,
+                r * 2.0,
+                r * 2.0,
+                r * 0.3
+            );
+        }
+    }
+}
+
+fn architecture_svg(architecture: &ArchitectureLayout, theme: &SvgTheme, out: &mut String) {
+    for group in &architecture.groups {
+        let radius = 10.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.45\" stroke=\"{}\"/>",
+            group.x,
+            group.y,
+            group.w,
+            group.h,
+            escape(&theme.surface),
+            escape(&theme.border)
+        );
+        if let Some(icon) = &group.icon {
+            architecture_icon_svg(
+                icon,
+                group.icon_x,
+                group.icon_y,
+                group.icon_size,
+                0,
+                theme,
+                out,
+            );
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            group.title_x,
+            group.title_y,
+            group.title_size,
+            escape(&theme.text),
+            escape(&group.label)
+        );
+    }
+    for edge in &architecture.edges {
+        if edge.points.len() < 2 {
+            continue;
+        }
+        let ops = crate::connector_path(
+            &edge.points,
+            theme.appearance.smooth_connectors,
+            12.0 * theme.appearance.corner_scale,
+        );
+        let path = path_data(&ops);
+        let color = quadrant_color(edge.from_hue, theme);
+        let width = 1.5 * theme.appearance.line_scale;
+        let start = if edge.arrow_start {
+            " marker-start=\"url(#arrow)\""
+        } else {
+            ""
+        };
+        let end = if edge.arrow_end {
+            " marker-end=\"url(#arrow)\""
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            out,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{start}{end}/>",
+            escape(color)
+        );
+    }
+    for node in &architecture.nodes {
+        let color = quadrant_color(node.hue, theme);
+        if node.junction {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                node.x + node.w * 0.5,
+                node.y + node.h * 0.5,
+                node.w.min(node.h) * 0.5,
+                escape(color)
+            );
+            continue;
+        }
+        let radius = 10.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.14\" stroke=\"{}\" stroke-opacity=\"0.8\"/>",
+            node.x,
+            node.y,
+            node.w,
+            node.h,
+            escape(color),
+            escape(color)
+        );
+        if let Some(icon) = &node.icon {
+            architecture_icon_svg(
+                icon,
+                node.icon_x,
+                node.icon_y,
+                node.icon_size,
+                node.hue,
+                theme,
+                out,
+            );
+        }
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            node.label_x,
+            node.label_y,
+            node.label_size,
+            escape(color),
+            escape(&node.label)
         );
     }
 }

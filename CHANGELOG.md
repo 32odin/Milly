@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Architecture:** `architecture`/`architecture-beta` parse
+  groups/services with icons, labels, `in` parents and nesting, junctions,
+  side-anchored edges (`:L/:R/:T/:B`) with `{group}` anchors and arrowheads on
+  either end, `align row/column` directives, titles and accessibility metadata;
+  shared layout places nodes on side-guided grid cells, computes nested group
+  frames and non-member push-out, routes orthogonal side ports through the
+  shared connector API, and paints tokenized cards, junctions, group frames
+  and vector icon badges in native Next and SVG/export. Gallery, official
+  fixture, parser/layout/SVG/export tests, comparison case and docs included;
+  Classic keeps its legacy Architecture renderer. Documented gap: align
+  directives are parsed but layout uses grid flow/collision semantics.
 - **Mermaid Next Block:** `block`/`block-beta` parse explicit `columns`,
   span suffixes, leaf shapes/aliases, `space` cells, nested `block:id[...]`
   groups with inner columns, left/right/up/down block arrows, `-->`/`==>`/`---`

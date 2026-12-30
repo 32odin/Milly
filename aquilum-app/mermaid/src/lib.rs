@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use connector::{Appearance, PathOp, connector_path, rounded_closed_path};
 
 mod agentflow;
+mod architecture;
 mod block;
 mod connector;
 mod cynefin;
@@ -601,6 +602,52 @@ pub enum SankeyLinkColor {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArchSide {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArchitectureGroup {
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub parent: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArchitectureNode {
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub parent: Option<String>,
+    pub junction: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArchitectureEdge {
+    pub from: String,
+    pub to: String,
+    pub from_side: ArchSide,
+    pub to_side: ArchSide,
+    pub arrow_start: bool,
+    pub arrow_end: bool,
+    pub from_group: bool,
+    pub to_group: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Architecture {
+    pub groups: Vec<ArchitectureGroup>,
+    pub nodes: Vec<ArchitectureNode>,
+    pub edges: Vec<ArchitectureEdge>,
+    pub align_rows: Vec<Vec<String>>,
+    pub align_columns: Vec<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BlockArrow {
     Left,
     Right,
@@ -847,6 +894,7 @@ pub enum FamilyModel {
     Sankey(Sankey),
     GitGraph(GitGraph),
     Block(BlockDiagram),
+    Architecture(Architecture),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -937,6 +985,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = block::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = architecture::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4003,6 +4054,122 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_architecture_groups_icons_junctions_edges_and_layout() {
+        let model = scene(
+            "---\ntitle: Cloud\n---\narchitecture-beta\n    group api(cloud)[API]\n    service db(database)[Database] in api\n    service server(server)[Server] in api\n    group inner(server)[Inner] in api\n    service tool(server)[Tool] in inner\n    junction hub in api\n    service internet(internet)[Internet]\n    server:R -- L:db\n    internet:R --> L:server\n    hub:B --> T:db\n    tool:T --> B:hub\n    server{group}:B --> T:internet\n    align row db server\n    align column internet hub\n",
+        );
+        assert_eq!(model.family, "architecture");
+        assert_eq!(model.title.as_deref(), Some("Cloud"));
+        let architecture = match &model.model {
+            Some(FamilyModel::Architecture(architecture)) => architecture,
+            _ => panic!("architecture model"),
+        };
+        assert_eq!(architecture.groups.len(), 2);
+        assert_eq!(architecture.groups[0].id, "api");
+        assert_eq!(architecture.groups[0].icon.as_deref(), Some("cloud"));
+        assert_eq!(architecture.groups[1].parent.as_deref(), Some("api"));
+        assert_eq!(architecture.nodes.len(), 5);
+        assert_eq!(architecture.edges.len(), 5);
+        assert!(
+            architecture
+                .nodes
+                .iter()
+                .any(|node| node.junction && node.id == "hub")
+        );
+        assert_eq!(
+            architecture.align_rows,
+            [vec!["db".to_owned(), "server".to_owned()]]
+        );
+        assert_eq!(
+            architecture.align_columns,
+            [vec!["internet".to_owned(), "hub".to_owned()]]
+        );
+        let group_edge = architecture
+            .edges
+            .iter()
+            .find(|edge| edge.from == "server" && edge.to == "internet")
+            .unwrap();
+        assert!(group_edge.from_group);
+        assert!(group_edge.arrow_end);
+        assert_eq!(group_edge.from_side, ArchSide::Bottom);
+        assert_eq!(group_edge.to_side, ArchSide::Top);
+        let back_edge = architecture
+            .edges
+            .iter()
+            .find(|edge| edge.from == "internet")
+            .unwrap();
+        assert!(back_edge.arrow_end);
+        assert!(!back_edge.arrow_start);
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let architecture_layout = match &laid.model {
+            Some(layout::FamilyLayout::Architecture(layout)) => layout,
+            _ => panic!("architecture layout"),
+        };
+        assert_eq!(architecture_layout.groups.len(), 2);
+        assert_eq!(architecture_layout.nodes.len(), 5);
+        assert_eq!(architecture_layout.edges.len(), 5);
+        let api = architecture_layout
+            .groups
+            .iter()
+            .find(|group| group.id == "api")
+            .unwrap();
+        let inner = architecture_layout
+            .groups
+            .iter()
+            .find(|group| group.id == "inner")
+            .unwrap();
+        assert!(api.x <= inner.x && api.y <= inner.y);
+        assert!(api.x + api.w >= inner.x + inner.w);
+        assert!(api.y + api.h >= inner.y + inner.h);
+        let hub = architecture_layout
+            .nodes
+            .iter()
+            .find(|node| node.id == "hub")
+            .unwrap();
+        assert!(hub.junction);
+        assert!(hub.label.is_empty());
+        assert_eq!(
+            architecture_layout
+                .nodes
+                .iter()
+                .find(|node| node.id == "db")
+                .unwrap()
+                .hue,
+            4
+        );
+        assert!(
+            architecture_layout
+                .edges
+                .iter()
+                .all(|edge| edge.points.len() >= 2)
+        );
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Cloud",
+            "API",
+            "Inner",
+            "Database",
+            "Server",
+            "Tool",
+            "Internet",
+            "<circle",
+            "<path",
+            "<rect",
+            "marker-end",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "architecture svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

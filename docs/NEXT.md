@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 3 Architecture Next end-to-end slice: `architecture`/
+    `architecture-beta` parse groups/services/icons/in parents/junctions,
+    side-anchored edges with group modifiers/arrows, align directives and
+    titles; shared side-guided grid layout builds nested frames, moves
+    non-members out and routes ports; native Next and SVG/export paint vector
+    icon cards and frames. Gallery, official fixture, parser/layout/SVG/export
+    tests, comparison case and docs updated; Classic keeps its legacy
+    Architecture renderer. Documented gap: align directives stored only.
   - [x] Wave 3 Block Next end-to-end slice: `block`/`block-beta` parse
     columns, spans, spaces, nested groups, block arrows, links/labels and
     class/style token hues; shared grid layout handles nested frames, fitted

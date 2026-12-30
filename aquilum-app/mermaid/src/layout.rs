@@ -873,6 +873,62 @@ pub struct XYChartLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidArchitectureNode {
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub junction: bool,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub label_x: f64,
+    pub label_y: f64,
+    pub label_size: f64,
+    pub icon_x: f64,
+    pub icon_y: f64,
+    pub icon_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidArchitectureGroup {
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub title_x: f64,
+    pub title_y: f64,
+    pub title_size: f64,
+    pub icon_x: f64,
+    pub icon_y: f64,
+    pub icon_size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidArchitectureEdge {
+    pub points: Vec<Point>,
+    pub from_hue: usize,
+    pub to_hue: usize,
+    pub arrow_start: bool,
+    pub arrow_end: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArchitectureLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub groups: Vec<LaidArchitectureGroup>,
+    pub nodes: Vec<LaidArchitectureNode>,
+    pub edges: Vec<LaidArchitectureEdge>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LaidBlockText {
     pub text: String,
     pub x: f64,
@@ -1256,6 +1312,7 @@ pub enum FamilyLayout {
     Sankey(SankeyLayout),
     GitGraph(GitGraphLayout),
     Block(BlockLayout),
+    Architecture(ArchitectureLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1400,6 +1457,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Block(block)) => {
             return layout_block(block, measure, options);
+        }
+        Some(FamilyModel::Architecture(architecture)) => {
+            return layout_architecture(architecture, measure, options);
         }
         None => {}
     }
@@ -9020,6 +9080,450 @@ fn layout_block(block: &crate::BlockDiagram, mut measure: Measure<'_>, options: 
         edges: Vec::new(),
         groups: Vec::new(),
         model: Some(FamilyLayout::Block(BlockLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            groups,
+            nodes,
+            edges,
+        })),
+    }
+}
+
+fn arch_step(side: crate::ArchSide) -> (i32, i32) {
+    match side {
+        crate::ArchSide::Left => (-1, 0),
+        crate::ArchSide::Right => (1, 0),
+        crate::ArchSide::Top => (0, -1),
+        crate::ArchSide::Bottom => (0, 1),
+    }
+}
+
+fn arch_normal(side: crate::ArchSide) -> (f64, f64) {
+    match side {
+        crate::ArchSide::Left => (-1.0, 0.0),
+        crate::ArchSide::Right => (1.0, 0.0),
+        crate::ArchSide::Top => (0.0, -1.0),
+        crate::ArchSide::Bottom => (0.0, 1.0),
+    }
+}
+
+fn arch_place(
+    index: usize,
+    mut at: (i32, i32),
+    direction: (i32, i32),
+    cells: &mut [Option<(i32, i32)>],
+    taken: &mut HashMap<(i32, i32), usize>,
+) {
+    while taken.contains_key(&at) {
+        at = (at.0 + direction.0, at.1 + direction.1);
+    }
+    cells[index] = Some(at);
+    taken.insert(at, index);
+}
+
+fn layout_architecture(
+    architecture: &crate::Architecture,
+    measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let margin = options.margin;
+    let font = options.font_size;
+    let pad = font * 1.0;
+    let header_h = font * 1.9;
+    let icon_size = font * 1.4;
+    let icon_gap = font * 0.55;
+    let pad_x = font * 0.9;
+    let gap_x = font * 5.5;
+    let gap_y = font * 4.5;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Architecture(ArchitectureLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            groups: Vec::new(),
+            nodes: Vec::new(),
+            edges: Vec::new(),
+        })),
+    };
+    if architecture.nodes.is_empty() {
+        return empty();
+    }
+    let sizes: Vec<(f64, f64)> = architecture
+        .nodes
+        .iter()
+        .map(|node| {
+            if node.junction {
+                let side = font * 1.7;
+                (side, side)
+            } else {
+                let text_w = measure(&node.label, font).0;
+                let icon_extra = if node.icon.is_some() {
+                    icon_size + icon_gap
+                } else {
+                    0.0
+                };
+                (
+                    (text_w + pad_x * 2.0 + icon_extra).max(font * 5.8),
+                    font * 2.8,
+                )
+            }
+        })
+        .collect();
+    let node_index: HashMap<&str, usize> = architecture
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| (node.id.as_str(), index))
+        .collect();
+    let group_index: HashMap<&str, usize> = architecture
+        .groups
+        .iter()
+        .enumerate()
+        .map(|(index, group)| (group.id.as_str(), index))
+        .collect();
+    let count = architecture.nodes.len();
+    let mut cells: Vec<Option<(i32, i32)>> = vec![None; count];
+    let mut taken: HashMap<(i32, i32), usize> = HashMap::new();
+    for start in 0..count {
+        if cells[start].is_some() {
+            continue;
+        }
+        let right = taken.keys().map(|cell| cell.0).max().map_or(0, |x| x + 2);
+        arch_place(start, (right, 0), (0, 1), &mut cells, &mut taken);
+        let mut queue = VecDeque::from([start]);
+        while let Some(current) = queue.pop_front() {
+            let Some(here) = cells[current] else {
+                continue;
+            };
+            for edge in &architecture.edges {
+                let Some(from) = node_index.get(edge.from.as_str()).copied() else {
+                    continue;
+                };
+                let Some(to) = node_index.get(edge.to.as_str()).copied() else {
+                    continue;
+                };
+                let (neighbor, side) = if from == current {
+                    (to, edge.from_side)
+                } else if to == current {
+                    (from, edge.to_side)
+                } else {
+                    continue;
+                };
+                if cells[neighbor].is_some() {
+                    continue;
+                }
+                let direction = arch_step(side);
+                let target = (here.0 + direction.0, here.1 + direction.1);
+                arch_place(neighbor, target, direction, &mut cells, &mut taken);
+                queue.push_back(neighbor);
+            }
+        }
+    }
+    let xs: std::collections::BTreeSet<i32> = cells.iter().flatten().map(|cell| cell.0).collect();
+    let ys: std::collections::BTreeSet<i32> = cells.iter().flatten().map(|cell| cell.1).collect();
+    let mut columns: HashMap<i32, (f64, f64)> = HashMap::new();
+    let mut cursor = 0.0;
+    for x in xs {
+        let width = (0..count)
+            .filter(|&index| cells[index].is_some_and(|cell| cell.0 == x))
+            .map(|index| sizes[index].0)
+            .fold(0.0, f64::max);
+        columns.insert(x, (cursor, width));
+        cursor += width + gap_x;
+    }
+    let mut rows: HashMap<i32, (f64, f64)> = HashMap::new();
+    let mut cursor = 0.0;
+    for y in ys {
+        let height = (0..count)
+            .filter(|&index| cells[index].is_some_and(|cell| cell.1 == y))
+            .map(|index| sizes[index].1)
+            .fold(0.0, f64::max);
+        rows.insert(y, (cursor, height));
+        cursor += height + gap_y;
+    }
+    let mut node_rects: Vec<(f64, f64, f64, f64)> = vec![(0.0, 0.0, 1.0, 1.0); count];
+    for index in 0..count {
+        let Some(cell) = cells[index] else {
+            continue;
+        };
+        let (col_x, col_w) = columns[&cell.0];
+        let (row_y, row_h) = rows[&cell.1];
+        let (node_w, node_h) = sizes[index];
+        node_rects[index] = (
+            col_x + (col_w - node_w) * 0.5,
+            row_y + (row_h - node_h) * 0.5,
+            node_w,
+            node_h,
+        );
+    }
+    let node_parent: Vec<Option<usize>> = architecture
+        .nodes
+        .iter()
+        .map(|node| {
+            node.parent
+                .as_deref()
+                .and_then(|parent| group_index.get(parent).copied())
+        })
+        .collect();
+    let group_parent: Vec<Option<usize>> = architecture
+        .groups
+        .iter()
+        .map(|group| {
+            group
+                .parent
+                .as_deref()
+                .and_then(|parent| group_index.get(parent).copied())
+        })
+        .collect();
+    let mut group_members: Vec<Vec<usize>> = vec![Vec::new(); architecture.groups.len()];
+    let mut node_ancestors: Vec<Vec<usize>> = vec![Vec::new(); count];
+    for index in 0..count {
+        let mut current = node_parent[index];
+        while let Some(group) = current {
+            group_members[group].push(index);
+            node_ancestors[index].push(group);
+            current = group_parent[group];
+        }
+    }
+    let group_depth = |mut group: usize| {
+        let mut depth = 0usize;
+        while let Some(parent) = group_parent[group] {
+            depth += 1;
+            group = parent;
+        }
+        depth
+    };
+    let mut order: Vec<usize> = (0..architecture.groups.len()).collect();
+    order.sort_by_key(|&group| std::cmp::Reverse(group_depth(group)));
+    let mut boxes: Vec<Option<(f64, f64, f64, f64)>> = vec![None; architecture.groups.len()];
+    for &group in &order {
+        let members = &group_members[group];
+        let mut content: Option<(f64, f64, f64, f64)> = None;
+        let union = |content: &mut Option<(f64, f64, f64, f64)>, rect: (f64, f64, f64, f64)| {
+            *content = Some(match *content {
+                Some((x0, y0, x1, y1)) => (
+                    x0.min(rect.0),
+                    y0.min(rect.1),
+                    x1.max(rect.0 + rect.2),
+                    y1.max(rect.1 + rect.3),
+                ),
+                None => (rect.0, rect.1, rect.0 + rect.2, rect.1 + rect.3),
+            });
+        };
+        for &member in members {
+            union(&mut content, node_rects[member]);
+        }
+        for child in 0..architecture.groups.len() {
+            if group_parent[child] == Some(group)
+                && let Some(rect) = boxes[child]
+            {
+                union(&mut content, rect);
+            }
+        }
+        if let Some((x0, y0, x1, y1)) = content {
+            boxes[group] = Some((x0 - pad, y0 - pad - header_h, x1 + pad, y1 + pad));
+        }
+    }
+    for _ in 0..2 {
+        for index in 0..count {
+            let rect = node_rects[index];
+            let cx = rect.0 + rect.2 * 0.5;
+            let cy = rect.1 + rect.3 * 0.5;
+            for (group, frame) in boxes.iter().enumerate() {
+                let Some((x0, y0, x1, y1)) = *frame else {
+                    continue;
+                };
+                if node_ancestors[index].contains(&group) {
+                    continue;
+                }
+                if cx > x0 && cx < x1 && cy > y0 && cy < y1 {
+                    node_rects[index].1 = y1 + pad;
+                }
+            }
+        }
+    }
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for rect in &node_rects {
+        min_x = min_x.min(rect.0);
+        min_y = min_y.min(rect.1);
+        max_x = max_x.max(rect.0 + rect.2);
+        max_y = max_y.max(rect.1 + rect.3);
+    }
+    for rect in boxes.iter().flatten() {
+        min_x = min_x.min(rect.0);
+        min_y = min_y.min(rect.1);
+        max_x = max_x.max(rect.2);
+        max_y = max_y.max(rect.3);
+    }
+    if !min_x.is_finite() {
+        return empty();
+    }
+    let dx = margin - min_x;
+    let dy = margin - min_y;
+    for rect in &mut node_rects {
+        rect.0 += dx;
+        rect.1 += dy;
+    }
+    for rect in boxes.iter_mut().flatten() {
+        rect.0 += dx;
+        rect.1 += dy;
+        rect.2 += dx;
+        rect.3 += dy;
+    }
+    let total_w = max_x - min_x + margin * 2.0;
+    let total_h = max_y - min_y + margin * 2.0;
+    let mut groups = Vec::new();
+    for (index, group) in architecture.groups.iter().enumerate() {
+        let Some((x0, y0, x1, y1)) = boxes[index] else {
+            continue;
+        };
+        let title_y = y0 + header_h * 0.55;
+        let icon_center_x = x0 + pad + icon_size * 0.5;
+        let title_x = x0
+            + pad
+            + if group.icon.is_some() {
+                icon_size + icon_gap
+            } else {
+                0.0
+            };
+        groups.push(LaidArchitectureGroup {
+            id: group.id.clone(),
+            label: group.label.clone(),
+            icon: group.icon.clone(),
+            x: x0,
+            y: y0,
+            w: x1 - x0,
+            h: y1 - y0,
+            title_x,
+            title_y,
+            title_size: font * 0.92,
+            icon_x: icon_center_x,
+            icon_y: title_y,
+            icon_size,
+        });
+    }
+    let mut nodes = Vec::new();
+    let mut node_hues = vec![0usize; count];
+    for (index, node) in architecture.nodes.iter().enumerate() {
+        let (x, y, w, h) = node_rects[index];
+        let hue = if node
+            .icon
+            .as_deref()
+            .is_some_and(|icon| matches!(icon, "database" | "disk"))
+        {
+            4
+        } else {
+            0
+        };
+        node_hues[index] = hue;
+        let icon = (!node.junction).then_some(node.icon.as_ref()).flatten();
+        let label_x = if icon.is_some() {
+            x + pad_x + icon_size + icon_gap + (w - pad_x - icon_size - icon_gap) * 0.5
+        } else {
+            x + w * 0.5
+        };
+        nodes.push(LaidArchitectureNode {
+            id: node.id.clone(),
+            label: if node.junction {
+                String::new()
+            } else {
+                node.label.clone()
+            },
+            icon: icon.cloned(),
+            junction: node.junction,
+            hue,
+            x,
+            y,
+            w,
+            h,
+            label_x,
+            label_y: y + h * 0.5,
+            label_size: font,
+            icon_x: x + pad_x + icon_size * 0.5,
+            icon_y: y + h * 0.5,
+            icon_size,
+        });
+    }
+    let mut edges = Vec::new();
+    for edge in &architecture.edges {
+        let Some(&from_index) = node_index.get(edge.from.as_str()) else {
+            continue;
+        };
+        let Some(&to_index) = node_index.get(edge.to.as_str()) else {
+            continue;
+        };
+        let from_rect = if edge.from_group {
+            node_parent[from_index]
+                .and_then(|group| boxes[group])
+                .unwrap_or(node_rects[from_index])
+        } else {
+            node_rects[from_index]
+        };
+        let to_rect = if edge.to_group {
+            node_parent[to_index]
+                .and_then(|group| boxes[group])
+                .unwrap_or(node_rects[to_index])
+        } else {
+            node_rects[to_index]
+        };
+        let boundary = |rect: (f64, f64, f64, f64), side: crate::ArchSide| match side {
+            crate::ArchSide::Top => Point::new(rect.0 + rect.2 * 0.5, rect.1),
+            crate::ArchSide::Bottom => Point::new(rect.0 + rect.2 * 0.5, rect.1 + rect.3),
+            crate::ArchSide::Left => Point::new(rect.0, rect.1 + rect.3 * 0.5),
+            crate::ArchSide::Right => Point::new(rect.0 + rect.2, rect.1 + rect.3 * 0.5),
+        };
+        let start = boundary(from_rect, edge.from_side);
+        let end = boundary(to_rect, edge.to_side);
+        let (sx, sy) = arch_normal(edge.from_side);
+        let (ex, ey) = arch_normal(edge.to_side);
+        let stub = font * 0.8;
+        let p1 = Point::new(start.x + sx * stub, start.y + sy * stub);
+        let p2 = Point::new(end.x + ex * stub, end.y + ey * stub);
+        let start_h = sx != 0.0;
+        let end_h = ex != 0.0;
+        let mut points = vec![start, p1];
+        if start_h && end_h {
+            let mid_x = (p1.x + p2.x) * 0.5;
+            points.push(Point::new(mid_x, p1.y));
+            points.push(Point::new(mid_x, p2.y));
+        } else if !start_h && !end_h {
+            let mid_y = (p1.y + p2.y) * 0.5;
+            points.push(Point::new(p1.x, mid_y));
+            points.push(Point::new(p2.x, mid_y));
+        } else if start_h {
+            points.push(Point::new(p2.x, p1.y));
+        } else {
+            points.push(Point::new(p1.x, p2.y));
+        }
+        points.push(p2);
+        points.push(end);
+        points.dedup_by(|a, b| (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() < 0.01);
+        edges.push(LaidArchitectureEdge {
+            points,
+            from_hue: node_hues[from_index],
+            to_hue: node_hues[to_index],
+            arrow_start: edge.arrow_start,
+            arrow_end: edge.arrow_end,
+        });
+    }
+    Layout {
+        width: total_w.max(margin * 2.0),
+        height: total_h.max(margin * 2.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Architecture(ArchitectureLayout {
             x: margin,
             y: margin,
             w: (total_w - margin * 2.0).max(1.0),

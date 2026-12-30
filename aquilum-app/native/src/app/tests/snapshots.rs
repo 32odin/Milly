@@ -449,6 +449,12 @@ fn mermaid_engine_compare() {
             "block-beta\n    columns 3\n    a[\"Input\"] b[\"Process\"] c[\"Output\"]\n    d[\"Canvas\"]:2 e((\"Screen\"))\n    block:front[\"Interface\"]:2\n        editor[\"Editor\"]\n        space:1\n    end\n    B<[\"Down\"]>(down)\n    a --> b\n    b --> c\n    c --> d\n    d -->|width| e",
             "https://mermaid.ai/open-source/syntax/block.html",
         ),
+        (
+            "architecture-cloud",
+            "Architecture — заметки в облаке",
+            "architecture\n    group local(cloud)[Computer]\n    service editor(server)[Editor] in local\n    service index(database)[Index] in local\n    service files(disk)[Files] in local\n    service sync(internet)[Cloud]\n    editor:R --> L:index\n    editor:B --> T:files\n    files:R --> L:sync",
+            "https://mermaid.ai/open-source/syntax/architecture.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

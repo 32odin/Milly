@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `architecture`/`architecture-beta` parse groups/services/icons, `in`
+  parents, junctions, side-anchored edges with group modifiers/arrows and
+  align directives; grid layout builds nested frames and vector icon cards.
 - `block`/`block-beta` parse columns, spans, spaces, nested groups, block
   arrows, labeled links and class/style token hues; grid layout computes
   spanned cells, nested frames and routed connector paths.
