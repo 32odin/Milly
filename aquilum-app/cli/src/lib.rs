@@ -2319,14 +2319,19 @@ mod tests {
     #[test]
     fn open_locates_the_app_and_builds_the_window_arguments() {
         let (_dir, vault, data) = fixture();
-        let fake = vault.join("milly.exe");
+        let (app_name, cli_name) = if cfg!(windows) {
+            ("milly.exe", "milly-cli.exe")
+        } else {
+            ("milly", "milly-cli")
+        };
+        let fake = vault.join(app_name);
         fs::write(&fake, b"").unwrap();
         assert_eq!(locate_app(Some(&fake), None).unwrap(), fake);
         assert!(locate_app(Some(&vault.join("missing")), None).is_err());
 
-        let sibling = data.join("milly.exe");
+        let sibling = data.join(app_name);
         fs::write(&sibling, b"").unwrap();
-        let exe = data.join("milly-cli.exe");
+        let exe = data.join(cli_name);
         assert_eq!(locate_app(None, Some(&exe)).unwrap(), sibling);
 
         let note = vault.join("A.md");
