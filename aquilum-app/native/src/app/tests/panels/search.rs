@@ -41,10 +41,11 @@ impl Harness {
     pub(in crate::app::tests) fn wait_indexed(&mut self, documents: u64) {
         let vault = self.vault.path().to_string_lossy().into_owned();
         self.app.start_index();
-        wait_until(250, 20, || {
+        let ready = wait_until(1000, 20, || {
             let status = self.app.workspace.core.search.status(Some(&vault));
             status.state == aquilum_core::search::models::SearchIndexState::Ready && !status.updating && status.indexed_documents >= documents
         });
+        assert!(ready, "the vault index did not become ready in time: {vault}");
     }
 
     pub(super) fn wait_results(&mut self, at_least: usize) -> usize {
