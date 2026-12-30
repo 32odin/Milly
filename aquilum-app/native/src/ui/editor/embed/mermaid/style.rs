@@ -98,6 +98,11 @@ pub(super) const RADAR_GRATICULE: f64 = BORDER;
 pub(super) const TREEMAP_PARENT_RADIUS: f64 = size::RADIUS_3XL;
 pub(super) const TREEMAP_LEAF_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const JOURNEY_CARD_RADIUS: f64 = size::RADIUS_MD;
+pub(super) const JOURNEY_SECTION_RADIUS: f64 = size::RADIUS_LG;
+pub(super) const JOURNEY_AXIS: f64 = LINK;
+pub(super) const JOURNEY_FACE_STROKE: f64 = LINK * 0.9;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

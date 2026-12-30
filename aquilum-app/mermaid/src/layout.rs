@@ -713,6 +713,81 @@ pub struct TreemapLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneyText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneyDot {
+    pub x: f64,
+    pub y: f64,
+    pub radius: f64,
+    pub hue: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneySection {
+    pub label: LaidJourneyText,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneyCard {
+    pub step_index: usize,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub name_lines: Vec<LaidJourneyText>,
+    pub actor_dots: Vec<LaidJourneyDot>,
+    pub face_x: f64,
+    pub face_y: f64,
+    pub face_radius: f64,
+    pub face_hue: usize,
+    pub score: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneyGuide {
+    pub x1: f64,
+    pub x2: f64,
+    pub y: f64,
+    pub label: LaidJourneyText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidJourneyLegendItem {
+    pub actor: String,
+    pub hue: usize,
+    pub dot_x: f64,
+    pub dot_y: f64,
+    pub dot_radius: f64,
+    pub text: LaidJourneyText,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JourneyLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub sections: Vec<LaidJourneySection>,
+    pub cards: Vec<LaidJourneyCard>,
+    pub guides: Vec<LaidJourneyGuide>,
+    pub legend: Vec<LaidJourneyLegendItem>,
+    pub axis_start: Point,
+    pub axis_end: Point,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -727,6 +802,7 @@ pub enum FamilyLayout {
     Quadrant(QuadrantLayout),
     Radar(RadarLayout),
     Treemap(TreemapLayout),
+    Journey(JourneyLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -847,6 +923,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Treemap(treemap)) => {
             return layout_treemap(treemap, measure, options);
+        }
+        Some(FamilyModel::Journey(journey)) => {
+            return layout_journey(journey, measure, options);
         }
         None => {}
     }
@@ -1948,6 +2027,270 @@ fn timeline_wrap(
         lines.push(String::new());
     }
     lines
+}
+
+fn layout_journey(journey: &crate::Journey, mut measure: Measure<'_>, options: Options) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let empty = || Layout {
+        width: margin * 2.0,
+        height: margin * 2.0,
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Journey(JourneyLayout {
+            x: margin,
+            y: margin,
+            w: 1.0,
+            h: 1.0,
+            sections: Vec::new(),
+            cards: Vec::new(),
+            guides: Vec::new(),
+            legend: Vec::new(),
+            axis_start: Point::new(margin, margin),
+            axis_end: Point::new(margin, margin),
+        })),
+    };
+    if journey.steps.is_empty() {
+        return empty();
+    }
+    let name_size = (font * 0.9).max(10.0);
+    let name_lh = name_size * 1.45;
+    let section_size = (font * 0.88).max(9.5);
+    let legend_size = (font * 0.86).max(9.5);
+    let legend_lh = legend_size * 1.7;
+    let score_size = (font * 0.78).max(9.0);
+    let face_radius = (font * 0.85).max(9.0);
+    let dot_radius = (font * 0.28).max(3.0);
+    let dot_gap = (font * 0.35).max(2.0);
+    let gap = (font * 0.9).max(8.0);
+    let pad = (font * 0.65).max(6.0);
+    let card_max = font * 12.0;
+    let card_min = (font * 6.5).max(72.0);
+    let raw_max = journey
+        .steps
+        .iter()
+        .map(|step| measure(&step.name, name_size).0 + pad * 2.0)
+        .fold(card_min, f64::max);
+    let card_w = raw_max.min(card_max.max(card_min)).max(card_min);
+    let wrap_width = (card_w - pad * 2.0).max(1.0);
+    let per_row =
+        (((card_w - pad * 2.0 + dot_gap) / (dot_radius * 2.0 + dot_gap)).floor() as usize).max(1);
+    let name_blocks: Vec<Vec<String>> = journey
+        .steps
+        .iter()
+        .map(|step| timeline_wrap(&step.name, wrap_width, name_size, &mut measure))
+        .collect();
+    let max_lines = name_blocks.iter().map(Vec::len).max().unwrap_or(1).max(1);
+    let max_dot_rows = journey
+        .steps
+        .iter()
+        .map(|step| {
+            if step.actors.is_empty() {
+                0
+            } else {
+                step.actors.len().div_ceil(per_row)
+            }
+        })
+        .max()
+        .unwrap_or(0);
+    let dot_row_h = dot_radius * 2.0 + dot_gap;
+    let actor_area = if max_dot_rows > 0 {
+        max_dot_rows as f64 * dot_row_h + gap * 0.4
+    } else {
+        0.0
+    };
+    let card_h = (pad * 2.0 + actor_area + max_lines as f64 * name_lh).max(font * 3.6);
+    let band_header = (section_size * 1.9).max(font * 1.6);
+    let band_pad = pad * 0.7;
+    let card_y = margin + band_header;
+    let step_count = journey.steps.len();
+    let task_w = step_count as f64 * card_w + step_count.saturating_sub(1) as f64 * gap;
+    let max_actor_w = journey
+        .actors
+        .iter()
+        .map(|actor| measure(actor, legend_size).0)
+        .fold(0.0, f64::max);
+    let legend_w = if journey.actors.is_empty() {
+        0.0
+    } else {
+        dot_radius * 2.0 + font * 0.4 + max_actor_w
+    };
+    let score_w = score_size * 1.7;
+    let task_x = margin + legend_w + if legend_w > 0.0 { gap * 0.8 } else { 0.0 } + score_w;
+    let task_right = task_x + task_w;
+    let mut legend = Vec::new();
+    let mut legend_bottom = margin;
+    if !journey.actors.is_empty() {
+        let mut y = margin + legend_size * 0.7;
+        for (index, actor) in journey.actors.iter().enumerate() {
+            let dot_x = margin + dot_radius;
+            let text_x = margin + dot_radius * 2.0 + font * 0.4;
+            legend.push(LaidJourneyLegendItem {
+                actor: actor.clone(),
+                hue: index % 5,
+                dot_x,
+                dot_y: y,
+                dot_radius,
+                text: LaidJourneyText {
+                    text: actor.clone(),
+                    x: text_x,
+                    y,
+                    size: legend_size,
+                },
+            });
+            legend_bottom = y + legend_size * 0.55;
+            y += legend_lh;
+        }
+    }
+    let mut section_ranges = vec![(f64::INFINITY, f64::NEG_INFINITY); journey.sections.len()];
+    for (index, step) in journey.steps.iter().enumerate() {
+        if let Some(section) = step.section
+            && let Some(range) = section_ranges.get_mut(section)
+        {
+            let x = task_x + index as f64 * (card_w + gap);
+            range.0 = range.0.min(x);
+            range.1 = range.1.max(x + card_w);
+        }
+    }
+    let mut sections = Vec::new();
+    for (index, label) in journey.sections.iter().enumerate() {
+        let (x0, x1) = section_ranges[index];
+        if !x0.is_finite() || x1 <= x0 {
+            continue;
+        }
+        let x = x0 - band_pad;
+        let w = (x1 + band_pad) - x;
+        let y = margin;
+        let h = band_header + card_h + band_pad;
+        let size = fit_font_size(
+            label,
+            (w - band_pad * 2.0).max(1.0),
+            section_size,
+            &mut measure,
+        );
+        let (label_w, _) = measure(label, size);
+        sections.push(LaidJourneySection {
+            label: LaidJourneyText {
+                text: label.clone(),
+                x: x + (w - label_w) / 2.0,
+                y: y + band_header * 0.5,
+                size,
+            },
+            hue: index % 5,
+            x,
+            y,
+            w,
+            h,
+        });
+    }
+    let band_bottom = margin + band_header + card_h + band_pad;
+    let axis_y = band_bottom + font * 1.1;
+    let face_offset = font * 2.0;
+    let level_gap = font * 2.4;
+    let mut guides = Vec::new();
+    for score in (1..=5usize).rev() {
+        let y = axis_y + face_offset + (5 - score) as f64 * level_gap;
+        let text = score.to_string();
+        let (label_w, _) = measure(&text, score_size);
+        guides.push(LaidJourneyGuide {
+            x1: task_x - gap * 0.3,
+            x2: task_right,
+            y,
+            label: LaidJourneyText {
+                text,
+                x: task_x - score_w + (score_w - label_w) / 2.0,
+                y,
+                size: score_size,
+            },
+        });
+    }
+    let mut cards = Vec::new();
+    for (index, step) in journey.steps.iter().enumerate() {
+        let x = task_x + index as f64 * (card_w + gap);
+        let center = x + card_w / 2.0;
+        let hue = step.actors.first().map_or(index % 5, |actor| actor % 5);
+        let mut actor_dots = Vec::new();
+        for (position, actor) in step.actors.iter().enumerate() {
+            let row = position / per_row;
+            let col = position % per_row;
+            let count_in_row = (step.actors.len() - row * per_row).min(per_row);
+            let row_w = count_in_row as f64 * dot_radius * 2.0
+                + count_in_row.saturating_sub(1) as f64 * dot_gap;
+            let start_x = x + (card_w - row_w) / 2.0 + dot_radius;
+            actor_dots.push(LaidJourneyDot {
+                x: start_x + col as f64 * (dot_radius * 2.0 + dot_gap),
+                y: card_y + pad + dot_radius + row as f64 * dot_row_h,
+                radius: dot_radius,
+                hue: actor % 5,
+            });
+        }
+        let lines = &name_blocks[index];
+        let block_h = lines.len() as f64 * name_lh;
+        let start_y = card_y + pad + actor_area + (max_lines as f64 * name_lh - block_h) / 2.0;
+        let name_lines = lines
+            .iter()
+            .enumerate()
+            .map(|(line_index, line)| {
+                let (line_w, _) = measure(line, name_size);
+                LaidJourneyText {
+                    text: line.clone(),
+                    x: x + (card_w - line_w) / 2.0,
+                    y: start_y + name_lh * (line_index as f64 + 0.5),
+                    size: name_size,
+                }
+            })
+            .collect();
+        let score = step.score.clamp(1.0, 5.0);
+        let face_x = center;
+        let face_y = axis_y + face_offset + (5.0 - score) * level_gap;
+        let face_hue = if score >= 4.0 {
+            3
+        } else if score >= 3.0 {
+            2
+        } else {
+            5
+        };
+        cards.push(LaidJourneyCard {
+            step_index: index,
+            hue,
+            x,
+            y: card_y,
+            w: card_w,
+            h: card_h,
+            name_lines,
+            actor_dots,
+            face_x,
+            face_y,
+            face_radius,
+            face_hue,
+            score,
+        });
+    }
+    let axis_start = Point::new(task_x - gap * 0.4, axis_y);
+    let axis_end = Point::new(task_right + font * 1.4, axis_y);
+    let total_w = task_right + font * 2.0 + margin;
+    let bottom = axis_y + face_offset + 4.0 * level_gap + face_radius + margin;
+    let total_h = bottom.max(legend_bottom + margin);
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Journey(JourneyLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            sections,
+            cards,
+            guides,
+            legend,
+            axis_start,
+            axis_end,
+        })),
+    }
 }
 
 fn treemap_format(value: f64, format: &str) -> String {

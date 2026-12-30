@@ -623,6 +623,17 @@ mod tests {
         for expected in ["Products", "Electronics", "Phones", "$50", "Clothing", "Women's"] {
             assert!(treemap.contains(expected), "Next Treemap SVG missing {expected:?}: {treemap}");
         }
+        let journey = mermaid_svg_with_appearance(
+            "journey\ntitle My working day\nsection Go to work\n  Make tea: 5: Me\n  Go upstairs: 3: Me, Cat\nsection Go home\n  Go downstairs: 5: Me\n  Sit down: 4: Me, Cat",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("journey svg");
+        for expected in ["My working day", "Go to work", "Go home", "Make tea", "Go downstairs", "Sit down", "Me", "Cat", "<circle", "<path"] {
+            assert!(journey.contains(expected), "Next Journey SVG missing {expected:?}: {journey}");
+        }
     }
 
     #[test]

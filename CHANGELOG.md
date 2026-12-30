@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next User Journey:** `journey` now parses title, section bands,
+  task names, clamped 1–5 scores and comma-separated actor lists through
+  `milly-mermaid`; layout renders colored section bands, wrapped task cards
+  with actor dots, 5→1 score guides, stems, axis arrow, mood faces and actor
+  legend, shared by native Next and SVG/export with shared tokens. Gallery,
+  official fixture, parser/layout/SVG/export tests, comparison case and docs
+  included; Classic keeps its legacy Journey renderer.
 - **Mermaid Next Treemap:** `treemap`/`treemap-beta` now parse indented/tab
   hierarchies, parent value summation, classDef/class styles mapped to shared
   token hues and treemap config (padding, diagramPadding, showValues,

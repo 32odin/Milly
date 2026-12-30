@@ -18,6 +18,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 User Journey Next end-to-end slice: `journey` parses title,
+    sections, task names, clamped 1–5 scores and comma-separated actor lists
+    with deduped actor registration into `Journey`/`FamilyModel::Journey`;
+    layout renders colored section bands, wrapped task cards with actor dots,
+    score guides 5→1 with numeric labels, stems, axis arrow, mood faces and
+    actor legend; native Next and SVG/export share the layout. Gallery,
+    official fixture, parser/layout/SVG/export tests, comparison case and docs
+    updated; Classic keeps its legacy Journey renderer.
   - [x] Wave 1 Treemap Next end-to-end slice: `treemap`/`treemap-beta` parse
     quoted indentation/tab hierarchies, parent value summation, `:::class` and
     `classDef` fill/stroke mapped to token hues, and padding/diagramPadding/

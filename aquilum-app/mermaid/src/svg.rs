@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
+    JourneyLayout, LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RadarLayout,
     RailroadBoxKind, RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, TreemapLayout,
     VennItemKind, VennLayout, WardleyLayout,
 };
@@ -115,6 +115,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Quadrant(quadrant) => quadrant_svg(quadrant, theme, &mut out),
             FamilyLayout::Radar(radar) => radar_svg(radar, theme, &mut out),
             FamilyLayout::Treemap(treemap) => treemap_svg(treemap, theme, &mut out),
+            FamilyLayout::Journey(journey) => journey_svg(journey, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1382,6 +1383,231 @@ fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
                 escape(&line.text)
             );
         }
+    }
+}
+
+fn journey_face_svg(
+    x: f64,
+    y: f64,
+    radius: f64,
+    score: f64,
+    color: &str,
+    theme: &SvgTheme,
+    out: &mut String,
+) {
+    let _ = writeln!(
+        out,
+        "<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"{radius:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+        escape(&theme.surface),
+        escape(color),
+        style_journey_face_stroke(theme)
+    );
+    let eye = (radius * 0.13).max(1.0);
+    let eye_x = radius * 0.36;
+    let eye_y = y - radius * 0.27;
+    for side in [-1.0, 1.0] {
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{eye_y:.1}\" r=\"{eye:.1}\" fill=\"{}\"/>",
+            x + side * eye_x,
+            escape(color)
+        );
+    }
+    let left = (x - radius * 0.41, y + radius * 0.18);
+    let right = (x + radius * 0.41, y + radius * 0.18);
+    let mouth = if score >= 3.5 {
+        format!(
+            "M {:.1} {:.1} Q {:.1} {:.1} {:.1} {:.1}",
+            left.0,
+            left.1,
+            x,
+            y + radius * 0.58,
+            right.0,
+            right.1
+        )
+    } else if score >= 2.5 {
+        format!(
+            "M {:.1} {:.1} L {:.1} {:.1}",
+            left.0, left.1, right.0, right.1
+        )
+    } else {
+        format!(
+            "M {:.1} {:.1} Q {:.1} {:.1} {:.1} {:.1}",
+            left.0,
+            left.1,
+            x,
+            y - radius * 0.22,
+            right.0,
+            right.1
+        )
+    };
+    let _ = writeln!(
+        out,
+        "<path d=\"{mouth}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\"/>",
+        escape(color),
+        style_journey_face_stroke(theme)
+    );
+}
+
+fn style_journey_face_stroke(theme: &SvgTheme) -> f64 {
+    1.4 * theme.appearance.line_scale
+}
+
+fn journey_svg(journey: &JourneyLayout, theme: &SvgTheme, out: &mut String) {
+    for section in &journey.sections {
+        let color = quadrant_color(section.hue, theme);
+        let radius = 10.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.08\" stroke=\"{}\" stroke-opacity=\"0.3\"/>",
+            section.x,
+            section.y,
+            section.w,
+            section.h,
+            escape(color),
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+            section.label.x,
+            section.label.y,
+            section.label.size,
+            escape(color),
+            escape(&section.label.text)
+        );
+    }
+    for guide in &journey.guides {
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.5\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/>",
+            guide.x1,
+            guide.y,
+            guide.x2,
+            guide.y,
+            escape(&theme.border)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            guide.label.x,
+            guide.label.y,
+            guide.label.size,
+            escape(&theme.muted),
+            escape(&guide.label.text)
+        );
+    }
+    for card in &journey.cards {
+        let color = quadrant_color(card.hue, theme);
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-opacity=\"0.5\" stroke-width=\"1\" stroke-dasharray=\"3 3\"/>",
+            card.x + card.w / 2.0,
+            card.y + card.h,
+            card.face_x,
+            card.face_y,
+            escape(&theme.border)
+        );
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"2.00\"/>",
+            card.face_x,
+            card.face_y,
+            card.face_radius,
+            escape(&theme.background),
+            escape(color)
+        );
+    }
+    let _ = writeln!(
+        out,
+        "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1.50\" stroke-linecap=\"round\"/>",
+        journey.axis_start.x,
+        journey.axis_start.y,
+        journey.axis_end.x,
+        journey.axis_end.y,
+        escape(&theme.edge)
+    );
+    let arrow = (journey.axis_end.x + 8.0, journey.axis_end.y);
+    let _ = writeln!(
+        out,
+        "<polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{}\"/>",
+        arrow.0,
+        arrow.1,
+        journey.axis_end.x - 1.0,
+        journey.axis_end.y - 5.0,
+        journey.axis_end.x - 1.0,
+        journey.axis_end.y + 5.0,
+        escape(&theme.edge)
+    );
+    for card in &journey.cards {
+        let color = quadrant_color(card.hue, theme);
+        let radius = 8.0 * theme.appearance.corner_scale;
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "<g filter=\"url(#mm-shadow)\">");
+        }
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.14\" stroke=\"{}\" stroke-opacity=\"0.55\"/>",
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            escape(color),
+            escape(color)
+        );
+        if theme.appearance.shadows {
+            let _ = writeln!(out, "</g>");
+        }
+        for line in &card.name_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"500\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(color),
+                escape(&line.text)
+            );
+        }
+        for dot in &card.actor_dots {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+                dot.x,
+                dot.y,
+                dot.radius,
+                escape(quadrant_color(dot.hue, theme))
+            );
+        }
+        journey_face_svg(
+            card.face_x,
+            card.face_y,
+            card.face_radius,
+            card.score,
+            quadrant_color(card.face_hue, theme),
+            theme,
+            out,
+        );
+    }
+    for item in &journey.legend {
+        let color = quadrant_color(item.hue, theme);
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{}\"/>",
+            item.dot_x,
+            item.dot_y,
+            item.dot_radius,
+            escape(color)
+        );
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            item.text.x,
+            item.text.y,
+            item.text.size,
+            escape(&theme.muted),
+            escape(&item.actor)
+        );
     }
 }
 

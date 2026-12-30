@@ -395,6 +395,12 @@ fn mermaid_engine_compare() {
             "treemap\n\"Products\"\n    \"Electronics\"\n        \"Phones\": 50\n        \"Computers\": 30\n        \"Accessories\": 20\n    \"Clothing\"\n        \"Men's\": 40\n        \"Women's\": 40\nclassDef warm fill:#f96",
             "https://mermaid.ai/open-source/syntax/treemap.html",
         ),
+        (
+            "journey-working-day",
+            "User Journey — рабочий день",
+            "journey\n    title My working day\n    section Go to work\n      Make tea: 5: Me\n      Go upstairs: 3: Me\n      Do work: 1: Me, Cat\n    section Go home\n      Go downstairs: 5: Me\n      Sit down: 5: Me",
+            "https://mermaid.ai/open-source/syntax/userJourney.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

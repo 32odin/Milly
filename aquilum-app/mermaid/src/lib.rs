@@ -14,6 +14,7 @@ mod cynefin;
 mod data;
 mod event;
 mod ishikawa;
+mod journey;
 pub mod layout;
 mod packet;
 mod quadrant;
@@ -553,6 +554,21 @@ pub struct Treemap {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct JourneyStep {
+    pub name: String,
+    pub score: f64,
+    pub actors: Vec<usize>,
+    pub section: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Journey {
+    pub sections: Vec<String>,
+    pub actors: Vec<String>,
+    pub steps: Vec<JourneyStep>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -567,6 +583,7 @@ pub enum FamilyModel {
     Quadrant(Quadrant),
     Radar(Radar),
     Treemap(Treemap),
+    Journey(Journey),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -630,6 +647,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = treemap::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = journey::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3696,6 +3716,99 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_journey_sections_tasks_scores_actors_and_layout() {
+        let model = scene(
+            "journey\ntitle My working day\nsection Go to work\n  Make tea: 5: Me\n  Go upstairs: 3: Me, Cat\n  Do work: 1: Me, Cat\nsection Go home\n  Go downstairs: 6: Cat\n  Sit down: 0: Me, Dog\n",
+        );
+        assert_eq!(model.family, "journey");
+        assert_eq!(model.title.as_deref(), Some("My working day"));
+        let journey = match &model.model {
+            Some(FamilyModel::Journey(journey)) => journey,
+            _ => panic!("journey model"),
+        };
+        assert_eq!(journey.sections, ["Go to work", "Go home"]);
+        assert_eq!(journey.steps.len(), 5);
+        assert_eq!(journey.actors, ["Me", "Cat", "Dog"]);
+        let step = |name: &str| {
+            journey
+                .steps
+                .iter()
+                .find(|step| step.name == name)
+                .unwrap_or_else(|| panic!("missing step {name}"))
+        };
+        assert_eq!(step("Make tea").score, 5.0);
+        assert_eq!(step("Make tea").actors, [0]);
+        assert_eq!(step("Go upstairs").actors, [0, 1]);
+        assert_eq!(step("Go upstairs").section, Some(0));
+        assert_eq!(step("Go downstairs").score, 5.0, "scores clamp to 1..5");
+        assert_eq!(step("Sit down").score, 1.0);
+        assert_eq!(step("Sit down").section, Some(1));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let journey_layout = match &laid.model {
+            Some(layout::FamilyLayout::Journey(layout)) => layout,
+            _ => panic!("journey layout"),
+        };
+        assert_eq!(journey_layout.sections.len(), 2);
+        assert_eq!(journey_layout.cards.len(), 5);
+        assert_eq!(journey_layout.guides.len(), 5);
+        assert_eq!(journey_layout.legend.len(), 3);
+        let card = |name: &str| {
+            let step_index = journey
+                .steps
+                .iter()
+                .position(|step| step.name == name)
+                .unwrap();
+            journey_layout
+                .cards
+                .iter()
+                .find(|card| card.step_index == step_index)
+                .unwrap_or_else(|| panic!("missing card {name}"))
+        };
+        assert!(card("Make tea").face_y < card("Go upstairs").face_y);
+        assert!(card("Go upstairs").face_y < card("Do work").face_y);
+        assert_eq!(card("Make tea").face_hue, 3, "high score is success mood");
+        assert_eq!(
+            card("Go upstairs").face_hue,
+            2,
+            "middle score is warning mood"
+        );
+        assert_eq!(card("Do work").face_hue, 5, "low score is danger mood");
+        assert_eq!(card("Go upstairs").hue, 0, "card uses first actor hue");
+        assert_eq!(card("Go downstairs").hue, 1, "cat actor hue");
+        assert_eq!(card("Go upstairs").actor_dots.len(), 2);
+        for item in &journey_layout.legend {
+            assert!(item.text.x > item.dot_x);
+            assert!(item.dot_y >= laid.model.as_ref().map_or(0.0, |_| 0.0));
+        }
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "My working day",
+            "Go to work",
+            "Go home",
+            "Make tea",
+            "Go upstairs",
+            "Do work",
+            "Go downstairs",
+            "Sit down",
+            "Me",
+            "Cat",
+            "Dog",
+            "<circle",
+            "<path",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "journey svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

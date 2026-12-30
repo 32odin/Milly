@@ -7,9 +7,9 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout, RadarLayout,
-    RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout, VennItemKind,
-    VennLayout, WardleyLayout,
+    JourneyLayout, Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout,
+    RadarLayout, RailroadBoxKind, RailroadLayout, TimelineLayout, TreemapLayout, TreeLayout,
+    VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -130,6 +130,203 @@ fn connector_bezier(points: &[ModelPoint]) -> masonry::kurbo::BezPath {
         style::connector_radius(),
     );
     path_ops_bezier(&ops)
+}
+
+fn paint_journey_face(canvas: &mut Canvas, x: f64, y: f64, radius: f64, score: f64, hue: Hue) {
+    canvas.shape(
+        masonry::kurbo::Circle::new(masonry::kurbo::Point::new(x, y), radius),
+        Some(Tone::Role(hue, Look::Tile)),
+        Some(Pen::new(Tone::Ink(hue), style::JOURNEY_FACE_STROKE)),
+    );
+    let scale = radius / 11.0;
+    let eye = 1.4 * scale;
+    for side in [-1.0, 1.0] {
+        canvas.shape(
+            masonry::kurbo::Circle::new(
+                masonry::kurbo::Point::new(x + side * 4.0 * scale, y - 3.0 * scale),
+                eye,
+            ),
+            Some(Tone::Ink(hue)),
+            None,
+        );
+    }
+    let mut mouth = masonry::kurbo::BezPath::new();
+    mouth.move_to((x - 4.5 * scale, y + 2.0 * scale));
+    if score >= 3.5 {
+        mouth.quad_to((x, y + 6.5 * scale), (x + 4.5 * scale, y + 2.0 * scale));
+    } else if score >= 2.5 {
+        mouth.line_to((x + 4.5 * scale, y + 2.0 * scale));
+    } else {
+        mouth.quad_to((x, y - 2.5 * scale), (x + 4.5 * scale, y + 2.0 * scale));
+    }
+    canvas.shape(
+        mouth,
+        None,
+        Some(Pen::new(Tone::Ink(hue), 1.4 * scale).softened()),
+    );
+}
+
+fn paint_journey(canvas: &mut Canvas, journey: &JourneyLayout) {
+    for section in &journey.sections {
+        let hue = quadrant_hue(section.hue);
+        let rect = masonry::kurbo::Rect::new(
+            section.x,
+            section.y,
+            section.x + section.w,
+            section.y + section.h,
+        );
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                rect,
+                style::radius(style::JOURNEY_SECTION_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Zone)),
+            Some(Pen::new(Tone::Ink(hue), style::BORDER).softened()),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(section.label.x, section.label.y),
+                section.label.text.as_str(),
+                section.label.size,
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+    for guide in &journey.guides {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(guide.x1, guide.y),
+                masonry::kurbo::Point::new(guide.x2, guide.y),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid).dashed()),
+        );
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(guide.label.x, guide.label.y),
+                guide.label.text.as_str(),
+                guide.label.size,
+                SECONDARY,
+            )
+            .start(0.0),
+        );
+    }
+    for card in &journey.cards {
+        canvas.shape(
+            masonry::kurbo::Line::new(
+                masonry::kurbo::Point::new(card.x + card.w / 2.0, card.y + card.h),
+                masonry::kurbo::Point::new(card.face_x, card.face_y),
+            ),
+            None,
+            Some(Pen::border(Tone::Grid).dashed()),
+        );
+    }
+    canvas.shape(
+        masonry::kurbo::Line::new(
+            masonry::kurbo::Point::new(journey.axis_start.x, journey.axis_start.y),
+            masonry::kurbo::Point::new(journey.axis_end.x, journey.axis_end.y),
+        ),
+        None,
+        Some(Pen::new(Tone::Edge, style::JOURNEY_AXIS).softened()),
+    );
+    let tip = journey.axis_end.x + 8.0;
+    canvas.shape(
+        polygon(
+            &[
+                masonry::kurbo::Point::new(tip, journey.axis_end.y),
+                masonry::kurbo::Point::new(journey.axis_end.x - 1.0, journey.axis_end.y - 5.0),
+                masonry::kurbo::Point::new(journey.axis_end.x - 1.0, journey.axis_end.y + 5.0),
+            ],
+            true,
+        ),
+        Some(Tone::Edge),
+        None,
+    );
+    for card in &journey.cards {
+        let hue = quadrant_hue(card.hue);
+        let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
+        let radius = style::radius(style::JOURNEY_CARD_RADIUS);
+        node_shadow(canvas, rect, radius);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, radius),
+            Some(Tone::Role(hue, Look::Bound)),
+            Some(Pen::border(Tone::Ink(hue))),
+        );
+        for line in &card.name_lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    ink(hue),
+                )
+                .medium()
+                .start(0.0),
+            );
+        }
+        for dot in &card.actor_dots {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(dot.x, dot.y),
+                    dot.radius,
+                ),
+                Some(Tone::Solid(quadrant_hue(dot.hue))),
+                None,
+            );
+        }
+        paint_journey_face(
+            canvas,
+            card.face_x,
+            card.face_y,
+            card.face_radius,
+            card.score,
+            quadrant_hue(card.face_hue),
+        );
+    }
+    for item in &journey.legend {
+        paint_legend_item(
+            canvas,
+            quadrant_hue(item.hue),
+            item.dot_x,
+            item.dot_y,
+            item.dot_radius,
+            item.text.x,
+            item.text.y,
+            item.text.size,
+            &item.actor,
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_legend_item(
+    canvas: &mut Canvas,
+    hue: Hue,
+    dot_x: f64,
+    dot_y: f64,
+    dot_radius: f64,
+    text_x: f64,
+    text_y: f64,
+    text_size: f64,
+    label: &str,
+) {
+    canvas.shape(
+        masonry::kurbo::Circle::new(masonry::kurbo::Point::new(dot_x, dot_y), dot_radius),
+        Some(Tone::Solid(hue)),
+        None,
+    );
+    canvas.label(
+        Label::new(
+            masonry::kurbo::Point::new(text_x, text_y),
+            label,
+            text_size,
+            SECONDARY,
+        )
+        .medium()
+        .start(0.0),
+    );
 }
 
 fn indexed_cell(hue: usize, x: f64, y: f64, w: f64, h: f64) -> (Hue, masonry::kurbo::Rect) {
@@ -261,24 +458,16 @@ fn paint_radar(canvas: &mut Canvas, radar: &RadarLayout) {
         }
     }
     for item in &radar.legend {
-        let hue = super::hue(item.hue);
-        canvas.shape(
-            masonry::kurbo::Circle::new(
-                masonry::kurbo::Point::new(item.dot_x, item.dot_y),
-                item.dot_radius,
-            ),
-            Some(Tone::Solid(hue)),
-            None,
-        );
-        canvas.label(
-            Label::new(
-                masonry::kurbo::Point::new(item.text.x, item.text.y),
-                item.label.as_str(),
-                item.text.size,
-                SECONDARY,
-            )
-            .medium()
-            .start(0.0),
+        paint_legend_item(
+            canvas,
+            super::hue(item.hue),
+            item.dot_x,
+            item.dot_y,
+            item.dot_radius,
+            item.text.x,
+            item.text.y,
+            item.text.size,
+            &item.label,
         );
     }
 }
@@ -1786,6 +1975,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Quadrant(quadrant) => paint_quadrant(&mut canvas, quadrant),
             FamilyLayout::Radar(radar) => paint_radar(&mut canvas, radar),
             FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap),
+            FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

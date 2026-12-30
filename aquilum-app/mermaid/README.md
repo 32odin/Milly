@@ -36,6 +36,9 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `journey` parses sections, tasks with clamped 1–5 scores and comma-separated
+  actors; layout draws colored section bands, wrapped task cards with actor
+  dots, score guides 5→1, stems, axis arrow, mood faces and actor legend.
 - `treemap` / `treemap-beta` parses quoted indentation/tab hierarchies with
   parent summation, `:::class`/`classDef` token hues and treemap config
   (padding, diagramPadding, showValues, valueFormat, border/font/node sizes);
