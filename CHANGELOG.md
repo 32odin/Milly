@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid XY Chart label rotation:** `xAxis`/`yAxis` `labelRotation` now
+  rotates axis labels in shared layout, native Canvas (`Item::RotatedText`)
+  and SVG export, with rotated bounding boxes and reserved layout space;
+  parser/layout/SVG/native/export tests updated.
 - **Mermaid Next ZenUML:** `zenuml`/`zenuml-beta` translate `@Actor`/other
   annotations, `@Starter`, method/assignment calls, `return`/`@return`, direct
   `from->to` messages, nested calls, `if/else`/`while`/`for/loop`/`opt`/`par`/

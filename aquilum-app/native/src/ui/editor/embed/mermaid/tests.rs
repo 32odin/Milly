@@ -355,6 +355,27 @@ fn next_data_card_headers_use_fill_ink() {
 }
 
 #[test]
+fn xychart_label_rotation_reaches_rotated_native_text() {
+    let source = "---\nconfig:\n  xyChart:\n    xAxis:\n      labelRotation: -45\n---\nxychart-beta\n    title \"Sales\"\n    x-axis [January, February]\n    y-axis 0 --> 10\n    bar [3, 7]";
+    let drawing = draw(source, 700.0).unwrap();
+    assert!(
+        drawing.items.iter().any(|item| matches!(
+            item,
+            Item::RotatedText(_, _, _, angle)
+                if (*angle + std::f64::consts::FRAC_PI_4).abs() < 1e-6
+        )),
+        "rotated x-axis labels must paint as rotated text"
+    );
+    assert!(
+        drawing
+            .items
+            .iter()
+            .any(|item| matches!(item, Item::Text(_, _, text) if text == "Sales")),
+        "chart title stays horizontal"
+    );
+}
+
+#[test]
 fn every_diagram_family_can_show_a_frontmatter_or_top_level_title() {
     let cases = [
         ("---\ntitle: Shared\n---\nflowchart TD\n    A --> B", "Shared"),

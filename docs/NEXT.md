@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [ ] **Mermaid semantic gaps polish (post-cutover):**
+  - [x] XY Chart `labelRotation`: axis labels rotate by configured degrees in
+    shared layout, native Canvas (`Item::RotatedText`) and SVG export; layout
+    reserves rotated label extents and tests cover both engines.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

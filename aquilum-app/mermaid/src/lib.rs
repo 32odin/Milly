@@ -5891,6 +5891,58 @@ mod tests {
     }
 
     #[test]
+    fn parses_xychart_label_rotation_reserves_space_and_rotates_svg() {
+        let source = |rotation: f64| {
+            format!(
+                "---\nconfig:\n  xyChart:\n    width: 640\n    height: 360\n    xAxis:\n      labelRotation: {rotation}\n---\nxychart-beta\n    title \"Sales Revenue\"\n    x-axis [January, February, March]\n    y-axis 0 --> 100\n    bar [30, 60, 90]\n"
+            )
+        };
+        let rotated = scene(&source(-45.0));
+        let chart = match &rotated.model {
+            Some(FamilyModel::XYChart(chart)) => chart,
+            _ => panic!("xychart model"),
+        };
+        assert_eq!(chart.x_style.label_rotation, -45.0);
+        let laid = layout::layout(
+            &rotated,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let rotated_layout = match &laid.model {
+            Some(layout::FamilyLayout::XYChart(layout)) => layout,
+            _ => panic!("xychart layout"),
+        };
+        assert!(
+            rotated_layout
+                .category_labels
+                .iter()
+                .all(|label| label.rotation == -45.0)
+        );
+        let flat = scene(&source(0.0));
+        let flat_layout = layout::layout(
+            &flat,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let flat_plot_h = match &flat_layout.model {
+            Some(layout::FamilyLayout::XYChart(layout)) => layout.plot_h,
+            _ => panic!("flat xychart layout"),
+        };
+        assert!(
+            rotated_layout.plot_h < flat_plot_h,
+            "rotated category labels must reserve extra bottom space: plot {} vs {}",
+            rotated_layout.plot_h,
+            flat_plot_h
+        );
+        let svg = svg::to_svg(&rotated, &laid, &svg::SvgTheme::default());
+        assert!(
+            svg.contains("January") && svg.contains("rotate(-45.00"),
+            "{svg}"
+        );
+        assert!(svg.contains("transform=\"rotate(-45.00"), "{svg}");
+    }
+
+    #[test]
     fn parses_kanban_columns_cards_metadata_priority_and_layout() {
         let model = scene(
             "---\ntitle: Board\nconfig:\n  kanban:\n    ticketBaseUrl: 'https://tracker/#TICKET#'\n---\nkanban\n  todo[Todo]\n    [Create Documentation]\n    docs[Create Blog about the new diagram]@{ ticket: MC-2037, assigned: 'knsv', priority: 'High' }\n  [In progress]\n    long[Create renderer so that it works in all cases and wraps across several lines on the board]@{ priority: 'Very High', ticket: 'MC-1' }\n  done[Done]\n    c[Release]@{ priority: 'Very Low' }\n    d[Ship]@{ assigned: 'Ann' }\n",

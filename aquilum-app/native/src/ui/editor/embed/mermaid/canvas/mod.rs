@@ -144,7 +144,16 @@ impl Canvas {
                     holes.extend(RoundedRect::from_rect(ink.inflate(pad, pad / 2.0), pad).path_elements(0.1));
                 }
             }
-            items.push(Item::Text(Point::new(x, anchor.y - h / 2.0), layout, label.text));
+            if label.rotation.abs() > f64::EPSILON {
+                items.push(Item::RotatedText(
+                    anchor,
+                    Vec2::new(x - anchor.x, -h / 2.0),
+                    layout,
+                    label.rotation.to_radians(),
+                ));
+            } else {
+                items.push(Item::Text(Point::new(x, anchor.y - h / 2.0), layout, label.text));
+            }
         }
         let (area, zoom) = (Rect::new(0.0, 0.0, available.max(width), bounds.height() * scale + MARGIN * 2.0), if print { fit / scale } else { 1.0 });
         let mut drawing = Drawing { glow: true, zoom, ..Drawing::card(available, area.height() * zoom, items) };

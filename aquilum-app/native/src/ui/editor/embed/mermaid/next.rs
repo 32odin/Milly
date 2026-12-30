@@ -1937,6 +1937,9 @@ fn paint_xy_text(canvas: &mut Canvas, text: &milly_mermaid::layout::LaidXYText) 
         XYAnchor::Middle => label,
         XYAnchor::End => label.beside(-1.0),
     };
+    if text.rotation.abs() > f64::EPSILON {
+        label = label.rotated(text.rotation);
+    }
     canvas.label(label);
 }
 

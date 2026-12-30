@@ -3163,9 +3163,17 @@ fn xy_text_svg(label: &crate::layout::LaidXYText, theme: &SvgTheme, out: &mut St
         None => theme.muted.clone(),
     };
     let weight = if label.hue.is_some() { "700" } else { "400" };
+    let rotation = if label.rotation.abs() > 1e-9 {
+        format!(
+            " transform=\"rotate({:.2} {:.1} {:.1})\"",
+            label.rotation, label.x, label.y
+        )
+    } else {
+        String::new()
+    };
     let _ = writeln!(
         out,
-        "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
+        "<text x=\"{:.1}\" y=\"{:.1}\"{rotation} text-anchor=\"{}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"{weight}\" fill=\"{}\">{}</text>",
         label.x,
         label.y,
         xy_anchor(label.anchor),

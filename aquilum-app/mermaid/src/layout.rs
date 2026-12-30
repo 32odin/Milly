@@ -804,6 +804,8 @@ pub struct LaidXYText {
     pub anchor: XYAnchor,
     pub hue: Option<usize>,
     pub inside: bool,
+    /// Clockwise rotation in degrees around the anchor point.
+    pub rotation: f64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -7368,6 +7370,12 @@ fn xy_step(span: f64) -> f64 {
         .unwrap_or(rough)
 }
 
+fn xy_rotated_extent(width: f64, height: f64, degrees: f64) -> (f64, f64) {
+    let radians = degrees.to_radians();
+    let (sin, cos) = (radians.sin().abs(), radians.cos().abs());
+    (width * cos + height * sin, width * sin + height * cos)
+}
+
 fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options) -> Layout {
     let font = options.font_size;
     let margin = options.margin;
@@ -7503,16 +7511,22 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
     let x_title_pad = x_style.title_padding * unit;
     let y_title_pad = y_style.title_padding * unit;
     let tick_texts: Vec<String> = ticks.iter().map(|value| xy_number(*value)).collect();
-    let value_label_w = tick_texts
+    let x_rotation = x_style.label_rotation;
+    let y_rotation = y_style.label_rotation;
+    let (value_label_w, value_label_h) = tick_texts
         .iter()
-        .map(|text| measure(text, y_label_size).0)
-        .fold(0.0, f64::max);
-    let value_label_h = y_label_size;
-    let category_label_w = names
+        .map(|text| xy_rotated_extent(measure(text, y_label_size).0, y_label_size, y_rotation))
+        .fold((0.0_f64, 0.0_f64), |(w, h), (tw, th)| {
+            (w.max(tw), h.max(th))
+        });
+    let value_label_h = value_label_h.max(y_label_size);
+    let (category_label_w, category_label_h) = names
         .iter()
-        .map(|name| measure(name, x_label_size).0)
-        .fold(0.0, f64::max);
-    let category_label_h = x_label_size;
+        .map(|name| xy_rotated_extent(measure(name, x_label_size).0, x_label_size, x_rotation))
+        .fold((0.0_f64, 0.0_f64), |(w, h), (tw, th)| {
+            (w.max(tw), h.max(th))
+        });
+    let category_label_h = category_label_h.max(x_label_size);
     let mut left = margin;
     let mut right = margin;
     let mut top = margin;
@@ -7553,7 +7567,9 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
         if x_style.show_label
             && let Some(last) = names.last()
         {
-            right = right.max(measure(last, x_label_size).0 * 0.5 + margin * 0.25);
+            let (last_w, _) =
+                xy_rotated_extent(measure(last, x_label_size).0, x_label_size, x_rotation);
+            right = right.max(last_w * 0.5 + margin * 0.25);
         }
     }
     let reserved = chart.plot_reserved_space_percent.clamp(0.0, 100.0) / 100.0;
@@ -7622,6 +7638,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                     anchor: XYAnchor::Middle,
                     hue: None,
                     inside: false,
+                    rotation: y_rotation,
                 });
             }
         } else {
@@ -7648,6 +7665,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                     anchor: XYAnchor::End,
                     hue: None,
                     inside: false,
+                    rotation: y_rotation,
                 });
             }
         }
@@ -7672,6 +7690,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                     anchor: XYAnchor::End,
                     hue: None,
                     inside: false,
+                    rotation: x_rotation,
                 });
             }
         } else {
@@ -7693,6 +7712,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                     anchor: XYAnchor::Middle,
                     hue: None,
                     inside: false,
+                    rotation: x_rotation,
                 });
             }
         }
@@ -7742,6 +7762,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 anchor: XYAnchor::Start,
                 hue: None,
                 inside: false,
+                rotation: 0.0,
             }
         } else {
             LaidXYText {
@@ -7761,6 +7782,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 anchor: XYAnchor::Middle,
                 hue: None,
                 inside: false,
+                rotation: 0.0,
             }
         }
     });
@@ -7783,6 +7805,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 anchor: XYAnchor::Middle,
                 hue: None,
                 inside: false,
+                rotation: 0.0,
             }
         } else {
             LaidXYText {
@@ -7793,6 +7816,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 anchor: XYAnchor::Start,
                 hue: None,
                 inside: false,
+                rotation: 0.0,
             }
         }
     });
@@ -7858,6 +7882,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                     anchor,
                     hue: Some(hue),
                     inside,
+                    rotation: 0.0,
                 }
             });
             bars.push(LaidXYBar {
@@ -7913,6 +7938,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 anchor,
                 hue: Some(hue),
                 inside: false,
+                rotation: 0.0,
             });
         }
         lines.push(LaidXYLine {
@@ -8573,6 +8599,7 @@ fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options)
                     },
                     hue: None,
                     inside: outlined,
+                    rotation: 0.0,
                 },
             }
         })

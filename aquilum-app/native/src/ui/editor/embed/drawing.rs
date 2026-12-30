@@ -3,7 +3,7 @@ use std::ops::Range;
 use masonry::core::{BrushIndex, render_text};
 use masonry::imaging::record::Glyph;
 use masonry::imaging::{BlurredRoundedRect, ClipRef, Composite, GroupRef, PaintSink, Painter};
-use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Stroke};
+use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::Layout;
 use masonry::peniko::{BlendMode, Brush, BrushRef, Color, Fill, FontData, ImageBrush, Style};
 
@@ -19,6 +19,7 @@ const UNDERLINE_GAP: f64 = 2.0;
 
 pub(super) enum Item {
     Text(Point, Layout<BrushIndex>, String),
+    RotatedText(Point, Vec2, Layout<BrushIndex>, f64),
     PaintedText(Point, Layout<BrushIndex>, masonry::peniko::Color),
     Fill(RoundedRect, Tone),
     Image(RoundedRect, ImageBrush, [f64; 4]),
@@ -159,6 +160,13 @@ fn dimmed<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, paint: impl FnOnc
 pub(super) fn paint_item<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, item: &Item, at: Affine, palette: &[Brush], hover: Option<Rect>) {
     match item {
         Item::Text(p, layout, _) => render_text(painter, at * Affine::translate(p.to_vec2()), layout, palette, true),
+        Item::RotatedText(anchor, offset, layout, angle) => {
+            let transform = at
+                * Affine::translate(anchor.to_vec2())
+                * Affine::rotate(*angle)
+                * Affine::translate(*offset);
+            render_text(painter, transform, layout, palette, true);
+        }
         Item::PaintedText(p, layout, color) => render_text(painter, at * Affine::translate(p.to_vec2()), layout, &[(*color).into()], true),
         Item::Fill(shape, tone) => painter.fill(at.transform_rect_bbox(shape.rect()).to_rounded_rect(shape.radii()), tone.color()).draw(),
         Item::Image(shape, image, [l, t, cr, cb]) => {

@@ -611,13 +611,13 @@ mod tests {
             assert!(kanban.contains(expected), "Next Kanban SVG missing {expected:?}: {kanban}");
         }
         let xychart = mermaid_svg_with_appearance(
-            "---\nconfig:\n  xyChart:\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n---\nxychart-beta\n    title \"Sales Revenue\"\n    x-axis \"Quarter\" [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar \"Actual\" [5000, 6000, 7500]\n    line \"Plan\" [4200 \"start\", 6500, 8000 \"peak\"]",
+            "---\nconfig:\n  xyChart:\n    showDataLabel: true\n    showDataLabelOutsideBar: true\n    xAxis:\n      labelRotation: -45\n---\nxychart-beta\n    title \"Sales Revenue\"\n    x-axis \"Quarter\" [jan, feb, mar]\n    y-axis \"Revenue (in $)\" 4000 --> 11000\n    bar \"Actual\" [5000, 6000, 7500]\n    line \"Plan\" [4200 \"start\", 6500, 8000 \"peak\"]",
             &colors(),
             16.0,
             milly_mermaid::Appearance::default(),
         )
         .expect("xychart svg");
-        for expected in ["Sales Revenue", "Quarter", "Revenue (in $)", "jan", "Actual", "Plan", "start", "peak", "5000", "<rect", "<polyline", "<circle"] {
+        for expected in ["Sales Revenue", "Quarter", "Revenue (in $)", "jan", "Actual", "Plan", "start", "peak", "5000", "rotate(-45.00", "<rect", "<polyline", "<circle"] {
             assert!(xychart.contains(expected), "Next XY Chart SVG missing {expected:?}: {xychart}");
         }
         let gantt = mermaid_svg_with_appearance(

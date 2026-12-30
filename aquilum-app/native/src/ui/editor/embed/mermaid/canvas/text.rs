@@ -77,15 +77,20 @@ pub(in super::super) struct Label {
     pub width: f64,
     pub chip: Option<Hue>,
     pub backed: bool,
+    pub rotation: f64,
 }
 
 impl Label {
     pub fn new(at: Point, text: impl Into<String>, size: f64, brush: BrushIndex) -> Self {
-        Label { at, text: text.into(), size, brush, weight: None, mono: false, align: Alignment::Center, width: 0.0, chip: None, backed: false }
+        Label { at, text: text.into(), size, brush, weight: None, mono: false, align: Alignment::Center, width: 0.0, chip: None, backed: false, rotation: 0.0 }
     }
 
     pub fn backed(self) -> Self {
         Label { backed: true, ..self }
+    }
+
+    pub fn rotated(self, degrees: f64) -> Self {
+        Label { rotation: degrees, ..self }
     }
 
     pub fn block(at: Point, block: &Text, size: f64, brush: BrushIndex) -> Self {
@@ -122,6 +127,32 @@ impl Label {
         };
         let h = self.text.lines().map(|l| tall(l, self.size)).sum::<f64>().max(self.size * 1.5);
         let x = aligned(self.align, self.at.x, w);
-        Rect::new(x, self.at.y - h / 2.0, x + w, self.at.y + h / 2.0)
+        let rect = Rect::new(x, self.at.y - h / 2.0, x + w, self.at.y + h / 2.0);
+        if self.rotation == 0.0 {
+            return rect;
+        }
+        let radians = self.rotation.to_radians();
+        let (sin, cos) = (radians.sin(), radians.cos());
+        let anchor = self.at;
+        let corners = [
+            Point::new(rect.x0, rect.y0),
+            Point::new(rect.x1, rect.y0),
+            Point::new(rect.x1, rect.y1),
+            Point::new(rect.x0, rect.y1),
+        ];
+        let mut bounds: Option<Rect> = None;
+        for corner in corners {
+            let dx = corner.x - anchor.x;
+            let dy = corner.y - anchor.y;
+            let point = Point::new(
+                anchor.x + dx * cos - dy * sin,
+                anchor.y + dx * sin + dy * cos,
+            );
+            bounds = Some(match bounds {
+                Some(existing) => existing.union(Rect::new(point.x, point.y, point.x, point.y)),
+                None => Rect::new(point.x, point.y, point.x, point.y),
+            });
+        }
+        bounds.unwrap_or(rect)
     }
 }

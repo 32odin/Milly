@@ -159,7 +159,7 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 - **Semantic audit (Wave 0a):** [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md)
   tracks the meaning-first audit of all families against mermaid.ai, including
   fixed semantic bugs with regression tests and remaining open gaps. Known
-  remaining gaps: XY Chart `labelRotation`, Gantt today line, horizontal
-  GitGraph rotateCommitLabel labels, Architecture `align` hints, C4
+  remaining gaps: Gantt today line, horizontal GitGraph `rotateCommitLabel`
+  labels, Architecture `align` hints, C4
   `UpdateRelStyle`/`UpdateLayoutConfig` hints, Class composition marker
   approximation and Mindmap star-badge icons.
