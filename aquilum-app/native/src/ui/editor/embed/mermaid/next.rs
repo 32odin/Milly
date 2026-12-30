@@ -7,8 +7,8 @@ use masonry::core::BrushIndex;
 use masonry::parley::Layout;
 use milly_mermaid::layout::{
     self, CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    Options, PacketLayout, PlacedNode, Point as ModelPoint, RailroadBoxKind, RailroadLayout,
-    TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    Options, PacketLayout, PlacedNode, Point as ModelPoint, QuadrantLayout, RailroadBoxKind,
+    RailroadLayout, TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
 };
 use milly_mermaid::{
     CynefinDomain, EdgeStyle, End, EventFrameKind, Shape as ModelShape, WardleyLinkKind,
@@ -815,6 +815,149 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
     }
 }
 
+trait LaidLabelLine {
+    fn text(&self) -> &str;
+    fn x(&self) -> f64;
+    fn y(&self) -> f64;
+    fn size(&self) -> f64;
+}
+
+impl LaidLabelLine for milly_mermaid::layout::LaidTimelineText {
+    fn text(&self) -> &str {
+        &self.text
+    }
+    fn x(&self) -> f64 {
+        self.x
+    }
+    fn y(&self) -> f64 {
+        self.y
+    }
+    fn size(&self) -> f64 {
+        self.size
+    }
+}
+
+impl LaidLabelLine for milly_mermaid::layout::LaidQuadrantText {
+    fn text(&self) -> &str {
+        &self.text
+    }
+    fn x(&self) -> f64 {
+        self.x
+    }
+    fn y(&self) -> f64 {
+        self.y
+    }
+    fn size(&self) -> f64 {
+        self.size
+    }
+}
+
+fn paint_label_lines<T: LaidLabelLine>(canvas: &mut Canvas, lines: &[T], hue: Hue) {
+    for line in lines {
+        canvas.label(
+            Label::new(
+                masonry::kurbo::Point::new(line.x(), line.y()),
+                line.text(),
+                line.size(),
+                ink(hue),
+            )
+            .bold()
+            .start(0.0),
+        );
+    }
+}
+
+fn quadrant_hue(index: usize) -> Hue {
+    match index % 6 {
+        0 => Hue::Accent,
+        1 => Hue::Info,
+        2 => Hue::Warning,
+        3 => Hue::Success,
+        4 => Hue::Idea,
+        _ => Hue::Danger,
+    }
+}
+
+fn paint_quadrant(canvas: &mut Canvas, quadrant: &QuadrantLayout) {
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(
+            masonry::kurbo::Rect::new(
+                quadrant.plot_x,
+                quadrant.plot_y,
+                quadrant.plot_x + quadrant.plot_w,
+                quadrant.plot_y + quadrant.plot_h,
+            ),
+            style::radius(size::RADIUS_XL),
+        ),
+        None,
+        Some(Pen::border(Tone::Border)),
+    );
+    for cell in &quadrant.cells {
+        let hue = quadrant_hue(cell.hue);
+        let rect = masonry::kurbo::Rect::new(cell.x, cell.y, cell.x + cell.w, cell.y + cell.h);
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(
+                rect,
+                style::radius(style::QUADRANT_CELL_RADIUS),
+            ),
+            Some(Tone::Role(hue, Look::Cell)),
+            Some(Pen::border(Tone::Ink(hue)).softened()),
+        );
+        paint_label_lines(canvas, &cell.label_lines, hue);
+    }
+    for point in &quadrant.points {
+        let hue = quadrant_hue(point.hue);
+        let stroke_hue = quadrant_hue(point.stroke_hue.unwrap_or(point.hue));
+        let stroke_width = if point.stroke_width > 0.0 {
+            point.stroke_width
+        } else {
+            style::edge_width(style::QUADRANT_POINT_STROKE)
+        };
+        if point.custom_fill {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(point.x, point.y),
+                    point.radius,
+                ),
+                Some(Tone::Ink(hue)),
+                (point.stroke_width > 0.0)
+                    .then(|| Pen::new(Tone::Ink(stroke_hue), point.stroke_width)),
+            );
+        } else {
+            canvas.shape(
+                masonry::kurbo::Circle::new(
+                    masonry::kurbo::Point::new(point.x, point.y),
+                    point.radius,
+                ),
+                Some(Tone::Editor),
+                Some(Pen::new(Tone::Ink(stroke_hue), stroke_width)),
+            );
+        }
+        for line in &point.label_lines {
+            canvas.label(
+                Label::new(
+                    masonry::kurbo::Point::new(line.x, line.y),
+                    line.text.as_str(),
+                    line.size,
+                    SECONDARY,
+                )
+                .medium()
+                .start(0.0),
+            );
+        }
+    }
+    for item in quadrant.x_labels.iter().chain(quadrant.y_labels.iter()) {
+        let text = Label::new(
+            masonry::kurbo::Point::new(item.x, item.y),
+            item.text.as_str(),
+            item.size,
+            SECONDARY,
+        )
+        .medium();
+        canvas.label(if item.centered { text } else { text.start(0.0) });
+    }
+}
+
 fn paint_packet(canvas: &mut Canvas, packet: &PacketLayout) {
     for label in &packet.bit_labels {
         canvas.label(
@@ -943,18 +1086,7 @@ fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout) {
             Some(Tone::Role(hue, Look::Ring)),
             None,
         );
-        for line in &card.period_lines {
-            canvas.label(
-                Label::new(
-                    masonry::kurbo::Point::new(line.x, line.y),
-                    line.text.as_str(),
-                    line.size,
-                    ink(hue),
-                )
-                .bold()
-                .start(0.0),
-            );
-        }
+        paint_label_lines(canvas, &card.period_lines, hue);
         for line in &card.event_lines {
             canvas.label(
                 Label::new(
@@ -1496,6 +1628,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model),
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline),
             FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet),
+            FamilyLayout::Quadrant(quadrant) => paint_quadrant(&mut canvas, quadrant),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
         return canvas.finish(available, print, make);

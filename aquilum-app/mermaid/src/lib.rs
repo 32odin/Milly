@@ -16,6 +16,7 @@ mod event;
 mod ishikawa;
 pub mod layout;
 mod packet;
+mod quadrant;
 mod railroad;
 pub mod svg;
 mod timeline;
@@ -467,6 +468,30 @@ pub struct Packet {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct QuadrantPoint {
+    pub name: String,
+    pub x: f64,
+    pub y: f64,
+    pub radius: Option<f64>,
+    pub color: Option<usize>,
+    pub stroke_width: Option<f64>,
+    pub stroke_color: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Quadrant {
+    pub x_axis: [String; 2],
+    pub y_axis: [String; 2],
+    pub quadrants: [String; 4],
+    pub points: Vec<QuadrantPoint>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub padding: Option<f64>,
+    pub point_radius: Option<f64>,
+    pub y_axis_right: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyModel {
     Tree(Tree),
     Fishbone(Fishbone),
@@ -478,6 +503,7 @@ pub enum FamilyModel {
     EventModeling(EventModel),
     Timeline(Timeline),
     Packet(Packet),
+    Quadrant(Quadrant),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -532,6 +558,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = packet::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = quadrant::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -3539,6 +3568,113 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_quadrant_axes_points_styles_and_config() {
+        let model = scene(
+            "---\nconfig:\n  quadrantChart:\n    chartWidth: 420\n    chartHeight: 320\n    yAxisPosition: right\n---\nquadrantChart\ntitle Reach and engagement\nx-axis Low Reach --> High Reach\ny-axis Low Engagement --> High Engagement\nquadrant-1 We should expand\nquadrant-2 Need to promote\nquadrant-3 Re-evaluate\nquadrant-4 May be improved\nPoint A:::class1: [0.9, 0.0] radius: 12\nPoint B:::class2: [0.8, 0.1] color: #ff3300, radius: 10\nPoint C: [-0.2, 1.5]\nclassDef class1 color: #109060\nclassDef class2 color: #908342, radius : 10, stroke-color: #310085, stroke-width: 10px\n",
+        );
+        assert_eq!(model.family, "quadrant");
+        assert_eq!(model.title.as_deref(), Some("Reach and engagement"));
+        let quadrant = match &model.model {
+            Some(FamilyModel::Quadrant(quadrant)) => quadrant,
+            _ => panic!("quadrant model"),
+        };
+        assert_eq!(quadrant.x_axis, ["Low Reach", "High Reach"]);
+        assert_eq!(quadrant.y_axis, ["Low Engagement", "High Engagement"]);
+        assert_eq!(
+            quadrant.quadrants,
+            [
+                "We should expand",
+                "Need to promote",
+                "Re-evaluate",
+                "May be improved"
+            ]
+        );
+        assert_eq!(quadrant.width, Some(420.0));
+        assert_eq!(quadrant.height, Some(320.0));
+        assert!(quadrant.y_axis_right);
+        assert_eq!(quadrant.points.len(), 3);
+        let point_a = &quadrant.points[0];
+        assert_eq!(point_a.radius, Some(12.0));
+        assert_eq!(
+            point_a.color,
+            Some(3),
+            "green class color maps to success hue"
+        );
+        assert_eq!(
+            quadrant.points[1].color,
+            Some(5),
+            "direct orange-red color maps to danger hue"
+        );
+        assert_eq!(quadrant.points[1].radius, Some(10.0));
+        assert_eq!(quadrant.points[1].stroke_color, Some(4));
+        assert_eq!(quadrant.points[1].stroke_width, Some(10.0));
+        assert_eq!((quadrant.points[2].x, quadrant.points[2].y), (0.0, 1.0));
+
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let quadrant_layout = match &laid.model {
+            Some(layout::FamilyLayout::Quadrant(layout)) => layout,
+            _ => panic!("quadrant layout"),
+        };
+        assert_eq!(quadrant_layout.plot_w, 420.0);
+        assert_eq!(quadrant_layout.plot_h, 320.0);
+        assert_eq!(
+            quadrant_layout
+                .cells
+                .iter()
+                .map(|cell| (cell.quadrant, cell.hue))
+                .collect::<Vec<_>>(),
+            [(1, 4), (2, 0), (3, 1), (4, 2)]
+        );
+        let point = |name: &str| {
+            quadrant_layout
+                .points
+                .iter()
+                .find(|point| point.name == name)
+                .unwrap_or_else(|| panic!("missing point {name}"))
+        };
+        assert!(point("Point A").x > quadrant_layout.plot_x + quadrant_layout.plot_w / 2.0);
+        assert!(point("Point A").y > quadrant_layout.plot_y + quadrant_layout.plot_h / 2.0);
+        assert!(point("Point C").x < quadrant_layout.plot_x + quadrant_layout.plot_w / 2.0);
+        assert!(point("Point C").y < quadrant_layout.plot_y + quadrant_layout.plot_h / 2.0);
+        assert!(
+            quadrant_layout
+                .y_labels
+                .iter()
+                .all(|label| label.x > quadrant_layout.plot_x + quadrant_layout.plot_w)
+        );
+        for point in &quadrant_layout.points {
+            for line in &point.label_lines {
+                assert!(line.x >= quadrant_layout.plot_x && line.y >= quadrant_layout.plot_y);
+                assert!(line.y <= quadrant_layout.plot_y + quadrant_layout.plot_h);
+            }
+        }
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Reach and engagement",
+            "Low Reach",
+            "High Reach",
+            "Low",
+            "Engagement",
+            "High",
+            "We should expand",
+            "Re-evaluate",
+            "Point A",
+            "Point B",
+            "Point C",
+            "<circle",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "quadrant svg missing {expected:?}: {svg}"
+            );
+        }
     }
 
     #[test]

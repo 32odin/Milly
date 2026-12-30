@@ -6,8 +6,9 @@ use std::fmt::Write as _;
 
 use crate::layout::{
     CynefinLayout, DataLayout, EventModelLayout, FamilyLayout, FishboneKind, FishboneLayout,
-    LaidGroup, Layout, PacketLayout, PlacedNode, Point, RailroadBoxKind, RailroadLayout,
-    RoutedEdge, TimelineLayout, TreeLayout, VennItemKind, VennLayout, WardleyLayout,
+    LaidGroup, Layout, PacketLayout, PlacedNode, Point, QuadrantLayout, RailroadBoxKind,
+    RailroadLayout, RoutedEdge, TimelineLayout, TreeLayout, VennItemKind, VennLayout,
+    WardleyLayout,
 };
 use crate::{
     Appearance, CynefinDomain, End, EventFrameKind, PathOp, Scene, Shape, WardleyLinkKind,
@@ -111,6 +112,7 @@ pub fn to_svg(scene: &Scene, layout: &Layout, theme: &SvgTheme) -> String {
             FamilyLayout::Tree(tree) => tree_svg(tree, theme, &mut out),
             FamilyLayout::Timeline(timeline) => timeline_svg(timeline, theme, &mut out),
             FamilyLayout::Packet(packet) => packet_svg(packet, theme, &mut out),
+            FamilyLayout::Quadrant(quadrant) => quadrant_svg(quadrant, theme, &mut out),
         }
     } else {
         let agentflow = scene.family == "agentflow";
@@ -1378,6 +1380,107 @@ fn timeline_svg(timeline: &TimelineLayout, theme: &SvgTheme, out: &mut String) {
                 escape(&line.text)
             );
         }
+    }
+}
+
+fn quadrant_color(hue: usize, theme: &SvgTheme) -> &str {
+    let palette = [
+        &theme.accent,
+        &theme.info,
+        &theme.warning,
+        &theme.success,
+        &theme.idea,
+        &theme.danger,
+    ];
+    palette[hue % palette.len()]
+}
+
+fn quadrant_svg(quadrant: &QuadrantLayout, theme: &SvgTheme, out: &mut String) {
+    let _ = writeln!(
+        out,
+        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\"/>",
+        quadrant.plot_x,
+        quadrant.plot_y,
+        quadrant.plot_w,
+        quadrant.plot_h,
+        10.0 * theme.appearance.corner_scale,
+        escape(&theme.border)
+    );
+    for cell in &quadrant.cells {
+        let color = quadrant_color(cell.hue, theme);
+        let radius = 16.0 * theme.appearance.corner_scale;
+        let _ = writeln!(
+            out,
+            "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{radius:.1}\" fill=\"{}\" fill-opacity=\"0.12\" stroke=\"{}\" stroke-opacity=\"0.35\"/>",
+            cell.x,
+            cell.y,
+            cell.w,
+            cell.h,
+            escape(color),
+            escape(color)
+        );
+        for line in &cell.label_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" font-weight=\"700\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(color),
+                escape(&line.text)
+            );
+        }
+    }
+    for point in &quadrant.points {
+        let color = quadrant_color(point.hue, theme);
+        let stroke_color = quadrant_color(point.stroke_hue.unwrap_or(point.hue), theme);
+        let (fill, stroke, stroke_width) = if point.custom_fill {
+            (
+                escape(color).to_string(),
+                escape(stroke_color).to_string(),
+                point
+                    .stroke_width
+                    .max(if point.stroke_width > 0.0 { 0.0 } else { 1.0 }),
+            )
+        } else {
+            (
+                escape(&theme.background).to_string(),
+                escape(stroke_color).to_string(),
+                if point.stroke_width > 0.0 {
+                    point.stroke_width
+                } else {
+                    1.5 * theme.appearance.line_scale
+                },
+            )
+        };
+        let _ = writeln!(
+            out,
+            "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{stroke_width:.2}\"/>",
+            point.x, point.y, point.radius
+        );
+        for line in &point.label_lines {
+            let _ = writeln!(
+                out,
+                "<text x=\"{:.1}\" y=\"{:.1}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                line.x,
+                line.y,
+                line.size,
+                escape(&theme.muted),
+                escape(&line.text)
+            );
+        }
+    }
+    for label in quadrant.x_labels.iter().chain(quadrant.y_labels.iter()) {
+        let anchor = if label.centered { "middle" } else { "start" };
+        let _ = writeln!(
+            out,
+            "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\" dominant-baseline=\"middle\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+            label.x,
+            label.y,
+            label.size,
+            escape(&theme.muted),
+            escape(&label.text)
+        );
     }
 }
 

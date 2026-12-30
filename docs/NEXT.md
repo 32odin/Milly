@@ -18,6 +18,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 1 Quadrant Chart Next end-to-end slice: `quadrantChart` parses
+    title, low/high x/y axes, quadrant-1..4 labels, clamped points with
+    direct/class styles mapped to shared token hues/radii/strokes and
+    chartWidth/chartHeight/quadrantPadding/pointRadius/yAxisPosition config
+    into `Quadrant`/`FamilyModel::Quadrant`; layout renders four hue cells with
+    wrapped quadrant labels, collision-aware point labels and axis columns;
+    native Next and SVG/export share the layout. Gallery (including long-label
+    regression), official fixture, parser/layout/SVG/export tests, comparison
+    case and docs updated; Classic keeps its legacy Quadrant renderer.
   - [x] Wave 1 Packet Next end-to-end slice: `packet`/`packet-beta` parse
     explicit/single/`+count` ranges, `bitsPerRow`, `showBits` and
     `bitOrder: descending` config into `Packet`/`FamilyModel::Packet`; layout

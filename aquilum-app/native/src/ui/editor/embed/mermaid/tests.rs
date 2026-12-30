@@ -794,7 +794,7 @@ fn official_mermaid_fixtures_render_expected_composition() {
             .unwrap_or("unknown");
         families.insert(family.to_owned());
         assert!(!expects.is_empty(), "{family}: fixture has no %% expect: labels");
-        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet") {
+        let drawing = if matches!(family, "Swimlanes" | "TreeView" | "Use Case" | "Ishikawa" | "Venn" | "Wardley" | "Cynefin" | "Railroad" | "Agentflow" | "Event Modeling" | "JSON & YAML" | "Timeline" | "Packet" | "Quadrant") {
             super::engine::render(super::engine::Engine::Next, block, 700.0, false, &mut make)
         } else {
             mermaid(block, 700.0, false, &mut make)
@@ -870,7 +870,8 @@ fn next_engine_renders_official_next_families_with_real_labels() {
             || family.starts_with("Event Modeling")
             || family.starts_with("JSON")
             || family.starts_with("Timeline")
-            || family.starts_with("Packet"))
+            || family.starts_with("Packet")
+            || family.starts_with("Quadrant"))
         {
             continue;
         }

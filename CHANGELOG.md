@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next Quadrant Chart:** `quadrantChart` now parses axes,
+  quadrant labels, clamped points, direct/class point styles (mapped to token
+  hues/radii/strokes) and chart config through `milly-mermaid`; layout draws
+  four hue cells, wrapped axis/quadrant labels and collision-aware point
+  labels, shared by native Next and SVG/export with shared tokens. Gallery,
+  official fixture, parser/layout/SVG/export tests, comparison case and docs
+  included; Classic keeps its legacy Quadrant renderer.
 - **Mermaid Next Packet:** `packet`/`packet-beta` now parse explicit and
   `+count` bit ranges, title and `bitsPerRow`/`showBits`/`bitOrder` config
   through `milly-mermaid`; layout splits fields across rows with true

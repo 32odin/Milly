@@ -581,6 +581,55 @@ pub struct PacketLayout {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct LaidQuadrantText {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub size: f64,
+    pub centered: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidQuadrantCell {
+    pub quadrant: usize,
+    pub hue: usize,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub label_lines: Vec<LaidQuadrantText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidQuadrantPoint {
+    pub name: String,
+    pub x: f64,
+    pub y: f64,
+    pub radius: f64,
+    pub hue: usize,
+    pub custom_fill: bool,
+    pub stroke_width: f64,
+    pub stroke_hue: Option<usize>,
+    pub label_lines: Vec<LaidQuadrantText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuadrantLayout {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub plot_x: f64,
+    pub plot_y: f64,
+    pub plot_w: f64,
+    pub plot_h: f64,
+    pub cells: Vec<LaidQuadrantCell>,
+    pub points: Vec<LaidQuadrantPoint>,
+    pub x_labels: Vec<LaidQuadrantText>,
+    pub y_labels: Vec<LaidQuadrantText>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum FamilyLayout {
     Tree(TreeLayout),
     Fishbone(FishboneLayout),
@@ -592,6 +641,7 @@ pub enum FamilyLayout {
     EventModeling(EventModelLayout),
     Timeline(TimelineLayout),
     Packet(PacketLayout),
+    Quadrant(QuadrantLayout),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -703,6 +753,9 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         }
         Some(FamilyModel::Packet(packet)) => {
             return layout_packet(packet, measure, options);
+        }
+        Some(FamilyModel::Quadrant(quadrant)) => {
+            return layout_quadrant(quadrant, measure, options);
         }
         None => {}
     }
@@ -1804,6 +1857,303 @@ fn timeline_wrap(
         lines.push(String::new());
     }
     lines
+}
+
+fn layout_quadrant(
+    quadrant: &crate::Quadrant,
+    mut measure: Measure<'_>,
+    options: Options,
+) -> Layout {
+    let font = options.font_size;
+    let margin = options.margin;
+    let chart_w = quadrant.width.unwrap_or((font * 27.0).max(340.0));
+    let chart_h = quadrant.height.unwrap_or((font * 27.0).max(340.0));
+    let axis_size = (font * 0.86).max(9.0);
+    let point_size = (font * 0.78).max(9.0);
+    let quad_size = (font * 0.92).max(10.0);
+    let gap = font * 0.55;
+    let pad = font * 0.75;
+    let line_h = |size: f64| size * 1.42;
+    let x_wrap = (chart_w / 2.0 - pad * 2.0).max(font * 3.0);
+    let x_blocks: Vec<Vec<String>> = quadrant
+        .x_axis
+        .iter()
+        .map(|text| timeline_wrap(text, x_wrap, axis_size, &mut measure))
+        .collect();
+    let x_has_labels = quadrant.x_axis.iter().any(|text| !text.is_empty());
+    let x_line_h = line_h(axis_size);
+    let x_height = x_blocks
+        .iter()
+        .map(|lines| lines.len() as f64 * x_line_h)
+        .fold(0.0, f64::max);
+    let y_wrap = font * 7.0;
+    let y_blocks: Vec<Vec<String>> = quadrant
+        .y_axis
+        .iter()
+        .map(|text| timeline_wrap(text, y_wrap, axis_size, &mut measure))
+        .collect();
+    let y_has_labels = quadrant.y_axis.iter().any(|text| !text.is_empty());
+    let y_line_h = line_h(axis_size);
+    let y_col_w = if y_has_labels {
+        y_blocks
+            .iter()
+            .flat_map(|lines| lines.iter())
+            .map(|line| measure(line, axis_size).0)
+            .fold(0.0, f64::max)
+    } else {
+        0.0
+    };
+    let left_col = if !quadrant.y_axis_right && y_col_w > 0.0 {
+        y_col_w + gap
+    } else {
+        0.0
+    };
+    let right_col = if quadrant.y_axis_right && y_col_w > 0.0 {
+        y_col_w + gap
+    } else {
+        0.0
+    };
+    let plot_x = margin + left_col;
+    let plot_y = margin;
+    let plot_w = chart_w;
+    let plot_h = chart_h;
+    let total_w = margin * 2.0 + left_col + plot_w + right_col;
+    let total_h = margin * 2.0 + plot_h + if x_has_labels { gap + x_height } else { 0.0 };
+    let seam = quadrant
+        .padding
+        .map(|padding| padding.clamp(0.0, 24.0))
+        .unwrap_or((font * 0.32).max(3.0));
+    let half_w = plot_w / 2.0;
+    let half_h = plot_h / 2.0;
+    let bases = [
+        (plot_x + half_w, plot_y),
+        (plot_x, plot_y),
+        (plot_x, plot_y + half_h),
+        (plot_x + half_w, plot_y + half_h),
+    ];
+    let cell_hues = [4usize, 0, 1, 2];
+    let mut cells = Vec::new();
+    let mut occupied: Vec<(f64, f64, f64, f64)> = Vec::new();
+    for quadrant_index in 0..4 {
+        let (base_x, base_y) = bases[quadrant_index];
+        let x = base_x + seam;
+        let y = base_y + seam;
+        let w = (half_w - seam * 2.0).max(1.0);
+        let h = (half_h - seam * 2.0).max(1.0);
+        let max_width = (w - pad * 2.0).max(font * 2.0);
+        let lines = timeline_wrap(
+            &quadrant.quadrants[quadrant_index],
+            max_width,
+            quad_size,
+            &mut measure,
+        );
+        let q_line_h = line_h(quad_size);
+        let mut label_lines = Vec::new();
+        let mut label_width = 0.0f64;
+        for (index, line) in lines.iter().enumerate() {
+            let width = measure(line, quad_size).0;
+            label_width = label_width.max(width);
+            label_lines.push(LaidQuadrantText {
+                text: line.clone(),
+                x: x + pad,
+                y: y + pad + q_line_h * (index as f64 + 0.5),
+                size: quad_size,
+                centered: false,
+            });
+        }
+        occupied.push((
+            x + pad - 2.0,
+            y + pad - 2.0,
+            x + pad + label_width + 2.0,
+            y + pad + lines.len() as f64 * q_line_h + 2.0,
+        ));
+        cells.push(LaidQuadrantCell {
+            quadrant: quadrant_index + 1,
+            hue: cell_hues[quadrant_index],
+            x,
+            y,
+            w,
+            h,
+            label_lines,
+        });
+    }
+    let default_radius = quadrant
+        .point_radius
+        .unwrap_or(font * 0.36)
+        .clamp(2.0, 28.0);
+    let label_gap = font * 0.35;
+    let max_label_w = (plot_w * 0.5).max(font * 5.0);
+    let point_line_h = line_h(point_size);
+    for point in &quadrant.points {
+        let radius = point.radius.unwrap_or(default_radius).clamp(1.0, 32.0);
+        let px = plot_x + point.x.clamp(0.0, 1.0) * plot_w;
+        let py = plot_y + (1.0 - point.y.clamp(0.0, 1.0)) * plot_h;
+        occupied.push((
+            px - radius - 1.0,
+            py - radius - 1.0,
+            px + radius + 1.0,
+            py + radius + 1.0,
+        ));
+    }
+    let mut points = Vec::new();
+    for point in &quadrant.points {
+        let cell = match (point.x < 0.5, point.y < 0.5) {
+            (false, false) => 0,
+            (true, false) => 1,
+            (true, true) => 2,
+            (false, true) => 3,
+        };
+        let hue = point.color.unwrap_or(cell_hues[cell]);
+        let radius = point.radius.unwrap_or(default_radius).clamp(1.0, 32.0);
+        let stroke_width = point
+            .stroke_width
+            .unwrap_or(if point.stroke_color.is_some() {
+                1.0
+            } else {
+                0.0
+            })
+            .clamp(0.0, 12.0);
+        let stroke_hue = if stroke_width > 0.0 {
+            Some(point.stroke_color.unwrap_or(hue))
+        } else {
+            None
+        };
+        let px = plot_x + point.x.clamp(0.0, 1.0) * plot_w;
+        let py = plot_y + (1.0 - point.y.clamp(0.0, 1.0)) * plot_h;
+        let lines = timeline_wrap(&point.name, max_label_w, point_size, &mut measure);
+        let block_w = lines
+            .iter()
+            .map(|line| measure(line, point_size).0)
+            .fold(0.0, f64::max);
+        let block_h = lines.len() as f64 * point_line_h;
+        let reach = radius + label_gap;
+        let mut candidates = Vec::new();
+        for step in 0..=12 {
+            for sign in [0.0, 1.0, -1.0] {
+                if step == 0 && sign < 0.0 {
+                    continue;
+                }
+                let offset = point_line_h * step as f64 * sign;
+                candidates.push((px + reach, py - block_h / 2.0 + offset));
+                candidates.push((px - reach - block_w, py - block_h / 2.0 + offset));
+            }
+        }
+        candidates.push((px - block_w / 2.0, py - radius - label_gap - block_h));
+        candidates.push((px - block_w / 2.0, py + radius + label_gap));
+        let inside = |x: f64, y: f64| {
+            x >= plot_x + 2.0
+                && x + block_w <= plot_x + plot_w - 2.0
+                && y >= plot_y + 2.0
+                && y + block_h <= plot_y + plot_h - 2.0
+        };
+        let collides = |x: f64, y: f64| {
+            occupied.iter().any(|&(x0, y0, x1, y1)| {
+                x + block_w + 2.0 > x0 && x - 2.0 < x1 && y + block_h + 2.0 > y0 && y - 2.0 < y1
+            })
+        };
+        let mut chosen = None;
+        for (x, y) in &candidates {
+            if inside(*x, *y) && !collides(*x, *y) {
+                chosen = Some((*x, *y));
+                break;
+            }
+        }
+        let (block_x, block_y) = chosen.unwrap_or_else(|| {
+            let x = (px + reach)
+                .min(plot_x + plot_w - block_w - 2.0)
+                .max(plot_x + 2.0);
+            let y = (py - block_h / 2.0)
+                .min(plot_y + plot_h - block_h - 2.0)
+                .max(plot_y + 2.0);
+            (x, y)
+        });
+        occupied.push((block_x, block_y, block_x + block_w, block_y + block_h));
+        let label_lines = lines
+            .into_iter()
+            .enumerate()
+            .map(|(index, line)| LaidQuadrantText {
+                text: line,
+                x: block_x,
+                y: block_y + point_line_h * (index as f64 + 0.5),
+                size: point_size,
+                centered: false,
+            })
+            .collect();
+        points.push(LaidQuadrantPoint {
+            name: point.name.clone(),
+            x: px,
+            y: py,
+            radius,
+            hue,
+            custom_fill: point.color.is_some(),
+            stroke_width,
+            stroke_hue,
+            label_lines,
+        });
+    }
+    let mut x_labels = Vec::new();
+    if x_has_labels {
+        for (index, lines) in x_blocks.iter().enumerate() {
+            let center_x = plot_x + (index as f64 + 0.5) * plot_w / 2.0;
+            for (line_index, line) in lines.iter().enumerate() {
+                x_labels.push(LaidQuadrantText {
+                    text: line.clone(),
+                    x: center_x,
+                    y: plot_y + plot_h + gap + x_line_h * (line_index as f64 + 0.5),
+                    size: axis_size,
+                    centered: true,
+                });
+            }
+        }
+    }
+    let mut y_labels = Vec::new();
+    if y_has_labels {
+        let column_x = if quadrant.y_axis_right {
+            plot_x + plot_w + gap
+        } else {
+            margin
+        };
+        for (index, lines) in y_blocks.iter().enumerate() {
+            let center_y = plot_y
+                + if index == 0 {
+                    plot_h * 0.75
+                } else {
+                    plot_h * 0.25
+                };
+            let block_h = lines.len() as f64 * y_line_h;
+            let start_y = center_y - block_h / 2.0;
+            for (line_index, line) in lines.iter().enumerate() {
+                y_labels.push(LaidQuadrantText {
+                    text: line.clone(),
+                    x: column_x,
+                    y: start_y + y_line_h * (line_index as f64 + 0.5),
+                    size: axis_size,
+                    centered: false,
+                });
+            }
+        }
+    }
+    Layout {
+        width: total_w.max(1.0),
+        height: total_h.max(1.0),
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        groups: Vec::new(),
+        model: Some(FamilyLayout::Quadrant(QuadrantLayout {
+            x: margin,
+            y: margin,
+            w: (total_w - margin * 2.0).max(1.0),
+            h: (total_h - margin * 2.0).max(1.0),
+            plot_x,
+            plot_y,
+            plot_w,
+            plot_h,
+            cells,
+            points,
+            x_labels,
+            y_labels,
+        })),
+    }
 }
 
 fn layout_packet(packet: &crate::Packet, mut measure: Measure<'_>, options: Options) -> Layout {

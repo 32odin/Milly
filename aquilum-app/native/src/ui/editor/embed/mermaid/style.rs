@@ -88,6 +88,9 @@ pub(super) const TIMELINE_CHIP_RADIUS: f64 = size::RADIUS_LG;
 
 pub(super) const PACKET_CELL_RADIUS: f64 = size::RADIUS_2XL;
 
+pub(super) const QUADRANT_CELL_RADIUS: f64 = size::RADIUS_3XL;
+pub(super) const QUADRANT_POINT_STROKE: f64 = LINK;
+
 
 fn global_appearance() -> &'static RwLock<Appearance> {
     static APPEARANCE: OnceLock<RwLock<Appearance>> = OnceLock::new();

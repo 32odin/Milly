@@ -36,6 +36,10 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `quadrantChart` parses x/y low-high axes, quadrant-1..4 labels, points
+  clamped to 0..1 with direct/class styles mapped to token hues and
+  radius/stroke values, and chart size/padding/axis-position config; layout
+  renders quadrant cells, wrapped labels and collision-aware point labels.
 - `packet` / `packet-beta` parses explicit/single/`+count` bit ranges, title,
   `bitsPerRow`, `showBits` and `bitOrder: descending` into `Packet`; layout
   splits fields at row boundaries, mirrors rows/labels for descending order

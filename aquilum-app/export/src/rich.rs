@@ -590,6 +590,17 @@ mod tests {
         for expected in ["TCP Packet", "DATA", "TYPE", "EN", "RESERVED", "0-7", "13-15", "0", "15"] {
             assert!(packet.contains(expected), "Next Packet SVG missing {expected:?}: {packet}");
         }
+        let quadrant = mermaid_svg_with_appearance(
+            "quadrantChart\ntitle Reach and engagement\nx-axis Low Reach --> High Reach\ny-axis Low Engagement --> High Engagement\nquadrant-1 We should expand\nquadrant-2 Need to promote\nquadrant-3 Re-evaluate\nquadrant-4 May be improved\nCampaign A: [0.3, 0.6]\nCampaign B:::warm: [0.7, 0.8]\nclassDef warm color: #ff3300, radius: 12",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("quadrant svg");
+        for expected in ["Reach and engagement", "Low Reach", "We should expand", "Campaign A", "Campaign B", "<circle"] {
+            assert!(quadrant.contains(expected), "Next Quadrant SVG missing {expected:?}: {quadrant}");
+        }
     }
 
     #[test]
