@@ -47,6 +47,7 @@ fn node_shape(shape: ModelShape) -> NodeShape {
         ModelShape::ParallelogramAlt => NodeShape::ParallelogramAlt,
         ModelShape::Trapezoid => NodeShape::Trapezoid,
         ModelShape::TrapezoidAlt => NodeShape::TrapezoidAlt,
+        ModelShape::Triangle | ModelShape::Text => NodeShape::Rectangle,
     }
 }
 
@@ -2985,6 +2986,22 @@ fn paint_node_shape(
     hue: Hue,
     border: Option<Pen>,
 ) {
+    if shape == ModelShape::Text {
+        return;
+    }
+    if shape == ModelShape::Triangle {
+        let points = [
+            masonry::kurbo::Point::new(rect.center().x, rect.y0),
+            masonry::kurbo::Point::new(rect.x1, rect.y1),
+            masonry::kurbo::Point::new(rect.x0, rect.y1),
+        ];
+        canvas.shape(
+            polygon(&points, true),
+            Some(Tone::Panel(hue)),
+            border,
+        );
+        return;
+    }
     if shape == ModelShape::Ellipse {
         canvas.shape(
             masonry::kurbo::Ellipse::new(rect.center(), (rect.width() / 2.0, rect.height() / 2.0), 0.0),

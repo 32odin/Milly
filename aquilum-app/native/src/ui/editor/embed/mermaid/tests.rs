@@ -870,6 +870,21 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
 }
 
 #[test]
+fn flowchart_named_text_and_triangle_shapes_paint_in_native() {
+    let drawing = draw(
+        "flowchart LR\n    T@{ shape: text, label: \"Plain\" }\n    X@{ shape: tri, label: \"Tri\" }\n    T --> X\n",
+        700.0,
+    )
+    .unwrap();
+    let mut texts = Vec::new();
+    collect_text_items(&drawing.items, &mut texts);
+    let labels: Vec<&str> = texts.iter().map(|(_, text)| text.as_str()).collect();
+    assert!(labels.contains(&"Plain"), "{labels:?}");
+    assert!(labels.contains(&"Tri"), "{labels:?}");
+    assert!(count_paths(&drawing.items) >= 4, "text block, triangle and edge paint");
+}
+
+#[test]
 fn flowchart_style_and_link_style_paint_use_resolved_hues() {
     let drawing = draw(
         "flowchart LR\n    A[One] --> B[Two] --> C[Three]\n    classDef hot fill:#f80,stroke:#c33\n    class A hot\n    style B stroke:#16a34a\n    linkStyle 0 stroke:#f80\n",

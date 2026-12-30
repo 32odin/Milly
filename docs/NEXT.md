@@ -67,6 +67,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     multi-class and direct precedence) and `linkStyle default`/index selectors
     apply edge line hues in SVG/native; parser/layout/SVG/native/export tests
     and docs updated.
+  - [x] Flowchart named shape catalog: documented aliases map onto shared
+    core shapes, with dedicated text-block and triangle SVG/native geometry
+    instead of rectangle fallback; parser/SVG/native tests and docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

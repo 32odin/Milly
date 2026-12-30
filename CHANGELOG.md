@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Flowchart named shapes:** documented shape aliases (documents,
+  storage/bucket, windows, delays, forks, cards, people, comments, etc.) map
+  to shared core shapes, with dedicated text-block and triangle SVG/native
+  rendering; tests/docs updated.
 - **Mermaid Flowchart style/linkStyle paint:** `classDef`/`class`/`style`
   resolve fill/stroke token hues for Flowchart nodes and subgraphs with
   default/multi-class/direct precedence, and `linkStyle default`/edge-index

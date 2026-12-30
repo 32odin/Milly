@@ -68,6 +68,8 @@ pub enum Shape {
     Trapezoid,
     TrapezoidAlt,
     Ellipse,
+    Triangle,
+    Text,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2118,21 +2120,50 @@ fn parse_style(kind: &str, rest: &str, styles: &mut Vec<Style>) {
 
 fn node_shape(name: &str) -> Shape {
     match name.trim().to_ascii_lowercase().as_str() {
-        "rect" | "rectangle" | "proc" | "process" => Shape::Rectangle,
-        "round" | "rounded" => Shape::RoundRect,
-        "stadium" | "pill" => Shape::Stadium,
-        "subproc" | "subroutine" | "fr-rect" => Shape::Subroutine,
-        "cyl" | "cylinder" | "db" => Shape::Cylinder,
-        "circle" | "circ" => Shape::Circle,
-        "dbl-circ" | "doublecircle" => Shape::DoubleCircle,
-        "diam" | "diamond" | "decision" => Shape::Diamond,
+        "rect" | "rectangle" | "proc" | "process" | "fork" | "join" => Shape::Rectangle,
+        "round" | "rounded" | "event" | "card" | "notch-rect" | "notched-rectangle" => {
+            Shape::RoundRect
+        }
+        "stadium" | "pill" | "terminal" | "delay" | "half-rounded-rectangle" => Shape::Stadium,
+        "subproc" | "subroutine" | "subprocess" | "fr-rect" | "framed-rectangle" | "browser"
+        | "console" | "win-pane" | "window-pane" | "internal-storage" | "div-rect" | "div-proc"
+        | "divided-process" | "divided-rectangle" | "doc" | "document" | "lin-doc"
+        | "lined-document" | "docs" | "documents" | "st-doc" | "stacked-document" | "lin-rect"
+        | "lin-proc" | "lined-process" | "lined-rectangle" | "shaded-process" | "st-rect"
+        | "processes" | "procs" | "stacked-rectangle" | "tag-doc" | "tagged-document"
+        | "tag-rect" | "tag-proc" | "tagged-process" | "tagged-rectangle" => Shape::Subroutine,
+        "cyl"
+        | "cylinder"
+        | "db"
+        | "database"
+        | "bucket"
+        | "datastore"
+        | "data-store"
+        | "h-cyl"
+        | "das"
+        | "horizontal-cylinder"
+        | "lin-cyl"
+        | "disk"
+        | "lined-cylinder" => Shape::Cylinder,
+        "circle" | "circ" | "start" | "sm-circ" | "small-circle" | "f-circ" | "filled-circle"
+        | "junction" => Shape::Circle,
+        "dbl-circ" | "double-circle" | "doublecircle" | "stop" | "framed-circle" | "fr-circ"
+        | "cross-circ" | "crossed-circle" | "summary" => Shape::DoubleCircle,
+        "diam" | "diamond" | "decision" | "question" | "collate" | "hourglass" => Shape::Diamond,
         "hex" | "hexagon" | "prepare" => Shape::Hexagon,
-        "lean-r" | "parallelogram" => Shape::Parallelogram,
-        "lean-l" | "parallelogramalt" => Shape::ParallelogramAlt,
-        "trap-b" | "trapezoid" => Shape::Trapezoid,
-        "trap-t" | "trapezoidalt" => Shape::TrapezoidAlt,
-        "asym" | "asymmetric" => Shape::Asymmetric,
-        "ellipse" => Shape::Ellipse,
+        "lean-r" | "lean-right" | "parallelogram" | "in-out" | "manual-input" | "sl-rect"
+        | "sloped-rectangle" => Shape::Parallelogram,
+        "lean-l" | "lean-left" | "parallelogramalt" | "out-in" => Shape::ParallelogramAlt,
+        "trap-b" | "trapezoid" | "trapezoid-bottom" | "priority" | "loop-limit" | "notch-pent"
+        | "notched-pentagon" => Shape::Trapezoid,
+        "trap-t" | "trapezoidalt" | "trapezoid-top" | "inv-trapezoid" | "manual" | "curv-trap"
+        | "curved-trapezoid" | "display" => Shape::TrapezoidAlt,
+        "asym" | "asymmetric" | "bang" | "com-link" | "lightning-bolt" | "brace" | "brace-l"
+        | "brace-r" | "braces" | "comment" | "odd" | "flag" | "paper-tape" | "flip-tri"
+        | "flipped-triangle" | "manual-file" | "folder" | "directory" => Shape::Asymmetric,
+        "ellipse" | "cloud" | "person" => Shape::Ellipse,
+        "extract" | "tri" | "triangle" => Shape::Triangle,
+        "text" => Shape::Text,
         _ => Shape::Rectangle,
     }
 }
@@ -3002,6 +3033,83 @@ mod tests {
         assert!(svg.contains("stroke=\"#16a34a\""), "{svg}");
         assert!(svg.contains("#d97706"), "{svg}");
         assert!(!svg.contains("linearGradient"), "{svg}");
+    }
+
+    #[test]
+    fn flowchart_named_shape_catalog_maps_official_names() {
+        let cases = [
+            ("rect", Shape::Rectangle),
+            ("process", Shape::Rectangle),
+            ("fork", Shape::Rectangle),
+            ("rounded", Shape::RoundRect),
+            ("event", Shape::RoundRect),
+            ("card", Shape::RoundRect),
+            ("notch-rect", Shape::RoundRect),
+            ("stadium", Shape::Stadium),
+            ("delay", Shape::Stadium),
+            ("subproc", Shape::Subroutine),
+            ("fr-rect", Shape::Subroutine),
+            ("doc", Shape::Subroutine),
+            ("docs", Shape::Subroutine),
+            ("lin-doc", Shape::Subroutine),
+            ("st-rect", Shape::Subroutine),
+            ("tag-doc", Shape::Subroutine),
+            ("browser", Shape::Subroutine),
+            ("console", Shape::Subroutine),
+            ("win-pane", Shape::Subroutine),
+            ("div-rect", Shape::Subroutine),
+            ("lin-rect", Shape::Subroutine),
+            ("cyl", Shape::Cylinder),
+            ("database", Shape::Cylinder),
+            ("bucket", Shape::Cylinder),
+            ("datastore", Shape::Cylinder),
+            ("h-cyl", Shape::Cylinder),
+            ("lin-cyl", Shape::Cylinder),
+            ("circle", Shape::Circle),
+            ("sm-circ", Shape::Circle),
+            ("f-circ", Shape::Circle),
+            ("dbl-circ", Shape::DoubleCircle),
+            ("fr-circ", Shape::DoubleCircle),
+            ("cross-circ", Shape::DoubleCircle),
+            ("diam", Shape::Diamond),
+            ("hourglass", Shape::Diamond),
+            ("hex", Shape::Hexagon),
+            ("lean-r", Shape::Parallelogram),
+            ("manual-input", Shape::Parallelogram),
+            ("lean-l", Shape::ParallelogramAlt),
+            ("trap-b", Shape::Trapezoid),
+            ("loop-limit", Shape::Trapezoid),
+            ("trap-t", Shape::TrapezoidAlt),
+            ("display", Shape::TrapezoidAlt),
+            ("asym", Shape::Asymmetric),
+            ("bang", Shape::Asymmetric),
+            ("comment", Shape::Asymmetric),
+            ("folder", Shape::Asymmetric),
+            ("ellipse", Shape::Ellipse),
+            ("cloud", Shape::Ellipse),
+            ("person", Shape::Ellipse),
+            ("tri", Shape::Triangle),
+            ("extract", Shape::Triangle),
+            ("text", Shape::Text),
+        ];
+        for (name, expected) in cases {
+            let parsed = self::scene(&format!(
+                "flowchart LR\n    A@{{ shape: {name}, label: \"X\" }}\n"
+            ));
+            let node = parsed.nodes.iter().find(|node| node.id == "A").unwrap();
+            assert_eq!(node.shape, expected, "named shape {name}");
+        }
+        let scene = scene(
+            "flowchart LR\n    T@{ shape: text, label: \"Plain\" }\n    X@{ shape: tri, label: \"Tri\" }\n    T --> X\n",
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("Plain") && svg.contains("Tri"), "{svg}");
+        assert!(svg.contains("<polygon"), "{svg}");
     }
 
     #[test]

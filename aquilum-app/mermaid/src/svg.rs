@@ -4737,6 +4737,15 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
                 escape(fill)
             );
         }
+        Shape::Triangle => {
+            let points = [
+                (node.x + node.w / 2.0, node.y),
+                (node.x + node.w, node.y + node.h),
+                (node.x, node.y + node.h),
+            ];
+            polygon(out, &points, fill, &stroke);
+        }
+        Shape::Text => {}
         Shape::Cylinder => {
             let lip = (node.h * 0.16).clamp(5.0, 12.0);
             let _ = writeln!(
