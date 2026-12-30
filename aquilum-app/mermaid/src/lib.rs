@@ -41,6 +41,7 @@ mod usecase;
 mod venn;
 mod wardley;
 mod xychart;
+mod zenuml;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -1115,6 +1116,9 @@ pub fn parse(source: &str) -> Option<Scene> {
         return Some(scene);
     }
     if let Some(scene) = sequence::parse(source) {
+        return Some(scene);
+    }
+    if let Some(scene) = zenuml::parse(source) {
         return Some(scene);
     }
     let (metadata, directives, raw) = strip_frontmatter(source);
@@ -4182,6 +4186,116 @@ mod tests {
             _ => panic!("data model"),
         };
         assert_eq!(deep.collapse_depth, Some(1));
+    }
+
+    #[test]
+    fn parses_zenuml_scripts_into_sequence_events_and_renders() {
+        let model = scene(
+            "---\ntitle: Save note\n---\nzenuml\n    @Actor Client\n    @Starter(Client)\n    Editor.save(note) {\n        result = Disk.write(note)\n        if(result.ok) {\n            Index.update(note)\n        } else {\n            return error\n        }\n    }\n",
+        );
+        assert_eq!(model.family, "zenuml");
+        assert_eq!(model.title.as_deref(), Some("Save note"));
+        let sequence = match &model.model {
+            Some(FamilyModel::Sequence(sequence)) => sequence,
+            _ => panic!("zenuml sequence model"),
+        };
+        assert_eq!(sequence.participants.len(), 4);
+        assert_eq!(sequence.participants[0].label, "Client");
+        assert!(sequence.participants[0].actor);
+        let ids: Vec<&str> = sequence
+            .participants
+            .iter()
+            .map(|participant| participant.id.as_str())
+            .collect();
+        assert!(ids.contains(&"Editor"));
+        assert!(ids.contains(&"Disk"));
+        assert!(ids.contains(&"Index"));
+        assert_eq!(
+            sequence
+                .events
+                .iter()
+                .filter(|event| matches!(event, SequenceEvent::Message { .. }))
+                .count(),
+            5
+        );
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Message { text, .. } if text == "save(note)"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Message { text, .. } if text == "write(note)"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Message { text, .. } if text == "error"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::FrameStart { kind, label } if kind == "alt" && label == "result.ok"
+        )));
+        assert!(sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::FrameDivider { word, .. } if word == "else"
+        )));
+        let laid = layout::layout(
+            &model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let sequence_layout = match &laid.model {
+            Some(layout::FamilyLayout::Sequence(layout)) => layout,
+            _ => panic!("zenuml sequence layout"),
+        };
+        assert_eq!(sequence_layout.participants.len(), 4);
+        assert_eq!(sequence_layout.messages.len(), 5);
+        assert_eq!(sequence_layout.frames.len(), 1);
+        let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
+        for expected in [
+            "Save note",
+            "Client",
+            "Editor",
+            "Disk",
+            "Index",
+            "save(note)",
+            "write(note)",
+            "result",
+            "update(note)",
+            "error",
+            "alt",
+            "else",
+            "<rect",
+            "<path",
+            "<line",
+        ] {
+            assert!(
+                svg.contains(expected),
+                "zenuml svg missing {expected:?}: {svg}"
+            );
+        }
+
+        let official = scene(
+            "zenuml\n    title Sequence\n    @Actor Client\n    @Starter(Client)\n    A.method() {\n        B.call()\n    }\n",
+        );
+        let official_sequence = match &official.model {
+            Some(FamilyModel::Sequence(sequence)) => sequence,
+            _ => panic!("official zenuml model"),
+        };
+        assert_eq!(official_sequence.participants.len(), 3);
+        assert!(
+            official_sequence
+                .participants
+                .iter()
+                .any(|participant| participant.label == "A")
+        );
+        assert!(official_sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Message { text, .. } if text == "method()"
+        )));
+        assert!(official_sequence.events.iter().any(|event| matches!(
+            event,
+            SequenceEvent::Message { text, .. } if text == "call()"
+        )));
     }
 
     #[test]

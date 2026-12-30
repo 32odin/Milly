@@ -50,7 +50,7 @@ while Classic keeps the explicit fallback card until Next becomes the default;
 | Timeline | `timeline.html` | Next preview | `timeline` parser/model/layout/SVG: directions LR/TD, title, sections with hue schemes, multiple events/continuation lines, `<br>` breaks and `disableMulticolor` config; native Next and export consume the shared timeline layout; Classic keeps its own legacy Timeline renderer |
 | GitGraph | `gitgraph.html` | Next preview | `gitGraph` parser/model/layout/SVG: LR/TB/BT orientations, frontmatter `config.gitGraph` (`showBranches`, `showCommitLabel`, `mainBranchName`, `mainBranchOrder`, `parallelCommits`, `rotateCommitLabel`), title, branch order, checkout/switch, commit id/tag/type (NORMAL/REVERSE/HIGHLIGHT), merge id/tag/type with parent links, cherry-pick id/parent validation with source tag and dashed links; shared layout orders branch lanes, renders branch labels/guides, curved/straight edges, commit marks/labels/tag chips across orientations; native Next and export share the layout; Classic keeps its legacy GitGraph renderer; rotateCommitLabel parsed but labels render horizontally |
 | XY Chart | `xyChart.html` | Next preview | `xychart`/`xychart-beta` parser/model/layout/SVG: vertical/horizontal orientation, title/showTitle, categorical or numeric-range x-axis, ranged or auto y-axis, named/unnamed bar and line series with per-point line labels and bar data labels, nested `config.xyChart`/`xAxis`/`yAxis` size, legend, axis and data-label options, `plotColorPalette` mapped to token hues; shared layout computes nice ticks, grid/axes/ticks, grouped bars, line points/areas, axis titles and legends; native Next and export share the layout; Classic keeps its legacy XY Chart renderer |
-| ZenUML | `zenuml.html` | yes | `zenuml.rs` |
+| ZenUML | `zenuml.html` | Next preview | `zenuml`/`zenuml-beta` parser translating `@Actor`/annotations, `@Starter`, method/assignment calls, returns, direct arrows, loops/conditions/try frames and groups into the shared Sequence model; renders through shared Sequence layout and native Next/SVG painters; Classic keeps its legacy ZenUML renderer |
 | Agentflow | `agentflow.html`, `/agentflow/` | Next preview | `agentflow`/`agentflow-beta`; nested `flow…end` containers, `global` scope, collapsed containers, connectors, domain shape aliases (task/tool/input/decision/refdoc/action), sequence/reference/failure edges, YAML-ish `@{…}` single/multi-line metadata with prototype-key stripping, title/accessibility/config spacing; gallery and official fixture; Classic fallback card |
 | Cynefin | `cynefin.html` | Next preview | `cynefin`/`cynefin-beta`; fixed Complex/Complicated/Clear/Chaotic/Confusion domains, item badges with confusion 3+overflow cap, labelled transitions (self-loops ignored), domain descriptions/practice subtitles, wavy/cliff boundaries, config size/padding/amplitude; gallery and official fixture; Classic fallback card |
 | Event Modeling | `eventmodeling.html` | Next preview | `eventmodeling`/`eventmodeling-beta`; compact/relaxed `tf`/`timeframe`, `rf`/`resetframe`, UI/processor/command/readmodel/event kinds, namespace swimlanes, inline/data-block fields and `[[refs]]`, inferred timeline relations with reset breaks and explicit `->>` links, data blocks and accessibility/title; gallery and official fixture; Classic fallback card |
@@ -89,8 +89,8 @@ exists.
   migrated Flowchart/Swimlanes/TreeView/Use Case/Ishikawa/Venn/Wardley/Cynefin/
   Railroad/Agentflow/Event Modeling/JSON/YAML/Timeline/Packet/Quadrant/Radar/
   Treemap/User Journey/Requirement/Pie/Kanban/XY Chart/Gantt/Sankey/GitGraph/
-  Block/Architecture/C4/Mindmap/Class/State/Entity Relationship/Sequence
-  fixtures.
+  Block/Architecture/C4/Mindmap/Class/State/Entity Relationship/Sequence/
+  ZenUML fixtures.
 - `aquilum-app/native/testdata/mermaid-cases.md` and `mermaid-figma.md` —
   regression corpus for parsing/layout edge cases.
 - Unit tests live beside each renderer in
@@ -105,7 +105,7 @@ exists.
     cargo test -p aquilum-native --lib mermaid_engine_compare -- --ignored --nocapture
   ```
 
-  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud,c4-banking,mindmap-milly,class-shapes,state-lifecycle,er-notes,sequence-checkout`
+  `AQ_ONLY=flowchart-decision,swimlane-handoffs,treeview-project,usecase-ordering,ishikawa-photo,venn-teams,wardley-tea,cynefin-incident,railroad-ebnf,agentflow-review,agentflow-coffee,event-modeling-flow,json-manifest,yaml-deploy,timeline-history,packet-bits,quadrant-campaigns,radar-restaurant,treemap-products,journey-working-day,requirement-sync,pie-work-split,kanban-board,xychart-sales,gantt-release,sankey-notes,gitgraph-flow,block-pipeline,architecture-cloud,c4-banking,mindmap-milly,class-shapes,state-lifecycle,er-notes,sequence-checkout,zenuml-save`
   selects cases,
   and `AQ_WIDTH`/`AQ_HEIGHT` override the window size. Each case links its
   official syntax page on mermaid.ai so the source/visual reference can be
@@ -171,11 +171,10 @@ The default-engine decision is tracked here while Next is stabilized:
   Case, Ishikawa, Venn, Wardley, Cynefin, Railroad, Agentflow, Event Modeling,
   JSON/YAML, Timeline, Packet, Quadrant, Radar, Treemap, User Journey,
   Requirement, Pie, Kanban, XY Chart, Gantt, Sankey, GitGraph, Block and
-  Architecture, C4, Mindmap, Class, State, Entity Relationship and Sequence
-  (Waves 1–5). ZenUML still
-  render through the Classic fallback inside `Engine::Next` (Wave 1 families
-  keep their legacy Classic renderers); making Next the default requires
-  either accepting that mixed path or migrating those families one by one.
+  Architecture, C4, Mindmap, Class, State, Entity Relationship, Sequence and
+  ZenUML (Waves 1–5) now have Next parsers and renderers; every family is
+  migrated to Next end-to-end. Classic remains the default engine only until
+  the final cutover removes the Classic setting/backend.
 - **Model consolidation (Wave 0b):** family-specific payloads now live in
   `Scene::model: Option<FamilyModel>` and `Layout::model: Option<FamilyLayout>`
   instead of eight parallel optional fields, so the remaining 22 families add

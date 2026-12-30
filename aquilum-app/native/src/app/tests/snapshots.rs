@@ -491,6 +491,12 @@ fn mermaid_engine_compare() {
             "sequenceDiagram\n    autonumber\n    box Aqua Client\n        participant U as User\n    end\n    box Purple Service\n        participant A as Editor\n        participant D as Disk\n    end\n    U->>+A: Save note\n    loop While dirty\n        A->>+D: Write block\n        D-->>-A: Confirmation\n    end\n    alt Success\n        A-->>-U: Saved\n    else Error\n        A-->>-U: Show error\n    end",
             "https://mermaid.ai/open-source/syntax/sequenceDiagram.html",
         ),
+        (
+            "zenuml-save",
+            "ZenUML — сохранение",
+            "zenuml\n    title Save note\n    @Actor Client\n    @Starter(Client)\n    Editor.save(note) {\n        result = Disk.write(note)\n        if(result.ok) {\n            Index.update(note)\n        } else {\n            return error\n        }\n    }",
+            "https://mermaid.ai/open-source/syntax/zenuml.html",
+        ),
     ];
     let only = std::env::var("AQ_ONLY").unwrap_or_default();
     let width: u32 = std::env::var("AQ_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400);

@@ -800,6 +800,17 @@ mod tests {
         for expected in ["Alice", "Bob", "Client", "Hello Bob, how are you?", "Great!", "Note over Alice,Bob", "alt", "ok", "else", "fail", "Thanks", "Retry", "<rect", "<line", "<path", "stroke-dasharray"] {
             assert!(sequence.contains(expected), "Next Sequence SVG missing {expected:?}: {sequence}");
         }
+        let zenuml = mermaid_svg_with_appearance(
+            "zenuml\n    title Sequence\n    @Actor Client\n    @Starter(Client)\n    A.method() {\n        B.call()\n    }",
+            &colors(),
+            16.0,
+            true,
+            milly_mermaid::Appearance::default(),
+        )
+        .expect("zenuml svg");
+        for expected in ["Sequence", "Client", "A", "B", "method()", "call()", "<rect", "<path", "<line"] {
+            assert!(zenuml.contains(expected), "Next ZenUML SVG missing {expected:?}: {zenuml}");
+        }
     }
 
     #[test]

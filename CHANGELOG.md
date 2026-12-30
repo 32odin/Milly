@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Next ZenUML:** `zenuml`/`zenuml-beta` translate `@Actor`/other
+  annotations, `@Starter`, method/assignment calls, `return`/`@return`, direct
+  `from->to` messages, nested calls, `if/else`/`while`/`for/loop`/`opt`/`par`/
+  `try`/`catch`/`critical` frames, groups and titles into the shared Sequence
+  model, reusing its layout and native Next/SVG painters with shared tokens.
+  Gallery, official fixture, parser/layout/SVG/export tests, comparison case
+  and docs included; Classic keeps its legacy ZenUML renderer.
 - **Mermaid Next Sequence:** `sequenceDiagram`/`sequenceDiagram-v2` parse
   autonumber start/step, participant/actor declarations with aliases,
   implicit participants, participant boxes with color/title grouping, solid/

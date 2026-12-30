@@ -36,6 +36,8 @@ platform dependencies: native UI and export consume the same normalized scene.
   (package tabs), notes, JSON tables and UML relations (associations,
   include/extend, generalization) into the neutral scene with layout/SVG
   output.
+- `zenuml`/`zenuml-beta` translate ZenUML calls, annotations, frames and
+  returns into the shared Sequence model and reuse sequence layout/painters.
 - `sequenceDiagram`/`sequenceDiagram-v2` parse participants/actors, boxes,
   autonumber, messages/activations, notes and nested frames into a shared
   sequence model/layout with column spacing, lifelines, bars and tabs.

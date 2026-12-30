@@ -18,6 +18,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   `milly-mermaid` layer → missing families one per slice) is in
   [`docs/MERMAID-NEXT.md`](MERMAID-NEXT.md). Read it first; do not patch
   `native/vendor/**` and do not split Mermaid into two plugins.
+  - [x] Wave 5 ZenUML Next end-to-end slice: `zenuml`/`zenuml-beta` translate
+    annotations, starter, calls/returns/frames/groups into the shared Sequence
+    model and reuse sequence layout/painters. Gallery, official fixture,
+    parser/layout/SVG/export tests, comparison case and docs updated; Classic
+    keeps its legacy ZenUML renderer.
   - [x] Wave 5 Sequence Next end-to-end slice: `sequenceDiagram`/
     `sequenceDiagram-v2` parse participants/actors/boxes, autonumber, message
     arrows and activation signs, explicit activation, notes and nested frames
