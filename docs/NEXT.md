@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Mermaid remaining limits - built-in icon glyphs (30.12.2026):**
+  expanded the shared `IconGlyph` registry with cloud/lock/mail/calendar and
+  common pack aliases; TreeView/Mindmap SVG and native painters render the new
+  vectors, and Use Case `icon(...)` actors paint the matching built-in glyph
+  inside their frame while unknown external names keep the frame-only
+  fallback. Tests: `milly-mermaid` 87 (registry aliases, Use Case actor
+  variants), native Mermaid 59 (real-font icon actor glyph), `milly-export` 24,
+  `milly-mermaid` clippy clean.
 - [x] **Mermaid semantic gaps polish (post-cutover, completed 30.12.2026):**
   - [x] XY Chart `labelRotation`: axis labels rotate by configured degrees in
     shared layout, native Canvas (`Item::RotatedText`) and SVG export; layout

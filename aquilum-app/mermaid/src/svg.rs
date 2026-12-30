@@ -1144,6 +1144,79 @@ fn icon_glyph_svg(glyph: IconGlyph, cx: f64, cy: f64, size: f64, color: &str, ou
             let points = star_points(cx, cy, size * 0.5, size * 0.2);
             let _ = writeln!(out, "<polygon points=\"{points}\" fill=\"{c}\"/>");
         }
+        IconGlyph::Cloud => {
+            let _ = writeln!(
+                out,
+                "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/><rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"{c}\"/>",
+                x + s * 0.34,
+                y + s * 0.58,
+                s * 0.18,
+                x + s * 0.54,
+                y + s * 0.44,
+                s * 0.24,
+                x + s * 0.72,
+                y + s * 0.58,
+                s * 0.16,
+                x + s * 0.2,
+                y + s * 0.54,
+                s * 0.62,
+                s * 0.22,
+                s * 0.1
+            );
+        }
+        IconGlyph::Lock => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"{:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.5\"/><rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"2\" fill=\"{c}\"/>",
+                x + s * 0.34,
+                y + s * 0.14,
+                s * 0.32,
+                s * 0.42,
+                s * 0.16,
+                x + s * 0.24,
+                y + s * 0.46,
+                s * 0.52,
+                s * 0.42
+            );
+        }
+        IconGlyph::Mail => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} l {:.1} {:.1} l {:.1} -{:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/>",
+                x + s * 0.12,
+                y + s * 0.24,
+                s * 0.76,
+                s * 0.52,
+                x + s * 0.16,
+                y + s * 0.32,
+                s * 0.34,
+                s * 0.24,
+                s * 0.34,
+                s * 0.24
+            );
+        }
+        IconGlyph::Calendar => {
+            let _ = writeln!(
+                out,
+                "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" rx=\"2\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><path d=\"M {:.1} {:.1} h {:.1} M {:.1} {:.1} v {:.1} M {:.1} {:.1} v {:.1}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"1.2\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" fill=\"{c}\"/>",
+                x + s * 0.12,
+                y + s * 0.2,
+                s * 0.76,
+                s * 0.68,
+                x + s * 0.12,
+                y + s * 0.4,
+                s * 0.76,
+                x + s * 0.36,
+                y + s * 0.1,
+                s * 0.2,
+                x + s * 0.64,
+                y + s * 0.1,
+                s * 0.2,
+                x + s * 0.4,
+                y + s * 0.62,
+                s * 0.06
+            );
+        }
         IconGlyph::Unknown => {
             let _ = writeln!(
                 out,
@@ -1175,8 +1248,8 @@ fn tree_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &
         IconGlyph::Folder | IconGlyph::Config => &theme.accent,
         IconGlyph::File => &theme.border,
         IconGlyph::Data => &theme.idea,
-        IconGlyph::Star => &theme.warning,
-        IconGlyph::User | IconGlyph::Git => &theme.info,
+        IconGlyph::Star | IconGlyph::Lock => &theme.warning,
+        IconGlyph::User | IconGlyph::Git | IconGlyph::Cloud | IconGlyph::Mail => &theme.info,
         _ => &theme.accent,
     };
     icon_glyph_svg(glyph, x + size / 2.0, y + size / 2.0, size, color, out);
@@ -2440,9 +2513,9 @@ fn sequence_svg(sequence: &SequenceLayout, theme: &SvgTheme, out: &mut String) {
 fn mindmap_icon_svg(x: f64, y: f64, size: f64, icon: &str, theme: &SvgTheme, out: &mut String) {
     let glyph = crate::icon_glyph(icon);
     let color = match glyph {
-        IconGlyph::Star => &theme.warning,
+        IconGlyph::Star | IconGlyph::Lock => &theme.warning,
         IconGlyph::Data => &theme.idea,
-        IconGlyph::User => &theme.info,
+        IconGlyph::User | IconGlyph::Cloud | IconGlyph::Mail => &theme.info,
         _ => &theme.accent,
     };
     icon_glyph_svg(glyph, x, y, size, color, out);
@@ -5311,14 +5384,27 @@ fn usecase_node_svg(node: &PlacedNode, kind: &str, theme: &SvgTheme, out: &mut S
             match actor_type {
                 "icon" => {
                     let frame = glyph_h * 0.45;
+                    let fx = cx - frame / 2.0;
+                    let fy = node.y + (glyph_h - frame) / 2.0;
                     let _ = writeln!(
                         out,
-                        "<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{frame:.1}\" height=\"{frame:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
-                        cx - frame / 2.0,
-                        node.y + (glyph_h - frame) / 2.0,
+                        "<rect x=\"{fx:.1}\" y=\"{fy:.1}\" width=\"{frame:.1}\" height=\"{frame:.1}\" rx=\"4\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
                         escape(&theme.surface_alt),
                         escape(stroke_color)
                     );
+                    if let Some(icon) = node.metadata.get("uc_icon") {
+                        let glyph = crate::icon_glyph(icon);
+                        if glyph != IconGlyph::Unknown {
+                            icon_glyph_svg(
+                                glyph,
+                                cx,
+                                fy + frame / 2.0,
+                                frame * 0.62,
+                                stroke_color,
+                                out,
+                            );
+                        }
+                    }
                 }
                 "awesome" => {
                     let scale = glyph_h / 64.0;

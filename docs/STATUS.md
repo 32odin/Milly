@@ -6,6 +6,13 @@
 
 ## Where we are
 
+- **Mermaid built-in icon glyphs (30.12.2026):** expanded the shared
+  `IconGlyph` registry with cloud/lock/mail/calendar and common pack aliases;
+  TreeView and Mindmap SVG/native painters render the new vectors, and Use
+  Case `icon(...)` actors paint the matching built-in glyph inside their frame
+  while unknown external icon names keep the frame-only fallback. Validation:
+  `milly-mermaid` 87, native Mermaid 59, `milly-export` 24, `milly-mermaid`
+  clippy clean.
 - **Linux CI green (30.12.2026):** Application checks (`52758774831`) and
   Visual regression (`52758774956`) pass on Linux `main` (`a7266458`).
   Clipboard/X11 tests skip headless Linux (`system_clipboard_available()`),

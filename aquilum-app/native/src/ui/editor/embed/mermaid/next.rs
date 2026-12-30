@@ -2606,11 +2606,11 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
 fn paint_tree_icon(canvas: &mut Canvas, x: f64, y: f64, size: f64, icon: &str) {
     let glyph = milly_mermaid::icon_glyph(icon);
     let hue = match glyph {
-        IconGlyph::Folder => Hue::Warning,
-        IconGlyph::File => Hue::Info,
+        IconGlyph::Folder | IconGlyph::Star | IconGlyph::Lock => Hue::Warning,
+        IconGlyph::File | IconGlyph::User | IconGlyph::Git | IconGlyph::Cloud | IconGlyph::Mail => {
+            Hue::Info
+        }
         IconGlyph::Data => Hue::Idea,
-        IconGlyph::Star => Hue::Warning,
-        IconGlyph::User | IconGlyph::Git => Hue::Info,
         _ => Hue::Accent,
     };
     paint_icon_glyph(canvas, glyph, x, y, size, hue);
@@ -2736,6 +2736,77 @@ fn paint_icon_glyph(canvas: &mut Canvas, glyph: IconGlyph, x: f64, y: f64, size:
                 .collect();
             canvas.shape(polygon(&points, true), Some(Tone::Solid(hue)), None);
         }
+        IconGlyph::Cloud => {
+            let fill = Some(Tone::Ink(hue));
+            for (fx, fy, radius) in [
+                (0.34, 0.58, 0.18),
+                (0.54, 0.44, 0.24),
+                (0.72, 0.58, 0.16),
+            ] {
+                canvas.shape(
+                    masonry::kurbo::Circle::new(p(fx, fy), s * radius),
+                    fill,
+                    None,
+                );
+            }
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(
+                        x + s * 0.2,
+                        y + s * 0.54,
+                        x + s * 0.82,
+                        y + s * 0.76,
+                    ),
+                    style::radius(s * 0.1),
+                ),
+                fill,
+                None,
+            );
+        }
+        IconGlyph::Lock => {
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(
+                        x + s * 0.34,
+                        y + s * 0.14,
+                        x + s * 0.66,
+                        y + s * 0.56,
+                    ),
+                    style::radius(s * 0.16),
+                ),
+                None,
+                Some(pen),
+            );
+            canvas.shape(
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(
+                        x + s * 0.24,
+                        y + s * 0.46,
+                        x + s * 0.76,
+                        y + s * 0.88,
+                    ),
+                    style::radius(size::RADIUS_SM),
+                ),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+        }
+        IconGlyph::Mail => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.16, 0.32), (0.5, 0.56));
+            line(canvas, (0.5, 0.56), (0.84, 0.32));
+        }
+        IconGlyph::Calendar => {
+            frame(canvas, Tone::Role(hue, Look::Chip));
+            line(canvas, (0.16, 0.38), (0.84, 0.38));
+            line(canvas, (0.36, 0.14), (0.36, 0.28));
+            line(canvas, (0.64, 0.14), (0.64, 0.28));
+            canvas.shape(
+                masonry::kurbo::Circle::new(p(0.4, 0.62), s * 0.06),
+                Some(Tone::Ink(hue)),
+                None,
+            );
+        }
         IconGlyph::Unknown => {
             frame(canvas, Tone::Role(hue, Look::Chip));
             canvas.shape(
@@ -2795,19 +2866,34 @@ fn paint_usecase_node(canvas: &mut Canvas, placed: &PlacedNode, hue: Hue) {
             match actor_type {
                 "icon" => {
                     let frame = glyph_h * 0.45;
+                    let top = placed.y + (glyph_h - frame) / 2.0;
                     canvas.shape(
                         masonry::kurbo::RoundedRect::from_rect(
                             masonry::kurbo::Rect::new(
                                 cx - frame / 2.0,
-                                placed.y + (glyph_h - frame) / 2.0,
+                                top,
                                 cx + frame / 2.0,
-                                placed.y + (glyph_h + frame) / 2.0,
+                                top + frame,
                             ),
                             style::radius(size::RADIUS_SM),
                         ),
                         Some(Tone::Role(hue, Look::Chip)),
                         Some(Pen::border(Tone::Ink(stroke_hue))),
                     );
+                    if let Some(icon) = placed.metadata.get("uc_icon") {
+                        let glyph = milly_mermaid::icon_glyph(icon);
+                        if glyph != IconGlyph::Unknown {
+                            let inner = frame * 0.62;
+                            paint_icon_glyph(
+                                canvas,
+                                glyph,
+                                cx - inner / 2.0,
+                                top + (frame - inner) / 2.0,
+                                inner,
+                                stroke_hue,
+                            );
+                        }
+                    }
                 }
                 "awesome" => {
                     let scale = glyph_h / 64.0;

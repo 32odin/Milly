@@ -85,6 +85,10 @@ pub enum IconGlyph {
     Git,
     Terminal,
     Star,
+    Cloud,
+    Lock,
+    Mail,
+    Calendar,
     Unknown,
 }
 
@@ -96,26 +100,41 @@ pub fn icon_glyph(name: &str) -> IconGlyph {
     let tail = lower.split_whitespace().last().unwrap_or(&lower);
     let token = tail.rsplit([':', '/']).next().unwrap_or(tail);
     let token = token.trim_start_matches("fa-");
-    if matches!(token, "folder" | "directory") || lower == "folder" {
+    if matches!(token, "folder" | "directory" | "folder-open" | "dir") {
         return IconGlyph::Folder;
     }
     match token {
-        "file" | "default" => IconGlyph::File,
+        "file" | "default" | "blank" | "text" | "txt" | "log" => IconGlyph::File,
         "typescript" | "ts" | "tsx" | "react" | "react-ts" | "javascript" | "js" | "jsx"
         | "python" | "py" | "rust" | "rs" | "c" | "cpp" | "go" | "java" | "code" | "html"
         | "css" | "vue" | "svelte" | "source" => IconGlyph::Code,
-        "book" | "markdown" | "md" | "readme" | "docs" | "document" | "notebook" => IconGlyph::Book,
-        "image" | "img" | "png" | "jpg" | "jpeg" | "svg" | "gif" | "photo" | "picture" => {
-            IconGlyph::Image
-        }
+        "book" | "book-open" | "markdown" | "md" | "readme" | "docs" | "document" | "notebook"
+        | "journal" | "diary" | "wiki" | "article" | "note" => IconGlyph::Book,
+        "image" | "img" | "png" | "jpg" | "jpeg" | "svg" | "gif" | "photo" | "picture"
+        | "camera" | "video" | "movie" | "film" | "media" => IconGlyph::Image,
         "database" | "db" | "mysql" | "postgres" | "postgresql" | "sql" | "sqlite" | "redis"
-        | "mongo" | "mongodb" => IconGlyph::Data,
+        | "mongo" | "mongodb" | "table" | "spreadsheet" | "excel" | "csv" | "chart" | "graph"
+        | "analytics" | "metrics" | "stats" => IconGlyph::Data,
         "gear" | "settings" | "config" | "configuration" | "docker" | "package" | "npm"
-        | "yaml" | "yml" | "toml" | "json" | "lock" => IconGlyph::Config,
-        "user" | "person" | "account" | "profile" | "people" | "team" => IconGlyph::User,
-        "git" | "branch" | "merge" | "commit" => IconGlyph::Git,
-        "terminal" | "shell" | "bash" | "console" | "command" | "cli" => IconGlyph::Terminal,
-        "star" | "favorite" | "bookmark" | "wallet" | "tag" | "label" => IconGlyph::Star,
+        | "yaml" | "yml" | "toml" | "json" | "plugin" | "extension" | "module" | "build"
+        | "cmake" | "make" | "gradle" | "maven" | "cargo" | "install" | "setup" | "tools"
+        | "wrench" => IconGlyph::Config,
+        "user" | "person" | "account" | "profile" | "people" | "users" | "team" | "group"
+        | "groups" | "author" | "owner" => IconGlyph::User,
+        "git" | "branch" | "merge" | "commit" | "pull-request" | "pr" | "source-control"
+        | "clone" | "repo" | "repository" => IconGlyph::Git,
+        "terminal" | "shell" | "bash" | "console" | "command" | "cli" | "powershell" | "cmd"
+        | "prompt" | "zsh" | "fish" => IconGlyph::Terminal,
+        "star" | "favorite" | "bookmark" | "wallet" | "tag" | "label" | "rating" | "award"
+        | "medal" | "trophy" | "badge" | "pin" => IconGlyph::Star,
+        "cloud" | "clouds" | "aws" | "azure" | "gcp" | "google-cloud" | "kubernetes" | "k8s"
+        | "server" | "serverless" => IconGlyph::Cloud,
+        "lock" | "locked" | "unlock" | "security" | "shield" | "key" | "password" | "auth"
+        | "authentication" | "private" | "privacy" | "encrypted" => IconGlyph::Lock,
+        "mail" | "email" | "envelope" | "inbox" | "message" | "newsletter" | "send" => {
+            IconGlyph::Mail
+        }
+        "calendar" | "date" | "event" | "schedule" | "appointment" | "today" => IconGlyph::Calendar,
         _ => IconGlyph::Unknown,
     }
 }
@@ -3504,13 +3523,20 @@ mod tests {
             ("material-icon-theme:react-ts", IconGlyph::Code),
             ("fa fa-book", IconGlyph::Book),
             ("fa:user", IconGlyph::User),
+            ("material-icon-theme:folder-open", IconGlyph::Folder),
             ("material-icon-theme:docker", IconGlyph::Config),
+            ("fa:cloud", IconGlyph::Cloud),
+            ("logos:kubernetes", IconGlyph::Cloud),
+            ("fa:lock", IconGlyph::Lock),
+            ("fa:envelope", IconGlyph::Mail),
+            ("fa:calendar", IconGlyph::Calendar),
+            ("material-icon-theme:table", IconGlyph::Data),
             ("custom:thing", IconGlyph::Unknown),
         ] {
             assert_eq!(icon_glyph(name), glyph, "{name}");
         }
         let tree = scene(
-            "---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n    src/ icon(folder)\n    main.rs icon(logos:rust)\n    README.md icon(fa fa-book)\n    data.db icon(database)\n    image.png icon(image)\n    user.txt icon(fa:user)\n    custom.xyz icon(custom:thing)\n",
+            "---\nconfig:\n  treeView:\n    showIcons: true\n---\ntreeView\n    src/ icon(folder)\n    main.rs icon(logos:rust)\n    README.md icon(fa fa-book)\n    data.db icon(database)\n    image.png icon(image)\n    user.txt icon(fa:user)\n    deploy.yml icon(fa:cloud)\n    secrets.env icon(fa:lock)\n    inbox icon(fa:envelope)\n    release icon(fa:calendar)\n    custom.xyz icon(custom:thing)\n",
         );
         let laid = layout::layout(
             &tree,
@@ -3915,8 +3941,14 @@ mod tests {
         let icon = render("usecase\nactor Icon(\"Icon\")@{ icon: \"fa:user\" }\n");
         assert!(icon.contains("<rect"), "{icon}");
         assert!(
-            !icon.contains("<circle"),
-            "icon actor paints frame alone: {icon}"
+            icon.contains("<circle"),
+            "icon actor paints the built-in glyph inside its frame: {icon}"
+        );
+        let external = render("usecase\nactor External(\"External\")@{ icon: \"custom:thing\" }\n");
+        assert!(external.contains("<rect"), "{external}");
+        assert!(
+            !external.contains("<circle"),
+            "unknown external icon actor keeps the frame-only fallback: {external}"
         );
         let awesome = render("usecase\nactor Awesome(\"Awesome\")@{ type: awesome }\n");
         assert!(

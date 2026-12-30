@@ -1347,6 +1347,29 @@ fn next_engine_renders_usecase_actors_boundaries_json_and_notes_with_real_fonts(
 }
 
 #[test]
+fn next_engine_paints_usecase_icon_actor_builtin_glyph() {
+    let mut make = crate::ui::editor::document::real_layout();
+    let builtin = super::mermaid(
+        "usecase\nactor Icon(\"Icon\")@{ icon: \"fa:user\" }\n",
+        400.0,
+        false,
+        &mut make,
+    )
+    .expect("Next usecase icon actor");
+    let fallback = super::mermaid(
+        "usecase\nactor Icon(\"Icon\")@{ icon: \"custom:thing\" }\n",
+        400.0,
+        false,
+        &mut make,
+    )
+    .expect("Next usecase external icon actor");
+    assert!(
+        count_paths(&builtin.items) > count_paths(&fallback.items),
+        "built-in icon actor paints its glyph inside the frame"
+    );
+}
+
+#[test]
 fn next_engine_renders_swimlane_lanes_and_handoffs_with_real_fonts() {
     let source = "---\ntitle: \"Support flow\"\n---\nswimlane LR\n  accTitle: Escalation\n  subgraph Customer\n    request[Request service]\n    receive[Receive update]\n  end\n  subgraph Support\n    triage[Triage request]\n    answer[Send answer]\n  end\n  subgraph Engineering\n    investigate[Investigate issue]\n    fix[Prepare fix]\n  end\n  request --> triage\n  triage -->|Known issue| answer\n  triage -->|Needs code change| investigate\n  investigate --> fix --> answer\n  answer --> receive\n";
     let mut make = crate::ui::editor::document::real_layout();
