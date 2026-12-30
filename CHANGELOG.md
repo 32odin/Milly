@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Flowchart style/linkStyle paint:** `classDef`/`class`/`style`
+  resolve fill/stroke token hues for Flowchart nodes and subgraphs with
+  default/multi-class/direct precedence, and `linkStyle default`/edge-index
+  directives override edge line hues in SVG/native; tests/docs updated.
 - **Mermaid Flowchart Markdown labels:** Markdown strings clean `*`/`**`
   markers and `<br>` line breaks in Flowchart node and edge labels while
   plain/unquoted labels remain literal; tests and official fixture/docs

@@ -870,6 +870,33 @@ fn next_engine_renders_treeview_icons_highlights_and_descriptions_with_real_font
 }
 
 #[test]
+fn flowchart_style_and_link_style_paint_use_resolved_hues() {
+    let drawing = draw(
+        "flowchart LR\n    A[One] --> B[Two] --> C[Three]\n    classDef hot fill:#f80,stroke:#c33\n    class A hot\n    style B stroke:#16a34a\n    linkStyle 0 stroke:#f80\n",
+        900.0,
+    )
+    .unwrap();
+    use crate::ui::editor::embed::panel::Tone as Hue;
+    use crate::ui::editor::embed::shade::{Look, Shade};
+    let has_stroke = |hue: Hue| {
+        drawing.items.iter().any(|item| {
+            matches!(
+                item,
+                Item::Path(_, Paint::Shade(Shade { hue: found, look: Look::Line(None), .. }), _)
+                    if *found == hue
+            ) || matches!(
+                item,
+                Item::Path(_, Paint::Shade(Shade { hue: found, rim: true, .. }), Some(_))
+                    if *found == hue
+            )
+        })
+    };
+    assert!(has_stroke(Hue::Danger), "class stroke should use danger hue");
+    assert!(has_stroke(Hue::Success), "direct style stroke should use success hue");
+    assert!(has_stroke(Hue::Warning), "linkStyle stroke should use warning hue");
+}
+
+#[test]
 fn flowchart_min_length_links_reserve_extra_rank_in_native_layout() {
     let short = draw(
         "flowchart TD\n    A[One] --> B[Two]\n    B --> C[Three]\n    A --> C\n",

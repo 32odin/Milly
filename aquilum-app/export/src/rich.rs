@@ -400,13 +400,15 @@ mod tests {
 
     #[test]
     fn mermaid_svg_uses_the_next_model_for_every_family() {
-        let source = "flowchart LR\n    A[\"`**One**`\"] --> B[Two]";
+        let source = "flowchart LR\n    A[\"`**One**`\"] --> B[Two]\n    classDef hot fill:#f80,stroke:#c33\n    class A hot\n    style B stroke:#16a34a\n    linkStyle 0 stroke:#f80";
         let next = mermaid_svg_with(source, &colors(), 16.0).expect("next svg");
         assert!(
             next.contains("role=\"img\"")
                 && next.contains(">One</text>")
                 && !next.contains("**One**")
-                && next.contains("linearGradient"),
+                && next.contains("#ccffcc")
+                && next.contains("#ffcccc")
+                && next.contains("#ffd9b3"),
             "{next}"
         );
 

@@ -1151,7 +1151,7 @@ pub fn parse(source: &str) -> Option<Scene> {
     };
     let mut open_groups: Vec<String> = Vec::new();
     let mut edge_ids: BTreeSet<String> = BTreeSet::new();
-    let mut class_assignments: Vec<(Vec<String>, String)> = Vec::new();
+    let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut in_accessibility_block = false;
     let mut accessibility_lines: Vec<String> = Vec::new();
     for statement in statements.iter().skip(1) {
@@ -1241,18 +1241,32 @@ pub fn parse(source: &str) -> Option<Scene> {
             parse_chain(statement, &mut scene, &open_groups, &mut edge_ids);
         }
     }
-    for (ids, class) in class_assignments {
+    for (ids, classes) in class_assignments {
         for id in ids {
-            if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == id)
-                && !node.classes.contains(&class)
-            {
-                node.classes.push(class.clone());
+            if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == id) {
+                for class in &classes {
+                    if !node.classes.contains(class) {
+                        node.classes.push(class.clone());
+                    }
+                }
+            } else if let Some(group) = scene.groups.iter_mut().find(|group| group.id == id) {
+                let entry = group.metadata.entry("classes".to_owned()).or_default();
+                for class in &classes {
+                    if !entry.split(',').any(|item| item == class) {
+                        if !entry.is_empty() {
+                            entry.push(',');
+                        }
+                        entry.push_str(class);
+                    }
+                }
             }
         }
     }
+    apply_flowchart_link_styles(&mut scene);
     if scene.family == "swimlane" {
         normalize_swimlanes(&mut scene);
     }
+    apply_flowchart_styles(&mut scene);
     Some(scene)
 }
 
@@ -1781,6 +1795,31 @@ fn unquote(text: &str) -> String {
 
 /// Maps a CSS hex color (or grayscale/unknown) to one of the six shared
 /// semantic hue slots: accent, info, warning, success, idea, danger.
+pub(crate) fn style_hues(declarations: &[(String, String)]) -> (Option<usize>, Option<usize>) {
+    let mut fill = None;
+    let mut stroke = None;
+    for (key, value) in declarations {
+        match key.to_ascii_lowercase().as_str() {
+            "fill" | "color" if fill.is_none() => fill = color_hue(value),
+            "stroke" => stroke = color_hue(value),
+            _ => {}
+        }
+    }
+    (fill, stroke)
+}
+
+pub(crate) fn merge_style(
+    target: &mut (Option<usize>, Option<usize>),
+    source: (Option<usize>, Option<usize>),
+) {
+    if source.0.is_some() {
+        target.0 = source.0;
+    }
+    if source.1.is_some() {
+        target.1 = source.1;
+    }
+}
+
 pub(crate) fn color_hue(text: &str) -> Option<usize> {
     let raw = text
         .trim()
@@ -1937,14 +1976,17 @@ fn parse_subgraph(rest: &str, index: usize) -> (String, String) {
 fn parse_class_def(rest: &str, defs: &mut BTreeMap<String, Vec<(String, String)>>) {
     let rest = rest.trim();
     let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-    let name = &rest[..name_end];
-    if name.is_empty() {
-        return;
+    let parsed = declarations(&rest[name_end..]);
+    for name in rest[..name_end]
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+    {
+        defs.insert(name.to_owned(), parsed.clone());
     }
-    defs.insert(name.to_owned(), declarations(&rest[name_end..]));
 }
 
-fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String)>) {
+fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, Vec<String>)>) {
     let rest = rest.trim();
     let words: Vec<&str> = rest.split_whitespace().collect();
     if words.len() < 2 {
@@ -1956,8 +1998,107 @@ fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, String
         .map(|id| id.trim().to_owned())
         .filter(|id| !id.is_empty())
         .collect::<Vec<_>>();
-    if !ids.is_empty() {
-        assignments.push((ids, words[words.len() - 1].to_owned()));
+    let classes = words[words.len() - 1]
+        .split(',')
+        .map(|class| class.trim().to_owned())
+        .filter(|class| !class.is_empty())
+        .collect::<Vec<_>>();
+    if !ids.is_empty() && !classes.is_empty() {
+        assignments.push((ids, classes));
+    }
+}
+
+fn apply_flowchart_styles(scene: &mut Scene) {
+    let class_styles: BTreeMap<String, (Option<usize>, Option<usize>)> = scene
+        .class_defs
+        .iter()
+        .map(|(name, declarations)| (name.clone(), style_hues(declarations)))
+        .collect();
+    let mut direct_styles: BTreeMap<String, (Option<usize>, Option<usize>)> = BTreeMap::new();
+    for style in &scene.styles {
+        let entry = direct_styles.entry(style.selector.clone()).or_default();
+        merge_style(entry, style_hues(&style.declarations));
+    }
+    let default_style = class_styles.get("default").copied().unwrap_or_default();
+    let resolve = |id: &str, classes: &[String]| {
+        let mut style = default_style;
+        for class in classes {
+            if let Some(&class_style) = class_styles.get(class) {
+                merge_style(&mut style, class_style);
+            }
+        }
+        if let Some(&direct) = direct_styles.get(id) {
+            merge_style(&mut style, direct);
+        }
+        style
+    };
+    for node in &mut scene.nodes {
+        let style = resolve(&node.id, &node.classes);
+        if let Some(hue) = style.0 {
+            node.metadata
+                .insert("style_hue".to_owned(), hue.to_string());
+        }
+        if let Some(stroke) = style.1 {
+            node.metadata
+                .insert("style_stroke_hue".to_owned(), stroke.to_string());
+        }
+    }
+    for group in &mut scene.groups {
+        let classes: Vec<String> = group
+            .metadata
+            .get("classes")
+            .map(|classes| {
+                classes
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|class| !class.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let style = resolve(&group.id, &classes);
+        if let Some(hue) = style.0 {
+            group
+                .metadata
+                .insert("style_hue".to_owned(), hue.to_string());
+        }
+        if let Some(stroke) = style.1 {
+            group
+                .metadata
+                .insert("style_stroke_hue".to_owned(), stroke.to_string());
+        }
+    }
+}
+
+fn apply_flowchart_link_styles(scene: &mut Scene) {
+    let directives = scene.directives.clone();
+    for directive in directives {
+        let Some(rest) = directive.strip_prefix("linkStyle ") else {
+            continue;
+        };
+        let rest = rest.trim();
+        let Some((target, body)) = rest.split_once(char::is_whitespace) else {
+            continue;
+        };
+        let (fill, stroke) = style_hues(&declarations(body.trim()));
+        let Some(hue) = stroke.or(fill) else {
+            continue;
+        };
+        let value = hue.to_string();
+        if target.eq_ignore_ascii_case("default") {
+            for edge in &mut scene.edges {
+                edge.metadata.insert("line_hue".to_owned(), value.clone());
+            }
+            continue;
+        }
+        for index in target
+            .split(',')
+            .filter_map(|part| part.trim().parse::<usize>().ok())
+        {
+            if let Some(edge) = scene.edges.get_mut(index) {
+                edge.metadata.insert("line_hue".to_owned(), value.clone());
+            }
+        }
     }
 }
 
@@ -2792,6 +2933,75 @@ mod tests {
         assert_eq!(node("A").label, "Bold and Italic\nnext");
         assert_eq!(node("B").label, "**Literal**");
         assert_eq!(scene.edges[0].label.as_deref(), Some("edge label"));
+    }
+
+    #[test]
+    fn flowchart_style_class_and_link_style_paint_resolve_token_hues() {
+        let scene = scene(
+            "flowchart LR\n    subgraph cluster[\"Cluster\"]\n        A[One] --> B[Two] --> C[Three]\n    end\n    classDef hot fill:#f80,stroke:#c33\n    class A,cluster hot\n    style C fill:#00f,stroke:#16a34a\n    linkStyle default stroke:#f80\n    linkStyle 1 stroke:#16a34a\n",
+        );
+        let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
+        assert_eq!(
+            node("A").metadata.get("style_hue").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            node("A")
+                .metadata
+                .get("style_stroke_hue")
+                .map(String::as_str),
+            Some("5")
+        );
+        assert!(!node("B").metadata.contains_key("style_hue"));
+        assert_eq!(
+            node("C").metadata.get("style_hue").map(String::as_str),
+            Some("0")
+        );
+        assert_eq!(
+            node("C")
+                .metadata
+                .get("style_stroke_hue")
+                .map(String::as_str),
+            Some("3")
+        );
+        let cluster = scene
+            .groups
+            .iter()
+            .find(|group| group.id == "cluster")
+            .unwrap();
+        assert_eq!(
+            cluster.metadata.get("style_hue").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            cluster.metadata.get("style_stroke_hue").map(String::as_str),
+            Some("5")
+        );
+        assert_eq!(
+            scene.edges[0].metadata.get("line_hue").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            scene.edges[1].metadata.get("line_hue").map(String::as_str),
+            Some("3")
+        );
+        let laid = layout::layout(
+            &scene,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let group = laid
+            .groups
+            .iter()
+            .find(|group| group.id == "cluster")
+            .unwrap();
+        assert_eq!(group.hue, Some(2));
+        assert_eq!(group.stroke_hue, Some(5));
+        let svg = svg::to_svg(&scene, &laid, &svg::SvgTheme::default());
+        assert!(svg.contains("stroke=\"#dc2626\""), "{svg}");
+        assert!(svg.contains("stroke=\"#16a34a\""), "{svg}");
+        assert!(svg.contains("#d97706"), "{svg}");
+        assert!(!svg.contains("linearGradient"), "{svg}");
     }
 
     #[test]

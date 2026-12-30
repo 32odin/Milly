@@ -62,6 +62,11 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Flowchart Markdown labels: Markdown strings clean `*`/`**` markers
     and `<br>` in node and edge labels while plain/unquoted labels stay
     literal; parser/export/official fixture tests and docs updated.
+  - [x] Flowchart styles/classes/linkStyle: `classDef`/`class`/`style`
+    resolve fill/stroke token hues for nodes and subgraphs (default,
+    multi-class and direct precedence) and `linkStyle default`/index selectors
+    apply edge line hues in SVG/native; parser/layout/SVG/native/export tests
+    and docs updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

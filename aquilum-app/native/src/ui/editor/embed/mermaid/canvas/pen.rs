@@ -61,7 +61,8 @@ impl Pen {
     pub(super) fn paint(self, fill: Option<Paint>) -> Paint {
         let rimmed = |look: Look| look.rimmed();
         match (self.tone, fill) {
-            (Tone::Ink(_) | Tone::Role(..) | Tone::Panel(_), Some(Paint::Shade(s))) if rimmed(s.look) => Paint::Shade(Shade { rim: true, ..s }),
+            (Tone::Ink(hue), Some(Paint::Shade(s))) if rimmed(s.look) => Paint::Shade(Shade { hue, rim: true, ..s }),
+            (Tone::Role(..) | Tone::Panel(_), Some(Paint::Shade(s))) if rimmed(s.look) => Paint::Shade(Shade { rim: true, ..s }),
             (Tone::Ink(hue), _) => Paint::Shade(Shade {
                 hue,
                 look: Look::Line(self.to.filter(|_| super::super::style::appearance().gradients)),

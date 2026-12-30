@@ -2533,12 +2533,13 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     if edge.points.len() < 2 || edge.style == EdgeStyle::Invisible {
         return;
     }
-    let c4_line = edge
+    let line_override = edge
         .metadata
         .get("c4_line_hue")
+        .or_else(|| edge.metadata.get("line_hue"))
         .and_then(|value| value.parse::<usize>().ok())
         .map(quadrant_hue);
-    let stroke_hue = c4_line.unwrap_or(from_hue);
+    let stroke_hue = line_override.unwrap_or(from_hue);
     let points = canvas_points(&edge.points);
     let tone = Tone::Ink(stroke_hue);
     let pen = match edge.style {
@@ -2547,7 +2548,7 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         EdgeStyle::Solid | EdgeStyle::Invisible => Pen::new(tone, LINK),
     }
     .edge()
-    .towards(if c4_line.is_some() { None } else { to_hue });
+    .towards(if line_override.is_some() { None } else { to_hue });
     canvas.shape(connector_bezier(&edge.points), None, Some(pen.softened()));
     let end = *points.last().unwrap();
     match edge.end {
@@ -4253,7 +4254,13 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         .nodes
         .iter()
         .map(|node| {
-            if usecase {
+            if let Some(hue) = node
+                .metadata
+                .get("style_hue")
+                .and_then(|hue| hue.parse::<usize>().ok())
+            {
+                quadrant_hue(hue)
+            } else if usecase {
                 usecase_hue(node)
             } else if requirement {
                 requirement_node_hue(node)
@@ -4330,7 +4337,12 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             continue;
         }
         let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h);
-        let border = Some(Pen::border(Tone::Ink(hue)));
+        let stroke_hue = placed
+            .metadata
+            .get("style_stroke_hue")
+            .and_then(|hue| hue.parse::<usize>().ok())
+            .map_or(hue, quadrant_hue);
+        let border = Some(Pen::border(Tone::Ink(stroke_hue)));
         paint_node_shape(&mut canvas, rect, placed.shape, hue, border);
         canvas.label(Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold());
     }

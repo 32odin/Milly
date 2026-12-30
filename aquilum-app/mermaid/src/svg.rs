@@ -1091,6 +1091,13 @@ fn svg_node_color<'a>(node: &PlacedNode, theme: &'a SvgTheme) -> &'a str {
     if let Some(kind) = node.metadata.get("af_kind") {
         return agentflow_color(kind, theme);
     }
+    if let Some(hue) = node
+        .metadata
+        .get("style_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+    {
+        return quadrant_color(hue, theme);
+    }
     if let Some(kind) = node.metadata.get("uc_kind") {
         if let Some(hue) = node
             .metadata
@@ -4618,7 +4625,13 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
     } else {
         &theme.surface
     };
-    let stroke = escape(&theme.border);
+    let node_color = svg_node_color(node, theme);
+    let stroke_color = node
+        .metadata
+        .get("style_stroke_hue")
+        .and_then(|hue| hue.parse::<usize>().ok())
+        .map(|hue| quadrant_color(hue, theme).to_owned());
+    let stroke = escape(stroke_color.as_deref().unwrap_or(node_color));
     match node.shape {
         Shape::Circle | Shape::DoubleCircle => {
             let (cx, cy, r) = (
@@ -4766,7 +4779,7 @@ fn node_svg(node: &PlacedNode, theme: &SvgTheme, out: &mut String) {
         "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>",
         node.x + node.w / 2.0,
         node.y + node.h / 2.0,
-        escape(&theme.text),
+        escape(node_color),
         escape(&node.label.replace('\n', " "))
     );
 }
@@ -4925,13 +4938,14 @@ fn edge_svg(
     } else {
         1.5
     }) * theme.appearance.line_scale;
-    let c4_line = edge
+    let line_override = edge
         .metadata
         .get("c4_line_hue")
+        .or_else(|| edge.metadata.get("line_hue"))
         .and_then(|value| value.parse::<usize>().ok())
         .map(|hue| quadrant_color(hue, theme).to_owned());
-    let line_color = c4_line.as_deref().unwrap_or(from_color);
-    let stroke = if c4_line.is_none() && theme.appearance.gradients {
+    let line_color = line_override.as_deref().unwrap_or(from_color);
+    let stroke = if line_override.is_none() && theme.appearance.gradients {
         let gradient = format!("edge-{index}");
         let first = edge.points[0];
         let last = *edge.points.last().unwrap();

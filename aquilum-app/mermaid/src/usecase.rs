@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, Style, color_hue};
+use crate::{
+    Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, Style, merge_style, style_hues,
+};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
@@ -943,31 +945,6 @@ fn parse_class_assignment(rest: &str, assignments: &mut Vec<(Vec<String>, Vec<St
         .collect::<Vec<_>>();
     if !ids.is_empty() && !classes.is_empty() {
         assignments.push((ids, classes));
-    }
-}
-
-fn style_hues(declarations: &[(String, String)]) -> (Option<usize>, Option<usize>) {
-    let mut fill = None;
-    let mut stroke = None;
-    for (key, value) in declarations {
-        match key.to_ascii_lowercase().as_str() {
-            "fill" | "color" if fill.is_none() => fill = color_hue(value),
-            "stroke" => stroke = color_hue(value),
-            _ => {}
-        }
-    }
-    (fill, stroke)
-}
-
-fn merge_style(
-    target: &mut (Option<usize>, Option<usize>),
-    source: (Option<usize>, Option<usize>),
-) {
-    if source.0.is_some() {
-        target.0 = source.0;
-    }
-    if source.1.is_some() {
-        target.1 = source.1;
     }
 }
 
