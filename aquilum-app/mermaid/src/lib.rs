@@ -4912,7 +4912,7 @@ mod tests {
     #[test]
     fn parses_c4_elements_boundaries_relations_styles_and_layout() {
         let model = scene(
-            "C4Container\n    title Container diagram\n    Person(customer, \"Customer\", \"A customer\")\n    System_Boundary(c1, \"Banking\") {\n        Container(web, \"Web App\", \"Java\", \"Delivers\")\n        ContainerDb(db, \"Database\", \"SQL\", \"Stores\")\n        System_Boundary(inner, \"Inner\") {\n            Component(comp, \"Comp\", \"Rust\", \"Component desc\")\n        }\n    }\n    Person_Ext(ext, \"External\")\n    Rel(customer, web, \"Uses\", \"HTTPS\")\n    BiRel(web, db, \"Reads\")\n    Rel_Back(ext, web, \"Calls\")\n    UpdateElementStyle(web, $bgColor=\"#ff0000\", $borderColor=\"#0000ff\")\n",
+            "C4Container\n    title Container diagram\n    Person(customer, \"Customer\", \"A customer\")\n    System_Boundary(c1, \"Banking\") {\n        Container(web, \"Web App\", \"Java\", \"Delivers\")\n        ContainerDb(db, \"Database\", \"SQL\", \"Stores\")\n        System_Boundary(inner, \"Inner\") {\n            Component(comp, \"Comp\", \"Rust\", \"Component desc\")\n        }\n    }\n    Person_Ext(ext, \"External\")\n    Rel(customer, web, \"Uses\", \"HTTPS\")\n    BiRel(web, db, \"Reads\")\n    Rel_Back(ext, web, \"Calls\")\n    UpdateElementStyle(web, $bgColor=\"#ff0000\", $borderColor=\"#0000ff\")\n    UpdateRelStyle(customer, web, $textColor=\"#00aa00\", $lineColor=\"#ff0000\", $offsetX=\"12\", $offsetY=\"-8\")\n    UpdateLayoutConfig($c4ShapeInRow=\"2\", $c4BoundaryInRow=\"1\")\n",
         );
         assert_eq!(model.family, "c4");
         assert_eq!(model.title.as_deref(), Some("Container diagram"));
@@ -4985,6 +4985,30 @@ mod tests {
         assert_eq!(rel.label.as_deref(), Some("Uses [HTTPS]"));
         assert_eq!(rel.start, End::None);
         assert_eq!(rel.end, End::Arrow);
+        assert_eq!(
+            rel.metadata.get("c4_text_hue").map(String::as_str),
+            Some("3")
+        );
+        assert_eq!(
+            rel.metadata.get("c4_line_hue").map(String::as_str),
+            Some("5")
+        );
+        assert_eq!(
+            rel.metadata.get("c4_offset_x").map(String::as_str),
+            Some("12")
+        );
+        assert_eq!(
+            rel.metadata.get("c4_offset_y").map(String::as_str),
+            Some("-8")
+        );
+        assert_eq!(
+            model.metadata.get("c4_shape_in_row").map(String::as_str),
+            Some("2")
+        );
+        assert_eq!(
+            model.metadata.get("c4_boundary_in_row").map(String::as_str),
+            Some("1")
+        );
         let bi = model
             .edges
             .iter()
@@ -5013,6 +5037,33 @@ mod tests {
                 .iter()
                 .all(|node| node.w >= 120.0 && node.h >= 44.0)
         );
+        let web_center = laid
+            .nodes
+            .iter()
+            .find(|node| node.id == "web")
+            .map(|node| (node.x + node.w * 0.5, node.y + node.h * 0.5))
+            .unwrap();
+        let db_center = laid
+            .nodes
+            .iter()
+            .find(|node| node.id == "db")
+            .map(|node| (node.x + node.w * 0.5, node.y + node.h * 0.5))
+            .unwrap();
+        let comp_center = laid
+            .nodes
+            .iter()
+            .find(|node| node.id == "comp")
+            .map(|node| (node.x + node.w * 0.5, node.y + node.h * 0.5))
+            .unwrap();
+        assert!(
+            (web_center.1 - db_center.1).abs() < 0.01,
+            "two shapes per row share a row"
+        );
+        assert!(web_center.0 < db_center.0);
+        assert!(
+            comp_center.1 > web_center.1,
+            "third shape wraps to the next row"
+        );
         let svg = svg::to_svg(&model, &laid, &svg::SvgTheme::default());
         for expected in [
             "Container diagram",
@@ -5035,6 +5086,62 @@ mod tests {
         ] {
             assert!(svg.contains(expected), "c4 svg missing {expected:?}: {svg}");
         }
+        assert!(
+            svg.contains("#16a34a"),
+            "UpdateRelStyle text color is applied: {svg}"
+        );
+        assert!(
+            svg.contains("#dc2626"),
+            "UpdateRelStyle line color is applied: {svg}"
+        );
+
+        let plain_model = scene(
+            "C4Container\n    Person(customer, \"Customer\", \"A customer\")\n    Container(web, \"Web App\", \"Java\", \"Delivers\")\n    Rel(customer, web, \"Uses\", \"HTTPS\")\n",
+        );
+        let styled_model = scene(
+            "C4Container\n    Person(customer, \"Customer\", \"A customer\")\n    Container(web, \"Web App\", \"Java\", \"Delivers\")\n    Rel(customer, web, \"Uses\", \"HTTPS\")\n    UpdateRelStyle(customer, web, \"#00aa00\", \"#ff0000\", \"12\", \"-8\")\n",
+        );
+        let plain = layout::layout(
+            &plain_model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let styled = layout::layout(
+            &styled_model,
+            &mut layout::approx_measure,
+            layout::Options::default(),
+        );
+        let label_at = |laid: &layout::Layout| {
+            laid.edges
+                .iter()
+                .find(|edge| edge.from == "customer" && edge.to == "web")
+                .and_then(|edge| edge.label_at)
+                .unwrap()
+        };
+        let (plain_at, styled_at) = (label_at(&plain), label_at(&styled));
+        assert!((styled_at.x - plain_at.x - 12.0).abs() < 0.01);
+        assert!((styled_at.y - plain_at.y + 8.0).abs() < 0.01);
+
+        let boundary_rows = |count: &str| {
+            let source = format!(
+                "C4Context\n    Enterprise_Boundary(b1, \"B1\") {{\n        System(a, \"A\", \"desc\")\n    }}\n    Enterprise_Boundary(b2, \"B2\") {{\n        System(b, \"B\", \"desc\")\n    }}\n    UpdateLayoutConfig($c4BoundaryInRow=\"{count}\")\n"
+            );
+            let model = scene(&source);
+            let laid = layout::layout(
+                &model,
+                &mut layout::approx_measure,
+                layout::Options::default(),
+            );
+            let center = |id: &str| {
+                let node = laid.nodes.iter().find(|node| node.id == id).unwrap();
+                (node.x + node.w * 0.5, node.y + node.h * 0.5)
+            };
+            (center("a"), center("b"))
+        };
+        let (a, b) = boundary_rows("1");
+        assert!((a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() > 1.0);
+        let (a, b) = boundary_rows("2");
+        assert!((a.1 - b.1).abs() < 0.01 && (a.0 - b.0).abs() > 1.0);
 
         let dynamic = scene(
             "C4Dynamic\n    title Dynamic diagram\n    Component(a, \"Component A\", \"Tech\", \"Description\")\n    Component(b, \"Component B\", \"Tech\", \"Description\")\n    RelIndex(1, a, b, \"Calls\")\n",

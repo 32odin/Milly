@@ -2516,27 +2516,33 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
     if edge.points.len() < 2 || edge.style == EdgeStyle::Invisible {
         return;
     }
+    let c4_line = edge
+        .metadata
+        .get("c4_line_hue")
+        .and_then(|value| value.parse::<usize>().ok())
+        .map(quadrant_hue);
+    let stroke_hue = c4_line.unwrap_or(from_hue);
     let points = canvas_points(&edge.points);
-    let tone = Tone::Ink(from_hue);
+    let tone = Tone::Ink(stroke_hue);
     let pen = match edge.style {
         EdgeStyle::Dotted => Pen::new(tone, LINK).dashed(),
         EdgeStyle::Thick => Pen::new(tone, style::LINK_THICK),
         EdgeStyle::Solid | EdgeStyle::Invisible => Pen::new(tone, LINK),
     }
     .edge()
-    .towards(to_hue);
+    .towards(if c4_line.is_some() { None } else { to_hue });
     canvas.shape(connector_bezier(&edge.points), None, Some(pen.softened()));
     let end = *points.last().unwrap();
     match edge.end {
-        End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, false),
-        End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], from_hue, true),
+        End::Arrow => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], stroke_hue, false),
+        End::Triangle => arrowhead(canvas, edge.points[edge.points.len() - 1], edge.points[edge.points.len() - 2], stroke_hue, true),
         End::Circle => canvas.shape(masonry::kurbo::Circle::new(end, style::MARKER_RADIUS), Some(Tone::Editor), Some(pen)),
         End::Cross => cross_marker(canvas, end, pen, None),
         End::None => {}
     }
     match edge.start {
-        End::Arrow => arrowhead(canvas, edge.points[0], edge.points[1], from_hue, false),
-        End::Triangle => arrowhead(canvas, edge.points[0], edge.points[1], from_hue, true),
+        End::Arrow => arrowhead(canvas, edge.points[0], edge.points[1], stroke_hue, false),
+        End::Triangle => arrowhead(canvas, edge.points[0], edge.points[1], stroke_hue, true),
         End::Circle => {
             canvas.shape(
                 masonry::kurbo::Circle::new(points[0], style::MARKER_RADIUS),
@@ -2569,7 +2575,13 @@ fn edge(canvas: &mut Canvas, edge: &milly_mermaid::layout::RoutedEdge, from_hue:
         let text = single(label);
         let (first, last) = (edge.points[0], *edge.points.last().unwrap());
         let lift = if (last.x - first.x).abs() >= (last.y - first.y).abs() { style::CHIP * 1.4 } else { 0.0 };
-        canvas.chip(masonry::kurbo::Point::new(at.x, at.y - lift), &text, from_hue);
+        let label_hue = edge
+            .metadata
+            .get("c4_text_hue")
+            .and_then(|value| value.parse::<usize>().ok())
+            .map(quadrant_hue)
+            .unwrap_or(from_hue);
+        canvas.chip(masonry::kurbo::Point::new(at.x, at.y - lift), &text, label_hue);
     }
 }
 

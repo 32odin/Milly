@@ -4854,7 +4854,13 @@ fn edge_svg(
     } else {
         1.5
     }) * theme.appearance.line_scale;
-    let stroke = if theme.appearance.gradients {
+    let c4_line = edge
+        .metadata
+        .get("c4_line_hue")
+        .and_then(|value| value.parse::<usize>().ok())
+        .map(|hue| quadrant_color(hue, theme).to_owned());
+    let line_color = c4_line.as_deref().unwrap_or(from_color);
+    let stroke = if c4_line.is_none() && theme.appearance.gradients {
         let gradient = format!("edge-{index}");
         let first = edge.points[0];
         let last = *edge.points.last().unwrap();
@@ -4870,7 +4876,7 @@ fn edge_svg(
         );
         format!("url(#{gradient})")
     } else {
-        escape(from_color)
+        escape(line_color)
     };
     let _ = writeln!(
         out,
@@ -4882,12 +4888,12 @@ fn edge_svg(
             out,
             edge.points[0],
             edge.points[1],
-            from_color,
+            line_color,
             false,
             theme,
         ),
         End::Triangle => {
-            svg_arrowhead(out, edge.points[0], edge.points[1], from_color, true, theme)
+            svg_arrowhead(out, edge.points[0], edge.points[1], line_color, true, theme)
         }
         End::Circle => {
             let _ = writeln!(
@@ -4897,7 +4903,7 @@ fn edge_svg(
                 edge.points[0].y,
                 4.0 * theme.appearance.line_scale,
                 escape(&theme.background),
-                escape(from_color)
+                escape(line_color)
             );
         }
         End::Cross => {
@@ -4913,7 +4919,7 @@ fn edge_svg(
                 edge.points[0].y + mark,
                 edge.points[0].x + mark,
                 edge.points[0].y - mark,
-                escape(from_color),
+                escape(line_color),
                 1.5 * theme.appearance.line_scale
             );
         }
@@ -4924,7 +4930,7 @@ fn edge_svg(
             out,
             end,
             edge.points[edge.points.len() - 2],
-            from_color,
+            line_color,
             false,
             theme,
         ),
@@ -4932,7 +4938,7 @@ fn edge_svg(
             out,
             end,
             edge.points[edge.points.len() - 2],
-            from_color,
+            line_color,
             true,
             theme,
         ),
@@ -4944,7 +4950,7 @@ fn edge_svg(
                 end.y,
                 4.0 * theme.appearance.line_scale,
                 escape(&theme.background),
-                escape(from_color)
+                escape(line_color)
             );
         }
         End::Cross => {
@@ -4960,7 +4966,7 @@ fn edge_svg(
                 end.y + mark,
                 end.x + mark,
                 end.y - mark,
-                escape(from_color),
+                escape(line_color),
                 1.5 * theme.appearance.line_scale
             );
         }
@@ -4972,7 +4978,7 @@ fn edge_svg(
             edge.points[0],
             edge.points[1],
             token,
-            from_color,
+            line_color,
             theme,
         );
     }
@@ -4983,17 +4989,23 @@ fn edge_svg(
             edge.points[last],
             edge.points[last - 1],
             token,
-            from_color,
+            line_color,
             theme,
         );
     }
     if let (Some(label), Some(at)) = (&edge.label, edge.label_at) {
+        let label_color = edge
+            .metadata
+            .get("c4_text_hue")
+            .and_then(|value| value.parse::<usize>().ok())
+            .map(|hue| quadrant_color(hue, theme).to_owned());
+        let label_color = label_color.as_deref().unwrap_or(&theme.muted);
         let _ = writeln!(
             out,
             "<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-size=\"{:.1}\">{}</text>",
             at.x,
             at.y - 6.0,
-            escape(&theme.muted),
+            escape(label_color),
             theme.font_size - 3.0,
             escape(label)
         );

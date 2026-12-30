@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid C4 style and layout directives:** `UpdateRelStyle` applies
+  text/line token hues and label offsets (named or positional) in shared
+  layout/SVG/native, and `UpdateLayoutConfig` switches C4 to statement-order
+  grid rows honoring `c4ShapeInRow`/`c4BoundaryInRow`; tests/docs updated.
 - **Mermaid Architecture alignment:** `align row`/`align column` directives
   now place services in a shared row or column before grid sizing, using the
   nearest free cell on collision; layout/tests/docs updated.

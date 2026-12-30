@@ -1540,6 +1540,125 @@ pub fn approx_measure(text: &str, size: f64) -> (f64, f64) {
     (width.max(size), count as f64 * size * 1.4)
 }
 
+type C4GridItem = (bool, Vec<usize>, Vec<Point>, f64, f64);
+
+fn c4_grid_centers(
+    scene: &Scene,
+    sizes: &[(f64, f64)],
+    options: Options,
+) -> (Vec<Point>, f64, f64) {
+    let shape_in_row = scene
+        .metadata
+        .get("c4_shape_in_row")
+        .and_then(|value| value.parse::<f64>().ok())
+        .map_or(4usize, |value| value.round().max(1.0) as usize);
+    let boundary_in_row = scene
+        .metadata
+        .get("c4_boundary_in_row")
+        .and_then(|value| value.parse::<f64>().ok())
+        .map_or(2usize, |value| value.round().max(1.0) as usize);
+    let count = scene.nodes.len();
+    let node_index: HashMap<&str, usize> = scene
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| (node.id.as_str(), index))
+        .collect();
+    let mut top_group: Vec<Option<&str>> = vec![None; count];
+    for group in scene.groups.iter().filter(|group| group.parent.is_none()) {
+        for member in &group.members {
+            if let Some(&index) = node_index.get(member.as_str())
+                && top_group[index].is_none()
+            {
+                top_group[index] = Some(group.id.as_str());
+            }
+        }
+    }
+    let mut items: Vec<C4GridItem> = Vec::new();
+    for group in scene.groups.iter().filter(|group| group.parent.is_none()) {
+        let nodes: Vec<usize> = (0..count)
+            .filter(|&index| top_group[index] == Some(group.id.as_str()))
+            .collect();
+        if nodes.is_empty() {
+            continue;
+        }
+        let mut local = Vec::with_capacity(nodes.len());
+        let mut row_y = 0.0;
+        let mut max_w = 0.0_f64;
+        for chunk in nodes.chunks(shape_in_row) {
+            let row_h = chunk
+                .iter()
+                .map(|&index| sizes[index].1)
+                .fold(0.0, f64::max);
+            let mut x = 0.0;
+            for &index in chunk {
+                local.push(Point::new(x + sizes[index].0 * 0.5, row_y + row_h * 0.5));
+                x += sizes[index].0 + options.node_gap;
+            }
+            max_w = max_w.max(x - options.node_gap);
+            row_y += row_h + options.rank_gap;
+        }
+        items.push((
+            true,
+            nodes,
+            local,
+            max_w,
+            (row_y - options.rank_gap).max(0.0),
+        ));
+    }
+    for index in 0..count {
+        if top_group[index].is_none() {
+            items.push((
+                false,
+                vec![index],
+                vec![Point::new(sizes[index].0 * 0.5, sizes[index].1 * 0.5)],
+                sizes[index].0,
+                sizes[index].1,
+            ));
+        }
+    }
+    items.sort_by_key(|item| item.1.first().copied().unwrap_or(usize::MAX));
+    let mut centers = vec![Point::new(0.0, 0.0); count];
+    let mut y = 0.0;
+    let mut max_w = 0.0_f64;
+    let mut cursor = 0usize;
+    while cursor < items.len() {
+        let start = cursor;
+        let (mut boundaries, mut shapes) = (0usize, 0usize);
+        while cursor < items.len() {
+            if items[cursor].0 {
+                if boundaries >= boundary_in_row {
+                    break;
+                }
+                boundaries += 1;
+            } else {
+                if shapes >= shape_in_row {
+                    break;
+                }
+                shapes += 1;
+            }
+            cursor += 1;
+        }
+        let row = &items[start..cursor];
+        let row_h = row.iter().map(|item| item.4).fold(0.0_f64, f64::max);
+        let mut x = 0.0;
+        for (_, nodes, local, width, _) in row {
+            for (slot, &node) in nodes.iter().enumerate() {
+                centers[node] = Point::new(x + local[slot].x, y + local[slot].y);
+            }
+            x += width + options.node_gap;
+        }
+        max_w = max_w.max(x - options.node_gap);
+        y += row_h + options.rank_gap;
+    }
+    let content_h = (y - options.rank_gap).max(0.0);
+    (
+        centers,
+        max_w + options.margin * 2.0,
+        content_h + options.margin * 2.0,
+    )
+}
+
 pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layout {
     if scene.family == "agentflow" {
         if let Some(value) = scene
@@ -1757,6 +1876,13 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
             }
         }
     }
+    let c4_grid = (scene.family == "c4"
+        && (scene.metadata.contains_key("c4_shape_in_row")
+            || scene.metadata.contains_key("c4_boundary_in_row")))
+    .then(|| c4_grid_centers(scene, &sizes, options));
+    if let Some((grid_centers, _, _)) = &c4_grid {
+        centers = grid_centers.clone();
+    }
 
     let mut placed: Vec<PlacedNode> = scene
         .nodes
@@ -1781,6 +1907,10 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
         .collect();
     let mut width = if vertical { max_cross } else { primary_total } + options.margin * 2.0;
     let mut height = if vertical { primary_total } else { max_cross } + options.margin * 2.0;
+    if let Some((_, grid_w, grid_h)) = &c4_grid {
+        width = *grid_w;
+        height = *grid_h;
+    }
     let mut groups = {
         let by_id: HashMap<&str, usize> = placed
             .iter()
@@ -1839,6 +1969,29 @@ pub fn layout(scene: &Scene, measure: Measure<'_>, mut options: Options) -> Layo
     }
     if matches!(scene.family.as_str(), "c4" | "class" | "state") {
         avoid_edge_label_overlaps(&mut edges, &placed, options.font_size);
+    }
+    if scene.family == "c4" {
+        for edge in &mut edges {
+            let offset_x = edge
+                .metadata
+                .get("c4_offset_x")
+                .and_then(|value| value.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let offset_y = edge
+                .metadata
+                .get("c4_offset_y")
+                .and_then(|value| value.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            if let Some(at) = edge.label_at {
+                let moved = Point::new(at.x + offset_x, at.y + offset_y);
+                edge.label_at = Some(moved);
+                if let Some(label) = &edge.label {
+                    let label_w = label.chars().count() as f64 * options.font_size * 0.62;
+                    width = width.max(moved.x + label_w * 0.5 + options.margin);
+                    height = height.max(moved.y + options.font_size * 2.0 + options.margin);
+                }
+            }
+        }
     }
     // Keep group frames inside the canvas.
     if let Some(min_x) = groups

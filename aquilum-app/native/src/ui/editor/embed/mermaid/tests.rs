@@ -410,6 +410,33 @@ fn gitgraph_commit_labels_rotate_unless_disabled() {
 }
 
 #[test]
+fn c4_relation_style_overrides_reach_native_stroke_and_label_ink() {
+    let source = "C4Context\n    Person(user, \"User\", \"Writes\")\n    System(app, \"App\", \"Runs\")\n    Rel(user, app, \"Uses\")\n    UpdateRelStyle(user, app, $textColor=\"#00aa00\", $lineColor=\"#ff0000\", $offsetX=\"10\", $offsetY=\"-5\")\n";
+    let mut labels = Vec::new();
+    let drawing = mermaid(source, 800.0, false, &mut |spec| {
+        labels.push((spec.text.to_owned(), spec.brush.clone()));
+        Layout::default()
+    })
+    .unwrap();
+    use crate::ui::editor::embed::panel::Tone as Hue;
+    use crate::ui::editor::embed::shade::Look;
+    assert!(
+        drawing.items.iter().any(|item| matches!(
+            item,
+            Item::Path(_, Paint::Shade(shade), Some(_))
+                if shade.hue == Hue::Danger && matches!(shade.look, Look::Line(None))
+        )),
+        "UpdateRelStyle lineColor selects the semantic hue for the relation stroke"
+    );
+    assert!(
+        labels
+            .iter()
+            .any(|(text, brush)| text == "Uses" && *brush == super::super::tone::ink(Hue::Success)),
+        "UpdateRelStyle textColor selects the semantic ink for the relation label: {labels:?}"
+    );
+}
+
+#[test]
 fn gantt_today_marker_is_painted_unless_disabled() {
     let source = "gantt\n    dateFormat YYYY-MM-DD\n    Today window :a1, 2020-01-01, 2099-01-01\n";
     let disabled = "gantt\n    dateFormat YYYY-MM-DD\n    todayMarker off\n    Today window :a1, 2020-01-01, 2099-01-01\n";

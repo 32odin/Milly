@@ -695,13 +695,13 @@ mod tests {
             assert!(architecture.contains(expected), "Next Architecture SVG missing {expected:?}: {architecture}");
         }
         let c4 = mermaid_svg_with_appearance(
-            "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")",
+            "C4Context\n    title Milly\n    Person(user, \"User\", \"Writes notes\")\n    System_Boundary(app, \"App\") {\n        System(editor, \"Editor\", \"Live preview\")\n        SystemDb(index, \"Index\", \"Search\")\n    }\n    System_Ext(cloud, \"Dropbox\", \"Cloud\")\n    Rel(user, editor, \"Writes\")\n    Rel(editor, index, \"Updates\")\n    Rel(editor, cloud, \"Syncs\", \"HTTPS\")\n    UpdateRelStyle(user, editor, $textColor=\"#00aa00\", $lineColor=\"#ff0000\", $offsetX=\"10\", $offsetY=\"-5\")\n    UpdateLayoutConfig($c4ShapeInRow=\"2\", $c4BoundaryInRow=\"1\")",
             &colors(),
             16.0,
             milly_mermaid::Appearance::default(),
         )
         .expect("c4 svg");
-        for expected in ["Milly", "User", "&lt;person&gt;", "App", "Editor", "Live preview", "Index", "Dropbox", "Syncs [HTTPS]", "<rect", "<path"] {
+        for expected in ["Milly", "User", "&lt;person&gt;", "App", "Editor", "Live preview", "Index", "Dropbox", "Syncs [HTTPS]", "#ccffcc", "#ffcccc", "<rect", "<path"] {
             assert!(c4.contains(expected), "Next C4 SVG missing {expected:?}: {c4}");
         }
         let mindmap = mermaid_svg_with_appearance(

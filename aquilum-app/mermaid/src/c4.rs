@@ -274,12 +274,17 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 (Some(text), Some(tech)) => Some(format!("{text} [{tech}]")),
                 (text, _) => text.map(str::to_owned),
             };
+            let original_from = from.to_owned();
+            let original_to = to.to_owned();
             let (from, to) = if word == "Rel_Back" {
                 (to, from)
             } else {
                 (from, to)
             };
             let bidirectional = word.starts_with("BiRel");
+            let mut metadata = BTreeMap::new();
+            metadata.insert("c4_from".to_owned(), original_from);
+            metadata.insert("c4_to".to_owned(), original_to);
             edges.push(Edge {
                 from: from.to_owned(),
                 to: to.to_owned(),
@@ -287,7 +292,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 style: EdgeStyle::Solid,
                 start: if bidirectional { End::Arrow } else { End::None },
                 end: End::Arrow,
-                metadata: BTreeMap::new(),
+                metadata,
             });
             continue;
         }
@@ -315,11 +320,105 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             continue;
         }
-        if word.starts_with("UpdateRelStyle")
-            || word.starts_with("UpdateLayoutConfig")
-            || word == "UpdateRelStyle"
-            || word == "UpdateLayoutConfig"
-        {
+        if word.starts_with("UpdateRelStyle") {
+            let Some(from) = args.first() else {
+                continue;
+            };
+            let Some(to) = args.get(1) else {
+                continue;
+            };
+            let mut styles = BTreeMap::new();
+            let mut positional = 0usize;
+            for arg in args.iter().skip(2) {
+                if let Some((key, value)) = arg.split_once('=') {
+                    let key = key.trim().trim_start_matches('$').to_ascii_lowercase();
+                    if !key.is_empty() {
+                        styles.insert(key, unquote(value));
+                    }
+                } else {
+                    let key = match positional {
+                        0 => "textcolor",
+                        1 => "linecolor",
+                        2 => "offsetx",
+                        3 => "offsety",
+                        _ => continue,
+                    };
+                    styles.insert(key.to_owned(), unquote(arg));
+                    positional += 1;
+                }
+            }
+            for edge in &mut edges {
+                let original_match = edge.metadata.get("c4_from") == Some(from)
+                    && edge.metadata.get("c4_to") == Some(to);
+                if !original_match && !(edge.from == *from && edge.to == *to) {
+                    continue;
+                }
+                if let Some(hue) = styles
+                    .get("textcolor")
+                    .or_else(|| styles.get("text"))
+                    .and_then(|value| color_hue(value))
+                {
+                    edge.metadata
+                        .insert("c4_text_hue".to_owned(), hue.to_string());
+                }
+                if let Some(hue) = styles
+                    .get("linecolor")
+                    .or_else(|| styles.get("line"))
+                    .and_then(|value| color_hue(value))
+                {
+                    edge.metadata
+                        .insert("c4_line_hue".to_owned(), hue.to_string());
+                }
+                if let Some(value) = styles
+                    .get("offsetx")
+                    .and_then(|value| value.trim().parse::<f64>().ok())
+                    .filter(|value| value.is_finite())
+                {
+                    edge.metadata
+                        .insert("c4_offset_x".to_owned(), value.to_string());
+                }
+                if let Some(value) = styles
+                    .get("offsety")
+                    .and_then(|value| value.trim().parse::<f64>().ok())
+                    .filter(|value| value.is_finite())
+                {
+                    edge.metadata
+                        .insert("c4_offset_y".to_owned(), value.to_string());
+                }
+            }
+            continue;
+        }
+        if word.starts_with("UpdateLayoutConfig") {
+            let mut config = BTreeMap::new();
+            let mut positional = 0usize;
+            for arg in &args {
+                if let Some((key, value)) = arg.split_once('=') {
+                    let key = key.trim().trim_start_matches('$').to_ascii_lowercase();
+                    if !key.is_empty() {
+                        config.insert(key, unquote(value));
+                    }
+                } else {
+                    let key = match positional {
+                        0 => "c4shapeinrow",
+                        1 => "c4boundaryinrow",
+                        _ => continue,
+                    };
+                    config.insert(key.to_owned(), unquote(arg));
+                    positional += 1;
+                }
+            }
+            for (key, metadata_key) in [
+                ("c4shapeinrow", "c4_shape_in_row"),
+                ("c4boundaryinrow", "c4_boundary_in_row"),
+            ] {
+                if let Some(value) = config
+                    .get(key)
+                    .and_then(|value| value.trim().parse::<f64>().ok())
+                    .filter(|value| value.is_finite() && *value >= 1.0)
+                {
+                    metadata.insert(metadata_key.to_owned(), value.to_string());
+                }
+            }
             continue;
         }
         if let Some((kind, technical, external)) = element(word) {

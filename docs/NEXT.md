@@ -24,6 +24,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   - [x] Architecture `align row`/`align column`: directives move parsed
     services to a shared row/column before grid metrics, avoiding occupied
     cells; layout tests and docs updated.
+  - [x] C4 `UpdateRelStyle`/`UpdateLayoutConfig`: relation text/line token
+    hues and label offsets apply in shared layout/SVG/native; layout config
+    switches C4 to statement-order grid rows honoring shape/boundary counts;
+    parser/layout/SVG/native/export tests updated.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and
