@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Mermaid Use Case Markdown labels:** Mermaid Markdown strings now clean
+  `*`/`**` markers and `<br>` breaks across actor, use case, boundary,
+  relationship and note labels while plain/unquoted labels remain literal;
+  tests and official fixture/docs updated.
 - **Mermaid Use Case style/class paint:** `classDef`/`class`/`style`
   declarations now resolve fill/stroke colors to shared token hues (default
   class, multi-class definitions/assignments and direct overrides) for actors,

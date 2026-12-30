@@ -3030,7 +3030,7 @@ mod tests {
             .iter()
             .find(|node| node.metadata.get("uc_kind").map(String::as_str) == Some("note"))
             .unwrap();
-        assert!(note.label.contains("Validates the **cart** before payment"));
+        assert_eq!(note.label, "Validates the cart before payment");
         assert!(scene.edges.iter().any(|edge| edge.from == note.id
             && edge.to == "Checkout"
             && edge.style == EdgeStyle::Dotted));
@@ -3128,15 +3128,22 @@ mod tests {
     #[test]
     fn usecase_multiline_labels_metadata_and_json_tables_keep_semantics() {
         let scene = scene(
-            "usecase\nactor Reviewer(\"`*Reviewer*`\")\nFormatted(\"`**Formatted label**\nwith a physical line break`\")\nactor Hollow(\"Hollow actor\")@{\n  type: hollow\n}\njson Payload@{\n  \"2\": \"second\",\n  \"1\": \"first\",\n  \"2\": \"last\",\n  \"items\": [{ \"name\": \"Book\" }],\n  \"empty\": {}\n}\nReviewer --> Formatted\nHollow --> Formatted\n",
+            "usecase\nactor Reviewer(\"`*Reviewer*`\")\nLiteral(\"**Literal markers**\")\nFormatted(\"`**Formatted label**\nwith a physical line break`\")\nactor Hollow(\"Hollow actor\")@{\n  type: hollow\n}\njson Payload@{\n  \"2\": \"second\",\n  \"1\": \"first\",\n  \"2\": \"last\",\n  \"items\": [{ \"name\": \"Book\" }],\n  \"empty\": {}\n}\nReviewer -- \"`opens **form**`\" --> Formatted\nHollow --> Formatted\n",
         );
         let node = |id: &str| scene.nodes.iter().find(|node| node.id == id).unwrap();
-        assert_eq!(node("Reviewer").label, "*Reviewer*");
-        let formatted = &node("Formatted").label;
-        assert!(formatted.contains("**Formatted label**"), "{formatted:?}");
-        assert!(
-            formatted.contains("with a physical line break"),
-            "{formatted:?}"
+        assert_eq!(node("Reviewer").label, "Reviewer");
+        assert_eq!(node("Literal").label, "**Literal markers**");
+        assert_eq!(
+            node("Formatted").label,
+            "Formatted label\nwith a physical line break"
+        );
+        assert_eq!(
+            scene
+                .edges
+                .iter()
+                .find(|edge| edge.from == "Reviewer" && edge.to == "Formatted")
+                .and_then(|edge| edge.label.as_deref()),
+            Some("opens form")
         );
         assert!(!scene.nodes.iter().any(|node| node.id == "with"));
         assert_eq!(

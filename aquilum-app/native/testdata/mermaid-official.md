@@ -556,11 +556,11 @@ direction LR
 actor Customer("Customer")
 actor Staff("Order staff")@{ type: hollow, business: true } <<Employee>>
 systemBoundary ordering["Ordering System"]@{ type: package }
-  Browse("Browse products")
+  Browse("`**Browse** products`")
   Checkout("Checkout") <<Core>>
   Payment("Process payment")
 end
-note for Checkout "Validates the cart before payment"
+note for Checkout "`Validates the **cart** before payment`"
 Customer --> Checkout
 Customer --> Browse
 Checkout ..> : include Payment

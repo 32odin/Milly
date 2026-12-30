@@ -423,7 +423,7 @@ mod tests {
             assert!(tree.contains(expected), "Next TreeView SVG missing {expected:?}: {tree}");
         }
         let usecase = mermaid_svg_with(
-            "usecase\nactor Customer\nsystemBoundary \"Order system\"\n  Checkout(\"Place order\")\nend\nCustomer --> Checkout\nCheckout ..> : include Payment\nclassDef critical stroke:#c33\nclass Checkout critical\nstyle Customer fill:#f80,stroke:#16a34a\nstyle Order_system fill:#00f,stroke:#f80",
+            "usecase\nactor Customer\nsystemBoundary \"Order system\"\n  Checkout(\"`Place **order**`\")\nend\nCustomer --> Checkout\nCheckout ..> : include Payment\nclassDef critical stroke:#c33\nclass Checkout critical\nstyle Customer fill:#f80,stroke:#16a34a\nstyle Order_system fill:#00f,stroke:#f80",
             &colors(),
             16.0,
         )

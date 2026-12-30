@@ -45,6 +45,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
     hues resolve with default/multi-class/direct precedence for actors, use
     cases, JSON tables and system boundaries; SVG/native/export tests and
     docs updated.
+  - [x] Use Case Markdown labels: Markdown strings clean `*`/`**` markers
+    and `<br>` while plain/unquoted labels keep markers literally; multiline
+    labels and relationship/note Markdown strings covered by parser, export
+    and official fixture tests/docs.
 - [x] **Mermaid syntax compliance — completed 30.12.2026:**
   first slice `967b5c3a` added the `docs/MERMAID-COMPLIANCE.md` family matrix,
   explicit "not supported yet" cards for official families not rendered yet, and

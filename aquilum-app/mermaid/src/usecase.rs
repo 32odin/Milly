@@ -300,17 +300,29 @@ fn parse_direction(word: &str) -> Option<Direction> {
 
 fn unquote_label(text: &str) -> String {
     let text = text.trim();
-    let inner = if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
-        &text[1..text.len() - 1]
+    let (inner, markdown) = if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+        let inner = &text[1..text.len() - 1];
+        if inner.len() >= 2 && inner.starts_with('`') && inner.ends_with('`') {
+            (&inner[1..inner.len() - 1], true)
+        } else {
+            (inner, false)
+        }
     } else {
-        text
+        (text, false)
     };
-    let inner = if inner.len() >= 2 && inner.starts_with('`') && inner.ends_with('`') {
-        &inner[1..inner.len() - 1]
+    let decoded = decode_entities(&inner.replace("\\\"", "\""));
+    if markdown {
+        clean_markdown(&decoded)
     } else {
-        inner
-    };
-    decode_entities(&inner.replace("\\\"", "\""))
+        decoded
+    }
+}
+
+fn clean_markdown(text: &str) -> String {
+    text.replace("**", "")
+        .replace('*', "")
+        .replace("<br/>", "\n")
+        .replace("<br>", "\n")
 }
 
 fn decode_entities(text: &str) -> String {
