@@ -16,6 +16,9 @@
   · <a href="README.md">English</a>
 </p>
 
+> [!NOTE]
+> Milly — молодой, активно развивающийся проект в статусе публичной беты. Он ещё не стабилен: возможности, форматы файлов, поведение и API плагинов могут меняться между релизами. Делайте резервные копии важных хранилищ и сообщайте о проблемах в [Issues](https://github.com/32odin/Milly/issues).
+
 <p align="center">
   <img src="docs/assets/screenshots/readme/editor.png" alt="Редактор Milly" width="880">
 </p>

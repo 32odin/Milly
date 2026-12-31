@@ -983,7 +983,7 @@
       "launchUnavailable": "Launch at sign-in is only available in the installed app, not in a development build",
       "about": "About",
       "version": "Version {{version}}",
-      "versionHint": "Include it when reporting a problem",
+      "versionHint": "Milly is a young public-beta project under active development; features and formats may change. Include the version when reporting a problem.",
       "repository": "Repository",
       "updates": "Updates",
       "autoUpdate": "Update automatically",

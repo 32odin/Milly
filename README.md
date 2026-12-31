@@ -18,6 +18,9 @@
 
 Milly works directly with ordinary `.md` files inside a folder you choose (on Android, vaults live in the app's own folder). There is no account, no proprietary note format and no WebView: the desktop interface is native Rust on Masonry, winit and vello_cpu, and your notes remain yours to back up, sync or read with any other tool.
 
+> [!NOTE]
+> Milly is a young, actively evolving project in public beta. It is not yet stable: features, file formats, behavior, and plugin APIs may change between releases. Keep backups of important vaults and report problems in [Issues](https://github.com/32odin/Milly/issues).
+
 <p align="center">
   <img src="docs/assets/screenshots/readme/editor.png" alt="Milly editor showing a Markdown note, table and file tree" width="880">
 </p>
