@@ -1233,6 +1233,9 @@ pub struct LaidSankeyNode {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LaidSankeyLink {
+    pub source: usize,
+    pub target: usize,
+    pub index: usize,
     pub from_x: f64,
     pub to_x: f64,
     pub from_y: f64,
@@ -8950,17 +8953,19 @@ fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options)
         })),
     };
     let count = sankey.nodes.len();
-    let links: Vec<&crate::SankeyLink> = sankey
-        .links
-        .iter()
-        .filter(|link| {
-            link.source < count
-                && link.target < count
-                && link.source != link.target
-                && link.value.is_finite()
-                && link.value > 0.0
-        })
-        .collect();
+    let mut links: Vec<&crate::SankeyLink> = Vec::new();
+    let mut link_indices: Vec<usize> = Vec::new();
+    for (index, link) in sankey.links.iter().enumerate() {
+        if link.source < count
+            && link.target < count
+            && link.source != link.target
+            && link.value.is_finite()
+            && link.value > 0.0
+        {
+            links.push(link);
+            link_indices.push(index);
+        }
+    }
     if count == 0 || links.is_empty() {
         return empty();
     }
@@ -8973,13 +8978,53 @@ fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options)
     let size: Vec<f64> = (0..count)
         .map(|node| incoming[node].max(outgoing[node]))
         .collect();
+    // Break cycles with a DFS back-edge pass before longest-path layering;
+    // otherwise a mutual link pair raises both nodes to the last column and
+    // their ribbons collapse into each other.
+    let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); count];
+    for (index, link) in links.iter().enumerate() {
+        adjacency[link.source].push(index);
+    }
+    let mut state = vec![0u8; count];
+    let mut back = vec![false; links.len()];
+    fn visit(
+        node: usize,
+        links: &[&crate::SankeyLink],
+        adjacency: &[Vec<usize>],
+        state: &mut [u8],
+        back: &mut [bool],
+    ) {
+        state[node] = 1;
+        for &index in &adjacency[node] {
+            let target = links[index].target;
+            if state[target] == 1 {
+                back[index] = true;
+            } else if state[target] == 0 {
+                visit(target, links, adjacency, state, back);
+            }
+        }
+        state[node] = 2;
+    }
+    for node in 0..count {
+        if state[node] == 0 {
+            visit(node, &links, &adjacency, &mut state, &mut back);
+        }
+    }
     let mut column = vec![0usize; count];
     for _ in 0..count {
-        for link in &links {
-            let next = (column[link.source] + 1).min(count.saturating_sub(1));
+        let mut changed = false;
+        for (index, link) in links.iter().enumerate() {
+            if back[index] {
+                continue;
+            }
+            let next = column[link.source] + 1;
             if next > column[link.target] {
                 column[link.target] = next;
+                changed = true;
             }
+        }
+        if !changed {
+            break;
         }
     }
     let last_before = column.iter().copied().max().unwrap_or(0);
@@ -9178,6 +9223,9 @@ fn layout_sankey(sankey: &crate::Sankey, measure: Measure<'_>, options: Options)
         let from_y = out[link.source];
         let to_y = into[link.target];
         laid_links.push(LaidSankeyLink {
+            source: link.source,
+            target: link.target,
+            index: link_indices[index],
             from_x,
             to_x,
             from_y,

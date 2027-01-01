@@ -262,6 +262,12 @@ fn architecture_gitgraph_gantt_event_source_regions_map_both_ways() {
     assert_eq!(drawing.source_at(task.bounds.center()).unwrap().line, 4);
     assert!(drawing.source.iter().any(|region| region.line == 3 && matches!(region.kind, SourceKind::Group)));
 
+    let sankey = "sankey-beta\nA,B,10\nB,A,5\n";
+    let drawing = draw(sankey, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Node)));
+    assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Edge)));
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Edge)));
+
     let event = "eventmodeling\n    tf 1 ui Cart { items }\n    tf 2 cmd Checkout { total }\n";
     let drawing = draw(event, 700.0).unwrap();
     let card = drawing

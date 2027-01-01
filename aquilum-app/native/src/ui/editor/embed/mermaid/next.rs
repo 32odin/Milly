@@ -1754,27 +1754,41 @@ fn paint_gitgraph(canvas: &mut Canvas, git: &GitGraphLayout, source: &milly_merm
 fn sankey_band_path(link: &milly_mermaid::layout::LaidSankeyLink) -> masonry::kurbo::BezPath {
     use masonry::kurbo::BezPath;
     let mid = (link.from_x + link.to_x) * 0.5;
-    let top = link.thickness.max(0.1);
+    let inset = if link.thickness > size::SPACE_4 { size::BORDER_1 } else { 0.0 };
+    let thickness = (link.thickness - inset * 2.0).max(0.1);
+    let from_y = link.from_y + inset;
+    let to_y = link.to_y + inset;
     let mut path = BezPath::new();
-    path.move_to((link.from_x, link.from_y));
+    path.move_to((link.from_x, from_y));
+    path.curve_to((mid, from_y), (mid, to_y), (link.to_x, to_y));
+    path.line_to((link.to_x, to_y + thickness));
     path.curve_to(
-        (mid, link.from_y),
-        (mid, link.to_y),
-        (link.to_x, link.to_y),
-    );
-    path.line_to((link.to_x, link.to_y + top));
-    path.curve_to(
-        (mid, link.to_y + top),
-        (mid, link.from_y + top),
-        (link.from_x, link.from_y + top),
+        (mid, to_y + thickness),
+        (mid, from_y + thickness),
+        (link.from_x, from_y + thickness),
     );
     path.close_path();
     path
 }
 
-fn paint_sankey(canvas: &mut Canvas, sankey: &SankeyLayout) {
+fn paint_sankey(canvas: &mut Canvas, sankey: &SankeyLayout, source_map: &milly_mermaid::SourceMap) {
     for link in &sankey.links {
         let path = sankey_band_path(link);
+        if let Some(&line) = source_map.edges.get(link.index) {
+            let top = link.from_y.min(link.to_y);
+            let bottom = (link.from_y + link.thickness).max(link.to_y + link.thickness);
+            let rect = masonry::kurbo::Rect::new(
+                link.from_x.min(link.to_x),
+                top,
+                link.from_x.max(link.to_x),
+                bottom,
+            );
+            canvas.source_box(
+                line,
+                SourceKind::Edge,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+            );
+        }
         let source = quadrant_hue(link.source_hue);
         let target = quadrant_hue(link.target_hue);
         match link.color {
@@ -1794,16 +1808,24 @@ fn paint_sankey(canvas: &mut Canvas, sankey: &SankeyLayout) {
     }
     for node in &sankey.nodes {
         let hue = quadrant_hue(node.hue);
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                masonry::kurbo::Rect::new(
-                    node.x,
-                    node.y,
-                    node.x + node.w.max(0.1),
-                    node.y + node.h.max(0.1),
+        let rect = masonry::kurbo::Rect::new(
+            node.x,
+            node.y,
+            node.x + node.w.max(0.1),
+            node.y + node.h.max(0.1),
+        );
+        if let Some(&line) = source_map.nodes.get(&node.name) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect.inflate(size::GAP_XS, size::GAP_XS),
+                    style::radius(style::SANKEY_NODE_RADIUS),
                 ),
-                style::radius(style::SANKEY_NODE_RADIUS),
-            ),
+            );
+        }
+        canvas.shape(
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::SANKEY_NODE_RADIUS)),
             Some(Tone::Role(hue, Look::Bar)),
             None,
         );
@@ -4620,7 +4642,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban, &source_map),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt, &source_map),
-            FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
+            FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey, &source_map),
             FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git, &source_map),
             FamilyLayout::Block(block) => paint_block(&mut canvas, block),
             FamilyLayout::Architecture(architecture) => {

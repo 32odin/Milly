@@ -1428,6 +1428,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = event::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = sankey::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3408,6 +3411,28 @@ mod tests {
         .expect("eventmodeling");
         assert_eq!(event.family, "eventmodeling");
         assert_eq!(map.items, vec![1, 2]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_sankey_lines_and_breaks_cycle_columns() {
+        let (sankey, map) = parse_with_source("sankey-beta\nA,B,10\nB,A,5\n").expect("sankey");
+        assert_eq!(sankey.family, "sankey");
+        assert_eq!(map.nodes.get("A"), Some(&1));
+        assert_eq!(map.nodes.get("B"), Some(&1));
+        assert_eq!(map.edges, vec![1, 2]);
+        let laid = crate::layout::layout(
+            &sankey,
+            &mut |_, _| (40.0, 20.0),
+            crate::layout::Options::default(),
+        );
+        let crate::layout::FamilyLayout::Sankey(laid) = laid.model.expect("sankey layout") else {
+            panic!("sankey layout");
+        };
+        assert_eq!(laid.nodes.len(), 2);
+        assert_ne!(
+            laid.nodes[0].column, laid.nodes[1].column,
+            "cycle endpoints must not collapse into one column"
+        );
     }
 
     #[test]

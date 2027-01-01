@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Sankey, SankeyLink, SankeyLinkColor, SankeyNode, Scene};
+use crate::{
+    Direction, FamilyModel, Sankey, SankeyLink, SankeyLinkColor, SankeyNode, Scene, SourceMap,
+};
 
 struct SaneFrontmatter {
     metadata: BTreeMap<String, String>,
@@ -134,6 +136,14 @@ fn parse_csv_row(line: &str) -> Vec<String> {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut start = 0usize;
     let mut front = SaneFrontmatter {
@@ -167,7 +177,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut directives = Vec::new();
     let mut nodes: Vec<SankeyNode> = Vec::new();
     let mut links: Vec<SankeyLink> = Vec::new();
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -228,11 +239,14 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         };
         let source = index_of(source_name);
         let target = index_of(target_name);
+        map.nodes.entry(source_name.to_owned()).or_insert(line_no);
+        map.nodes.entry(target_name.to_owned()).or_insert(line_no);
         links.push(SankeyLink {
             source,
             target,
             value,
         });
+        map.edges.push(line_no);
     }
     let config = |key: &str| front.config.get(key).map(String::as_str);
     let number = |key: &str| {
