@@ -2,9 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Journey, JourneyStep, Scene};
+use crate::{Direction, FamilyModel, Journey, JourneyStep, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -43,7 +51,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut steps: Vec<JourneyStep> = Vec::new();
     let mut current_section: Option<usize> = None;
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -92,6 +101,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             let value = unquote(rest.trim());
             if !value.is_empty() {
                 sections.push(value);
+                map.sections.push(line_no);
                 current_section = Some(sections.len() - 1);
             }
             continue;
@@ -133,6 +143,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 actors: step_actors,
                 section: current_section,
             });
+            map.items.push(line_no);
         }
     }
     Some(Scene {

@@ -2,9 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Packet, PacketField, Scene};
+use crate::{Direction, FamilyModel, Packet, PacketField, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -43,7 +51,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut fields = Vec::new();
     let mut next = 0usize;
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -96,6 +105,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             end: field_end,
             name: unquote(name),
         });
+        map.items.push(line_no);
         next = field_end.saturating_add(1);
     }
     let bits_per_row = metadata

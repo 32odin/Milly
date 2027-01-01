@@ -176,6 +176,60 @@ fn requirement_c4_and_usecase_source_regions_map_both_ways() {
 }
 
 #[test]
+fn chart_model_source_regions_map_both_ways() {
+    let packet = "packet-beta\n    title Demo\n    0-7: \"Version\"\n    8-15: \"Length\"\n";
+    let drawing = draw(packet, 700.0).unwrap();
+    let cell = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && matches!(region.kind, SourceKind::Node))
+        .expect("packet field region");
+    assert_eq!(drawing.source_at(cell.bounds.center()).unwrap().line, 2);
+
+    let quadrant = "quadrantChart\n    title Demo\n    x-axis Low --> High\n    Point A: [0.2, 0.8]\n    Point B: [0.7, 0.3]\n";
+    let drawing = draw(quadrant, 700.0).unwrap();
+    let point = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 3 && matches!(region.kind, SourceKind::Node))
+        .expect("quadrant point region");
+    assert_eq!(drawing.source_at(point.bounds.center()).unwrap().line, 3);
+
+    let radar = "radar-beta\n    axis a[\"A\"], b[\"B\"], c[\"C\"]\n    curve c1[\"One\"]{a: 1, b: 2, c: 3}\n";
+    let drawing = draw(radar, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Edge)));
+
+    let timeline = "timeline\n    title Demo\n    section 2024\n        Q1 : Launch\n        Q2 : Growth\n";
+    let drawing = draw(timeline, 700.0).unwrap();
+    let card = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 3 && matches!(region.kind, SourceKind::Node))
+        .expect("timeline card region");
+    assert_eq!(drawing.source_at(card.bounds.center()).unwrap().line, 3);
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Group)));
+
+    let journey = "journey\n    title Demo\n    section First\n        Open : 5: User\n        Browse : 3: User\n";
+    let drawing = draw(journey, 700.0).unwrap();
+    let card = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 3 && matches!(region.kind, SourceKind::Node))
+        .expect("journey card region");
+    assert_eq!(drawing.source_at(card.bounds.center()).unwrap().line, 3);
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Group)));
+
+    let treemap = "treemap-beta\n    \"Root\": 10\n        \"Leaf\": 4\n";
+    let drawing = draw(treemap, 700.0).unwrap();
+    let leaf = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && matches!(region.kind, SourceKind::Node))
+        .expect("treemap leaf region");
+    assert_eq!(drawing.source_at(leaf.bounds.center()).unwrap().line, 2);
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };

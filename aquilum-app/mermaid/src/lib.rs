@@ -1376,6 +1376,13 @@ pub struct SourceMap {
     pub cards: Vec<Vec<usize>>,
     /// Source line for each `MindmapLayout::nodes` entry.
     pub mindmap: Vec<usize>,
+    /// Source line for each model-family item in layout order: Packet fields,
+    /// Quadrant points, Radar curves, Treemap items, Timeline periods, Journey
+    /// steps.
+    pub items: Vec<usize>,
+    /// Source line for each model-family section/heading item: Timeline and
+    /// Journey sections.
+    pub sections: Vec<usize>,
 }
 
 /// Parses a Mermaid source together with its source-line map. Families without
@@ -1389,6 +1396,24 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
         return Some((scene, map));
     }
     if let Some(scene) = mindmap::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = packet::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = quadrant::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = radar::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = timeline::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = journey::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = treemap::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
@@ -3289,6 +3314,52 @@ mod tests {
             Some(&[2usize, 4][..])
         );
         assert_eq!(map.edges, vec![5]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_packet_quadrant_radar_timeline_journey_treemap_lines() {
+        let (packet, map) = parse_with_source(
+            "packet-beta\n    title Demo\n    0-7: \"Version\"\n    8-15: \"Length\"\n",
+        )
+        .expect("packet");
+        assert_eq!(packet.family, "packet");
+        assert_eq!(map.items, vec![2, 3]);
+
+        let (quadrant, map) = parse_with_source(
+            "quadrantChart\n    title Demo\n    x-axis Low --> High\n    Point A: [0.2, 0.8]\n    Point B: [0.7, 0.3]\n",
+        )
+        .expect("quadrant");
+        assert_eq!(quadrant.family, "quadrant");
+        assert_eq!(map.items, vec![3, 4]);
+
+        let (radar, map) = parse_with_source(
+            "radar-beta\n    axis a[\"A\"], b[\"B\"]\n    curve c1[\"One\"]{a: 1, b: 2}\n",
+        )
+        .expect("radar");
+        assert_eq!(radar.family, "radar");
+        assert_eq!(map.items, vec![2]);
+
+        let (timeline, map) = parse_with_source(
+            "timeline\n    title Demo\n    section 2024\n        Q1 : Launch\n        Q2 : Growth\n",
+        )
+        .expect("timeline");
+        assert_eq!(timeline.family, "timeline");
+        assert_eq!(map.sections, vec![2]);
+        assert_eq!(map.items, vec![3, 4]);
+
+        let (journey, map) = parse_with_source(
+            "journey\n    title Demo\n    section First\n        Open : 5: User\n        Browse : 3: User\n",
+        )
+        .expect("journey");
+        assert_eq!(journey.family, "journey");
+        assert_eq!(map.sections, vec![2]);
+        assert_eq!(map.items, vec![3, 4]);
+
+        let (treemap, map) =
+            parse_with_source("treemap-beta\n    \"Root\": 10\n        \"Leaf\": 4\n")
+                .expect("treemap");
+        assert_eq!(treemap.family, "treemap");
+        assert_eq!(map.items, vec![1, 2]);
     }
 
     #[test]

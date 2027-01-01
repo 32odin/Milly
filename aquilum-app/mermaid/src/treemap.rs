@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Scene, Treemap, TreemapItem, color_hue};
+use crate::{Direction, FamilyModel, Scene, SourceMap, Treemap, TreemapItem, color_hue};
 
 #[derive(Default, Clone, Copy)]
 struct TreemapStyle {
@@ -11,6 +11,14 @@ struct TreemapStyle {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -52,7 +60,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut stack: Vec<(usize, usize)> = Vec::new();
     let mut class_defs: BTreeMap<String, TreemapStyle> = BTreeMap::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let expanded = line.replace('\t', "    ");
         let trimmed = expanded.trim();
         if trimmed.is_empty() {
@@ -121,6 +130,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             hue: None,
             stroke_hue: None,
         });
+        map.items.push(line_no);
         item_classes.push(classes);
         match stack.last() {
             Some(&(_, parent)) => items[parent].children.push(index),

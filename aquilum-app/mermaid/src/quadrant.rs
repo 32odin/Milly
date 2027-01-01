@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Quadrant, QuadrantPoint, Scene, color_hue};
+use crate::{Direction, FamilyModel, Quadrant, QuadrantPoint, Scene, SourceMap, color_hue};
 
 #[derive(Default, Clone, Copy)]
 struct PointStyle {
@@ -30,6 +30,14 @@ impl PointStyle {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -68,10 +76,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut x_axis = [String::new(), String::new()];
     let mut y_axis = [String::new(), String::new()];
     let mut quadrants: [String; 4] = std::array::from_fn(|_| String::new());
-    let mut point_lines: Vec<String> = Vec::new();
+    let mut point_lines: Vec<(usize, String)> = Vec::new();
     let mut class_defs: BTreeMap<String, PointStyle> = BTreeMap::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -151,13 +160,16 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if trimmed.contains('[') {
-            point_lines.push(trimmed.to_owned());
+            point_lines.push((line_no, trimmed.to_owned()));
         }
     }
-    let points: Vec<QuadrantPoint> = point_lines
-        .iter()
-        .filter_map(|line| parse_point(line, &class_defs))
-        .collect();
+    let mut points: Vec<QuadrantPoint> = Vec::new();
+    for (line, text) in &point_lines {
+        if let Some(point) = parse_point(text, &class_defs) {
+            points.push(point);
+            map.items.push(*line);
+        }
+    }
     let width = metadata
         .get("chartWidth")
         .and_then(|value| value.trim().parse::<f64>().ok())

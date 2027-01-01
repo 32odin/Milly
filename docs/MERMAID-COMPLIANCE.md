@@ -168,9 +168,10 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 ## Source-line inspector (2027-01-02)
 
 Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
-Mindmap, Class, State, ER, Requirement, C4 and Usecase now keep a
-`milly_mermaid::SourceMap`. `parse_with_source` returns the scene together with
-that map; other families keep an empty map.
+Mindmap, Class, State, ER, Requirement, C4, Usecase, Packet, Quadrant, Radar,
+Timeline, Journey and Treemap now keep a `milly_mermaid::SourceMap`.
+`parse_with_source` returns the scene together with that map; other families
+keep an empty map.
 
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
@@ -191,6 +192,13 @@ that map; other families keep an empty map.
 - **C4:** element lines, boundary opening/closing lines and relationship lines.
 - **Usecase:** actor/declaration/note lines, system-boundary opening/closing
   lines and relation lines (multi-line logical lines map to their first line).
+- **Packet:** field definition lines (each rendered cell maps through its field
+  index).
+- **Quadrant:** data point lines.
+- **Radar:** curve definition lines.
+- **Timeline:** section lines and period/event card lines.
+- **Journey:** section lines and step card lines.
+- **Treemap:** item lines (each rendered cell maps through its item index).
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
   every element owned by that line with a soft `bg_accent_subtle` fill and
