@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Scene, Style, Venn, VennSet, VennText, VennUnion};
+use crate::{Direction, FamilyModel, Scene, SourceMap, Style, Venn, VennSet, VennText, VennUnion};
 
 enum Container {
     Set(usize),
@@ -10,6 +10,14 @@ enum Container {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -58,7 +66,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     };
     let mut current: Option<Container> = None;
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -110,6 +119,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 continue;
             }
             let index = venn.sets.len();
+            map.nodes.insert(id.clone(), line_no);
+            map.items.push(line_no);
             venn.sets.push(VennSet {
                 id,
                 label,
@@ -133,6 +144,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             let index = venn.unions.len();
             let id = format!("union_{index}");
+            map.items.push(line_no);
             venn.unions.push(VennUnion {
                 id,
                 members: known,
@@ -152,11 +164,13 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 Some(Container::Set(index)) => {
                     if let Some(set) = venn.sets.get_mut(index) {
                         set.texts.push(VennText { id, label });
+                        map.items.push(line_no);
                     }
                 }
                 Some(Container::Union(index)) => {
                     if let Some(union) = venn.unions.get_mut(index) {
                         union.texts.push(VennText { id, label });
+                        map.items.push(line_no);
                     }
                 }
                 None => {}

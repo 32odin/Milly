@@ -262,6 +262,26 @@ fn architecture_gitgraph_gantt_event_source_regions_map_both_ways() {
     assert_eq!(drawing.source_at(task.bounds.center()).unwrap().line, 4);
     assert!(drawing.source.iter().any(|region| region.line == 3 && matches!(region.kind, SourceKind::Group)));
 
+    let venn = "venn-beta\n    set A[\"Alpha\"]\n    text a1[\"Item\"]\n    set B[\"Beta\"]\n    union A,B[\"Both\"]\n    text ab[\"Shared\"]\n";
+    let drawing = draw(venn, 700.0).unwrap();
+    let circle = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("venn set region");
+    assert_eq!(drawing.source_at(circle.bounds.center()).unwrap().line, 1);
+
+    let fishbone = "ishikawa-beta\n    Event\n        Category\n            Cause\n";
+    let drawing = draw(fishbone, 700.0).unwrap();
+    let event = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("fishbone event region");
+    assert_eq!(drawing.source_at(event.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 2));
+    assert!(drawing.source.iter().any(|region| region.line == 3));
+
     let sankey = "sankey-beta\nA,B,10\nB,A,5\n";
     let drawing = draw(sankey, 700.0).unwrap();
     assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Node)));

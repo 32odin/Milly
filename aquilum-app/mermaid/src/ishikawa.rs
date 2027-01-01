@@ -3,9 +3,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Fishbone, FishboneNode, Scene};
+use crate::{Direction, FamilyModel, Fishbone, FishboneNode, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -36,10 +44,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         return None;
     }
     let mut directives = Vec::new();
-    let mut rows: Vec<(usize, String)> = Vec::new();
+    let mut rows: Vec<(usize, String, usize)> = Vec::new();
     let mut event: Option<String> = None;
+    let mut event_line = 0usize;
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let expanded = line.replace('\t', "    ");
         let trimmed = expanded.trim();
         if trimmed.is_empty() {
@@ -82,27 +92,30 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
         if event.is_none() {
             event = Some(label);
+            event_line = line_no;
         } else {
-            rows.push((indent, label));
+            rows.push((indent, label, line_no));
         }
     }
     let event = event?;
-    let base = rows.iter().map(|(indent, _)| *indent).min().unwrap_or(0);
+    let base = rows.iter().map(|(indent, _, _)| *indent).min().unwrap_or(0);
     let unit = rows
         .iter()
-        .map(|(indent, _)| indent.saturating_sub(base))
+        .map(|(indent, _, _)| indent.saturating_sub(base))
         .filter(|&diff| diff > 0)
         .fold(0usize, gcd)
         .max(1);
     let mut depths: Vec<(usize, String)> = Vec::new();
     let mut last = 0usize;
-    for (indent, label) in rows {
+    map.items.push(event_line);
+    for (indent, label, line_no) in rows {
         let mut depth = (indent.saturating_sub(base) + unit / 2) / unit;
         if depth > last + 1 {
             depth = last + 1;
         }
         last = depth;
         depths.push((depth, label));
+        map.items.push(line_no);
     }
     let mut index = 0;
     let branches = build_nodes(&depths, &mut index, 0);

@@ -4435,29 +4435,55 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
     }
 }
 
-fn paint_venn(canvas: &mut Canvas, venn: &VennLayout) {
+fn paint_venn(canvas: &mut Canvas, venn: &VennLayout, source: &milly_mermaid::SourceMap) {
     for circle in &venn.circles {
         let hue = super::hue(circle.hue);
+        if let Some(&line) = source.nodes.get(&circle.id) {
+            let rect = masonry::kurbo::Rect::from_center_size(
+                masonry::kurbo::Point::new(circle.x, circle.y),
+                (circle.r * 2.0, circle.r * 2.0),
+            )
+            .inflate(size::GAP_XS, size::GAP_XS);
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
+            );
+        }
         canvas.shape(
             masonry::kurbo::Circle::new(masonry::kurbo::Point::new(circle.x, circle.y), circle.r),
             Some(Tone::Faint(hue)),
             Some(Pen::new(Tone::Ink(hue), LINK)),
         );
     }
-    for item in &venn.items {
+    for (index, item) in venn.items.iter().enumerate() {
         let hue = super::hue(item.hue);
-        let label = Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, match item.kind {
-            VennItemKind::SetLabel | VennItemKind::UnionLabel => ink(hue),
-            VennItemKind::SetText | VennItemKind::UnionText => TEXT,
-        });
-        canvas.label(match item.kind {
+        let label = Label::new(
+            masonry::kurbo::Point::new(item.x, item.y),
+            label_text(&item.label),
+            BODY,
+            match item.kind {
+                VennItemKind::SetLabel | VennItemKind::UnionLabel => ink(hue),
+                VennItemKind::SetText | VennItemKind::UnionText => TEXT,
+            },
+        );
+        let label = match item.kind {
             VennItemKind::SetLabel | VennItemKind::UnionLabel => label.bold(),
             VennItemKind::SetText | VennItemKind::UnionText => label,
-        });
+        };
+        if let Some(&line) = source.items.get(index) {
+            let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+            );
+        }
+        canvas.label(label);
     }
 }
 
-fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout) {
+fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout, source: &milly_mermaid::SourceMap) {
     for link in &fishbone.links {
         if link.points.len() < 2 {
             continue;
@@ -4469,27 +4495,51 @@ fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout) {
         };
         canvas.shape(polygon(&points, false), None, Some(pen.softened()));
     }
-    for item in &fishbone.items {
+    for (index, item) in fishbone.items.iter().enumerate() {
+        let line = source.items.get(index).copied();
         match item.kind {
             FishboneKind::Event => {
                 let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
+                if let Some(line) = line {
+                    canvas.source_box(
+                        line,
+                        SourceKind::Node,
+                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
+                    );
+                }
                 warning_box(canvas, rect, &item.label, true);
             }
             FishboneKind::Category => {
-                canvas.label(
-                    Label::new(
-                        masonry::kurbo::Point::new(item.x, item.y),
-                        label_text(&item.label),
-                        BODY,
-                        ink(super::hue(item.branch)),
-                    )
-                    .bold()
-                    .start(0.0),
-                );
+                let label = Label::new(
+                    masonry::kurbo::Point::new(item.x, item.y),
+                    label_text(&item.label),
+                    BODY,
+                    ink(super::hue(item.branch)),
+                )
+                .bold()
+                .start(0.0);
+                if let Some(line) = line {
+                    let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
+                    canvas.source_box(
+                        line,
+                        SourceKind::Node,
+                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+                    );
+                }
+                canvas.label(label);
             }
             FishboneKind::Cause => {
                 let brush = if item.level > 2 { SECONDARY } else { TEXT };
-                canvas.label(Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, brush).start(0.0));
+                let label = Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, brush).start(0.0);
+                if let Some(line) = line {
+                    let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
+                    canvas.source_box(
+                        line,
+                        SourceKind::Node,
+                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+                    );
+                }
+                canvas.label(label);
             }
         }
     }
@@ -4625,8 +4675,8 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     if let Some(model) = &laid.model {
         match model {
             FamilyLayout::Tree(tree) => paint_tree(&mut canvas, tree),
-            FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone),
-            FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn),
+            FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone, &source_map),
+            FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn, &source_map),
             FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley),
             FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin),
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),

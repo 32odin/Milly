@@ -1431,6 +1431,12 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = sankey::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = ishikawa::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = venn::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3433,6 +3439,24 @@ mod tests {
             laid.nodes[0].column, laid.nodes[1].column,
             "cycle endpoints must not collapse into one column"
         );
+    }
+
+    #[test]
+    fn parse_with_source_tracks_venn_and_ishikawa_lines() {
+        let (venn, map) = parse_with_source(
+            "venn-beta\n    set A[\"Alpha\"]\n    text a1[\"Item\"]\n    set B[\"Beta\"]\n    union A,B[\"Both\"]\n    text ab[\"Shared\"]\n",
+        )
+        .expect("venn");
+        assert_eq!(venn.family, "venn");
+        assert_eq!(map.nodes.get("A"), Some(&1));
+        assert_eq!(map.nodes.get("B"), Some(&3));
+        assert_eq!(map.items, vec![1, 2, 3, 4, 5]);
+
+        let (fishbone, map) =
+            parse_with_source("ishikawa-beta\n    Event\n        Category\n            Cause\n")
+                .expect("ishikawa");
+        assert_eq!(fishbone.family, "ishikawa");
+        assert_eq!(map.items, vec![1, 2, 3]);
     }
 
     #[test]
