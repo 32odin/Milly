@@ -3485,9 +3485,10 @@ mod tests {
 
     #[test]
     fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
-        let (scene, map) =
-            parse_with_source("xychart-beta\n    title \"Demo\"\n    x-axis [a, b]\n    bar [1, 2]\n")
-                .expect("xychart");
+        let (scene, map) = parse_with_source(
+            "xychart-beta\n    title \"Demo\"\n    x-axis [a, b]\n    bar [1, 2]\n",
+        )
+        .expect("xychart");
         assert_eq!(scene.family, "xychart");
         assert_eq!(map, SourceMap::default());
     }
