@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, color_hue};
+use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, SourceMap, color_hue};
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
@@ -132,6 +132,14 @@ fn boundary_word(word: &str) -> bool {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -176,7 +184,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut groups: Vec<Group> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -222,7 +231,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if trimmed.starts_with('}') {
-            stack.pop();
+            if let Some(group) = stack.pop() {
+                map.groups
+                    .entry(groups[group].id.clone())
+                    .or_default()
+                    .push(line_no);
+            }
             continue;
         }
         let Some((word, args)) = call(trimmed) else {
@@ -246,6 +260,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 members: Vec::new(),
                 metadata: BTreeMap::new(),
             });
+            map.groups.entry(id.to_owned()).or_default().push(line_no);
             if trimmed.ends_with('{') {
                 stack.push(groups.len() - 1);
             }
@@ -294,6 +309,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 end: End::Arrow,
                 metadata,
             });
+            map.edges.push(line_no);
             continue;
         }
         if word == "UpdateElementStyle" {
@@ -451,6 +467,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 metadata: node_metadata,
             });
             node_index.insert(id.to_owned(), index);
+            map.nodes.entry(id.to_owned()).or_insert(line_no);
             for &group in &stack {
                 groups[group].members.push(id.to_owned());
             }

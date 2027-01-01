@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape, color_hue};
+use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape, SourceMap, color_hue};
 
 const KINDS: [&str; 7] = [
     "requirement",
@@ -25,9 +25,18 @@ struct Block {
     name: String,
     classes: Vec<String>,
     fields: BTreeMap<String, String>,
+    line: usize,
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -69,7 +78,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut direct_styles: BTreeMap<String, RequirementStyle> = BTreeMap::new();
     let mut block: Option<Block> = None;
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -90,7 +100,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         if let Some(active) = block.as_mut() {
             if let Some(rest) = trimmed.strip_prefix('}') {
                 let finished = block.take().unwrap();
-                finish_block(&finished, &mut nodes);
+                finish_block(&finished, &mut nodes, map);
                 let rest = rest.trim();
                 if !rest.is_empty() {
                     apply_inline_classes(rest, &mut nodes);
@@ -108,7 +118,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                         .insert(key.trim().to_ascii_lowercase(), unquote(value.trim()));
                 }
                 let finished = block.take().unwrap();
-                finish_block(&finished, &mut nodes);
+                finish_block(&finished, &mut nodes, map);
             }
             continue;
         }
@@ -197,14 +207,15 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                         name,
                         classes,
                         fields: BTreeMap::new(),
+                        line: line_no,
                     });
                 }
                 continue;
             }
         }
         if let Some((from, kind, to)) = parse_relation(trimmed) {
-            ensure_named(&mut nodes, &from);
-            ensure_named(&mut nodes, &to);
+            ensure_named(&mut nodes, &from, line_no, map);
+            ensure_named(&mut nodes, &to, line_no, map);
             edges.push(Edge {
                 from,
                 to,
@@ -214,10 +225,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 end: End::Arrow,
                 metadata: std::collections::BTreeMap::new(),
             });
+            map.edges.push(line_no);
         }
     }
     if let Some(active) = block.take() {
-        finish_block(&active, &mut nodes);
+        finish_block(&active, &mut nodes, map);
     }
     for (ids, classes) in class_assignments {
         for node in nodes.iter_mut().filter(|node| ids.contains(&node.id)) {
@@ -281,7 +293,8 @@ fn parse_direction(word: &str) -> Option<Direction> {
     })
 }
 
-fn finish_block(block: &Block, nodes: &mut Vec<Node>) {
+fn finish_block(block: &Block, nodes: &mut Vec<Node>, map: &mut SourceMap) {
+    map.nodes.insert(block.name.clone(), block.line);
     let metadata = requirement_metadata(&block.kind, &block.fields);
     if let Some(existing) = nodes.iter_mut().find(|node| node.id == block.name) {
         existing.label = block.name.clone();
@@ -325,7 +338,8 @@ fn requirement_metadata(kind: &str, fields: &BTreeMap<String, String>) -> BTreeM
     metadata
 }
 
-fn ensure_named(nodes: &mut Vec<Node>, name: &str) {
+fn ensure_named(nodes: &mut Vec<Node>, name: &str, line: usize, map: &mut SourceMap) {
+    map.nodes.entry(name.to_owned()).or_insert(line);
     if nodes.iter().any(|node| node.id == name) {
         return;
     }

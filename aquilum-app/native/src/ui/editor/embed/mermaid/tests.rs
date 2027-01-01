@@ -151,6 +151,31 @@ fn class_state_and_er_source_regions_map_both_ways() {
 }
 
 #[test]
+fn requirement_c4_and_usecase_source_regions_map_both_ways() {
+    let requirement = "requirementDiagram\n    requirement login {\n        id: 1\n    }\n    element app {\n        type: app\n    }\n    login - satisfies -> app\n";
+    let drawing = draw(requirement, 700.0).unwrap();
+    let login = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("requirement region");
+    assert_eq!(drawing.source_at(login.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 7 && matches!(region.kind, SourceKind::Edge)));
+
+    let c4 = "C4Context\n    Person(user, \"User\")\n    System_Boundary(b, \"Bank\") {\n        System(api, \"API\")\n    }\n    Rel(user, api, \"Calls\")\n";
+    let drawing = draw(c4, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Node)));
+    assert!(drawing.source.iter().any(|region| region.kind == SourceKind::Group));
+    assert!(drawing.source.iter().any(|region| region.line == 5 && matches!(region.kind, SourceKind::Edge)));
+
+    let usecase = "usecase\n    actor User\n    systemBoundary Shop\n        Buy(Order)\n    end\n    User --> Buy\n";
+    let drawing = draw(usecase, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Node)));
+    assert!(drawing.source.iter().any(|region| region.line == 3 && matches!(region.kind, SourceKind::Node)));
+    assert!(drawing.source.iter().any(|region| region.line == 5 && matches!(region.kind, SourceKind::Edge)));
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };

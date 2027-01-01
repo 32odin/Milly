@@ -1391,6 +1391,15 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = mindmap::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = requirement::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = c4::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = usecase::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = class::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3242,6 +3251,44 @@ mod tests {
         assert_eq!(map.nodes.get("CUSTOMER"), Some(&1));
         assert_eq!(map.nodes.get("ORDER"), Some(&4));
         assert_eq!(map.edges, vec![4]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_requirement_and_c4_lines() {
+        let (requirement, map) = parse_with_source(
+            "requirementDiagram\n    requirement login {\n        id: 1\n        text: user logs in\n    }\n    element app {\n        type: app\n    }\n    login - satisfies -> app\n",
+        )
+        .expect("requirement");
+        assert_eq!(requirement.family, "requirement");
+        assert_eq!(map.nodes.get("login"), Some(&1));
+        assert_eq!(map.nodes.get("app"), Some(&5));
+        assert_eq!(map.edges, vec![8]);
+
+        let (c4, map) = parse_with_source(
+            "C4Context\n    Person(user, \"User\")\n    System_Boundary(b, \"Bank\") {\n        System(api, \"API\")\n    }\n    Rel(user, api, \"Calls\")\n",
+        )
+        .expect("c4");
+        assert_eq!(c4.family, "c4");
+        assert_eq!(map.nodes.get("user"), Some(&1));
+        assert_eq!(map.nodes.get("api"), Some(&3));
+        assert_eq!(map.groups.get("b"), Some(&vec![2, 4]));
+        assert_eq!(map.edges, vec![5]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_usecase_lines() {
+        let (usecase, map) = parse_with_source(
+            "usecase\n    actor User\n    systemBoundary Shop\n        Buy(Order)\n    end\n    User --> Buy\n",
+        )
+        .expect("usecase");
+        assert_eq!(usecase.family, "usecase");
+        assert_eq!(map.nodes.get("User"), Some(&1));
+        assert_eq!(map.nodes.get("Buy"), Some(&3));
+        assert_eq!(
+            map.groups.get("Shop").map(Vec::as_slice),
+            Some(&[2usize, 4][..])
+        );
+        assert_eq!(map.edges, vec![5]);
     }
 
     #[test]

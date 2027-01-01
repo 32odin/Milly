@@ -4,10 +4,19 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, Style, merge_style, style_hues,
+    Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, SourceMap, Style, merge_style,
+    style_hues,
 };
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -63,10 +72,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut open_boundary: Option<usize> = None;
     let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut in_accessibility_block = false;
-    let body_lines = logical_lines(&body[header_index + 1..]);
+    let body_lines = logical_lines(&body[header_index + 1..], start + header_index + 1);
     let mut index = 0;
     while index < body_lines.len() {
-        let line = body_lines[index].trim();
+        let (line_no, line) = &body_lines[index];
+        let line_no = *line_no;
+        let line = line.trim();
         index += 1;
         if line.is_empty() {
             continue;
@@ -103,8 +114,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if line == "end" {
-            if open_boundary.is_some() {
-                open_boundary = None;
+            if let Some(group) = open_boundary.take() {
+                map.groups
+                    .entry(scene.groups[group].id.clone())
+                    .or_default()
+                    .push(line_no);
             }
             continue;
         }
@@ -138,34 +152,37 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if line.starts_with("json ") || line.starts_with("json\t") {
-            parse_json_declaration(line, &mut scene);
+            parse_json_declaration(line, &mut scene, line_no, map);
             continue;
         }
         if let Some(rest) = line.strip_prefix("systemBoundary")
             && (rest.is_empty() || rest.starts_with(char::is_whitespace))
         {
             if let Some(group) = parse_boundary(rest.trim()) {
+                let id = group.id.clone();
                 scene.groups.push(group);
+                map.groups.entry(id).or_default().push(line_no);
                 open_boundary = Some(scene.groups.len() - 1);
             }
             continue;
         }
         if let Some(rest) = line.strip_prefix("actor ") {
-            parse_actor(rest, &mut scene, open_boundary);
+            parse_actor(rest, &mut scene, open_boundary, line_no, map);
             continue;
         }
         if let Some(rest) = line.strip_prefix("note for ")
-            && parse_note(rest, &mut scene)
+            && parse_note(rest, &mut scene, line_no, map)
         {
             continue;
         }
         if let Some(edge) = parse_relation(line) {
-            ensure_placeholder(&mut scene, &edge.from);
-            ensure_placeholder(&mut scene, &edge.to);
+            ensure_placeholder(&mut scene, &edge.from, line_no, map);
+            ensure_placeholder(&mut scene, &edge.to, line_no, map);
             scene.edges.push(edge);
+            map.edges.push(line_no);
             continue;
         }
-        parse_declaration(line, &mut scene, open_boundary);
+        parse_declaration(line, &mut scene, open_boundary, line_no, map);
     }
     for (ids, classes) in class_assignments {
         for id in ids {
@@ -247,15 +264,19 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     Some(scene)
 }
 
-fn logical_lines(lines: &[&str]) -> Vec<String> {
+fn logical_lines(lines: &[&str], base: usize) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut current = String::new();
+    let mut current_line = base;
     let mut quoted = false;
     let mut escaped = false;
     let mut braces = 0i32;
-    for raw in lines {
+    for (offset, raw) in lines.iter().enumerate() {
         if !quoted && braces <= 0 && raw.trim_start().starts_with("%%") {
             continue;
+        }
+        if current.is_empty() {
+            current_line = base + offset;
         }
         if !current.is_empty() {
             current.push('\n');
@@ -282,10 +303,10 @@ fn logical_lines(lines: &[&str]) -> Vec<String> {
         if quoted || braces > 0 {
             continue;
         }
-        out.push(std::mem::take(&mut current));
+        out.push((current_line, std::mem::take(&mut current)));
     }
     if !current.trim().is_empty() {
-        out.push(current);
+        out.push((current_line, current));
     }
     out
 }
@@ -544,7 +565,7 @@ struct NodeSpec<'a> {
     explicit: bool,
 }
 
-fn merge_node(scene: &mut Scene, id: &str, spec: NodeSpec<'_>) {
+fn merge_node(scene: &mut Scene, id: &str, spec: NodeSpec<'_>, line: usize, map: &mut SourceMap) {
     let NodeSpec {
         kind,
         shape,
@@ -606,9 +627,15 @@ fn merge_node(scene: &mut Scene, id: &str, spec: NodeSpec<'_>) {
     {
         group.members.push(id.to_owned());
     }
+    if explicit {
+        map.nodes.insert(id.to_owned(), line);
+    } else {
+        map.nodes.entry(id.to_owned()).or_insert(line);
+    }
 }
 
-fn ensure_placeholder(scene: &mut Scene, id: &str) {
+fn ensure_placeholder(scene: &mut Scene, id: &str, line: usize, map: &mut SourceMap) {
+    map.nodes.entry(id.to_owned()).or_insert(line);
     if scene.nodes.iter().any(|node| node.id == id) {
         return;
     }
@@ -621,7 +648,13 @@ fn ensure_placeholder(scene: &mut Scene, id: &str) {
     });
 }
 
-fn parse_actor(rest: &str, scene: &mut Scene, boundary: Option<usize>) {
+fn parse_actor(
+    rest: &str,
+    scene: &mut Scene,
+    boundary: Option<usize>,
+    line: usize,
+    map: &mut SourceMap,
+) {
     let (base, metadata, stereotype, classes) = parse_annotations(rest);
     let (id, label, _) = parse_named_decl(&base);
     if id.is_empty() {
@@ -640,6 +673,8 @@ fn parse_actor(rest: &str, scene: &mut Scene, boundary: Option<usize>) {
             boundary,
             explicit: true,
         },
+        line,
+        map,
     );
 }
 
@@ -665,7 +700,7 @@ fn parse_boundary(rest: &str) -> Option<Group> {
     })
 }
 
-fn parse_note(rest: &str, scene: &mut Scene) -> bool {
+fn parse_note(rest: &str, scene: &mut Scene, line: usize, map: &mut SourceMap) -> bool {
     let rest = rest.trim();
     let Some((target, text)) = rest.split_once(char::is_whitespace) else {
         return false;
@@ -675,7 +710,7 @@ fn parse_note(rest: &str, scene: &mut Scene) -> bool {
     if target.is_empty() {
         return false;
     }
-    ensure_placeholder(scene, target);
+    ensure_placeholder(scene, target, line, map);
     let id = format!("note_{}", scene.nodes.len());
     scene.nodes.push(Node {
         id: id.clone(),
@@ -684,6 +719,7 @@ fn parse_note(rest: &str, scene: &mut Scene) -> bool {
         classes: Vec::new(),
         metadata: BTreeMap::from([("uc_kind".to_owned(), "note".to_owned())]),
     });
+    map.nodes.insert(id.clone(), line);
     scene.edges.push(Edge {
         from: id,
         to: target.to_owned(),
@@ -693,10 +729,17 @@ fn parse_note(rest: &str, scene: &mut Scene) -> bool {
         end: End::None,
         metadata: std::collections::BTreeMap::new(),
     });
+    map.edges.push(line);
     true
 }
 
-fn parse_declaration(line: &str, scene: &mut Scene, boundary: Option<usize>) {
+fn parse_declaration(
+    line: &str,
+    scene: &mut Scene,
+    boundary: Option<usize>,
+    line_no: usize,
+    map: &mut SourceMap,
+) {
     let (base, metadata, stereotype, classes) = parse_annotations(line);
     if base.is_empty() {
         return;
@@ -756,6 +799,8 @@ fn parse_declaration(line: &str, scene: &mut Scene, boundary: Option<usize>) {
             boundary,
             explicit: true,
         },
+        line_no,
+        map,
     );
 }
 
@@ -967,7 +1012,7 @@ fn declarations(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn parse_json_declaration(line: &str, scene: &mut Scene) {
+fn parse_json_declaration(line: &str, scene: &mut Scene, line_no: usize, map: &mut SourceMap) {
     let Some(open) = line.find("@{") else { return };
     let prefix = line[..open].trim();
     let id = prefix.strip_prefix("json").map(str::trim).unwrap_or(prefix);
@@ -1005,6 +1050,8 @@ fn parse_json_declaration(line: &str, scene: &mut Scene) {
             boundary: None,
             explicit: true,
         },
+        line_no,
+        map,
     );
 }
 
