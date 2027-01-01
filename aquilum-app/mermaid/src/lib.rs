@@ -1437,6 +1437,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = venn::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = cynefin::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3457,6 +3460,17 @@ mod tests {
                 .expect("ishikawa");
         assert_eq!(fishbone.family, "ishikawa");
         assert_eq!(map.items, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_cynefin_lines() {
+        let (cynefin, map) = parse_with_source(
+            "cynefin-beta\n    complex\n        \"Practice\"\n    complicated\n        \"Analyze\"\n    clear --> complicated : test\n",
+        )
+        .expect("cynefin");
+        assert_eq!(cynefin.family, "cynefin");
+        assert_eq!(map.items, vec![2, 4]);
+        assert_eq!(map.edges, vec![5]);
     }
 
     #[test]

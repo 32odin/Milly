@@ -3282,7 +3282,7 @@ fn cynefin_domain_rect(
     )
 }
 
-fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
+fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout, source: &milly_mermaid::SourceMap) {
     for domain in cynefin.domains.iter().filter(|domain| !domain.ellipse) {
         let (hue, rect) = cynefin_domain_rect(domain);
         canvas.shape(
@@ -3365,9 +3365,12 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
             .bold(),
         );
     }
-    for transition in &cynefin.transitions {
+    for (index, transition) in cynefin.transitions.iter().enumerate() {
         if transition.points.len() < 2 {
             continue;
+        }
+        if let Some(&line) = source.edges.get(index) {
+            canvas.source_line(line, SourceKind::Edge, &transition.points);
         }
         let points = canvas_points(&transition.points);
         let pen = Pen::new(Tone::Ink(Hue::Accent), style::CYNEFIN_TRANSITION).softened();
@@ -3379,9 +3382,16 @@ fn paint_cynefin(canvas: &mut Canvas, cynefin: &CynefinLayout) {
             canvas.chip(masonry::kurbo::Point::new(at.x, at.y), &text, Hue::Accent);
         }
     }
-    for item in &cynefin.items {
+    for (index, item) in cynefin.items.iter().enumerate() {
         let hue = cynefin_hue(item.domain);
         let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
+        if let Some(&line) = source.items.get(index) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
             Some(Tone::Role(hue, Look::Plate)),
@@ -4678,7 +4688,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone, &source_map),
             FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn, &source_map),
             FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley),
-            FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin),
+            FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin, &source_map),
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model, &source_map),

@@ -2,9 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Cynefin, CynefinDomain, CynefinTransition, Direction, FamilyModel, Scene};
+use crate::{Cynefin, CynefinDomain, CynefinTransition, Direction, FamilyModel, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -40,8 +48,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut current_domain: Option<CynefinDomain> = None;
     let mut directives = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
-        let line = strip_comment(line).trim();
+    let mut item_lines: BTreeMap<CynefinDomain, Vec<usize>> = BTreeMap::new();
+    let mut transition_lines: Vec<usize> = Vec::new();
+    for (offset, raw_line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
+        let line = strip_comment(raw_line).trim();
         if line.is_empty() {
             continue;
         }
@@ -78,6 +89,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
         if let Some(transition) = parse_transition(line) {
             transitions.push(transition);
+            transition_lines.push(line_no);
             continue;
         }
         if let Some(word) = line.split_whitespace().next()
@@ -93,8 +105,30 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             && !label.is_empty()
         {
             items.entry(domain).or_default().push(label);
+            item_lines.entry(domain).or_default().push(line_no);
         }
     }
+    for domain in [
+        CynefinDomain::Complex,
+        CynefinDomain::Complicated,
+        CynefinDomain::Clear,
+        CynefinDomain::Chaotic,
+    ] {
+        if let Some(lines) = item_lines.get(&domain) {
+            map.items.extend(lines.iter().copied());
+        }
+    }
+    if let Some(lines) = item_lines.get(&CynefinDomain::Confusion) {
+        if lines.len() > 3 {
+            map.items.extend(lines.iter().take(3).copied());
+            if let Some(&last) = lines.last() {
+                map.items.push(last);
+            }
+        } else {
+            map.items.extend(lines.iter().copied());
+        }
+    }
+    map.edges = transition_lines;
     let show_descriptions = metadata
         .get("showDomainDescriptions")
         .is_none_or(|value| !matches!(value.to_ascii_lowercase().as_str(), "false" | "no" | "0"));
