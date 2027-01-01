@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Mindmap, MindmapNode, MindmapShape, Scene, color_hue};
+use crate::{
+    Direction, FamilyModel, Mindmap, MindmapNode, MindmapShape, Scene, SourceMap, color_hue,
+};
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
@@ -118,6 +120,14 @@ fn style_hue(body: &str) -> Option<usize> {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut config = BTreeMap::new();
@@ -182,7 +192,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut class_defs: BTreeMap<String, usize> = BTreeMap::new();
     let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -293,6 +304,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             parent,
             children: Vec::new(),
         });
+        map.mindmap.push(line_no);
         if let Some(parent) = parent {
             nodes[parent].children.push(index);
         }
@@ -302,6 +314,13 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     if nodes.is_empty() {
         return None;
     }
+    let node_lines = map.mindmap.clone();
+    map.edges = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| node.parent.is_some())
+        .map(|(index, _)| node_lines.get(index).copied().unwrap_or_default())
+        .collect();
     let mut hues = BTreeMap::new();
     for node in &nodes {
         for class in &node.classes {

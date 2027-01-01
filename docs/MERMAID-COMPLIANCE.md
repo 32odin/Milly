@@ -167,25 +167,31 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 
 ## Source-line inspector (2027-01-02)
 
-Flowchart/Graph (and swimlanes sharing the same parser) now keep a
-`milly_mermaid::SourceMap`: node declarations/first mentions, edge lines in
-scene order, and subgraph opening/closing lines. `parse_with_source` returns
-the scene together with that map; other families keep an empty map.
+Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban and
+Mindmap now keep a `milly_mermaid::SourceMap`. `parse_with_source` returns the
+scene together with that map; other families keep an empty map.
 
+- **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
+  in scene order, and subgraph opening/closing lines.
+- **Sequence:** participant declaration/first mention lines by id, message
+  lines (aligned with layout messages, including label hit boxes), and note
+  lines; frames/boxes/activations are not tracked yet.
+- **Kanban:** column lines and per-column card lines.
+- **Mindmap:** node lines in document order and parent-child edge lines in
+  child order.
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
-  every node, edge and group owned by that line with a soft
-  `bg_accent_subtle` fill and `border_accent_subtle` hairline. Chains create
-  one region per edge on the same line.
-- **Diagram -> source:** hovering a painted node, edge or group shows a
-  tooltip with the Mermaid-local line number and source text and highlights the
-  corresponding diagram element with `selection_bg`, a `border_accent` hairline
-  and a `border_focus_ring` halo (all colours, radii, widths and hit tolerances
-  come from `ui::tokens`); clicking moves the caret to that source line and
-  opens the fence if it was folded. Node hits win over edges and groups; edges
-  use a `GAP_LG` polyline tolerance and round caps/joins.
+  every element owned by that line with a soft `bg_accent_subtle` fill and
+  `border_accent_subtle` hairline. Chains create one region per edge on the
+  same line.
+- **Diagram -> source:** hovering a painted element shows a tooltip with the
+  Mermaid-local line number and source text and highlights the corresponding
+  diagram element with `selection_bg`, a `border_accent` hairline and a
+  `border_focus_ring` halo (all colours, radii, widths and hit tolerances come
+  from `ui::tokens`); clicking moves the caret to that source line and opens
+  the fence if it was folded. Nodes/cards/notes win over edges and groups;
+  edges use a `GAP_LG` polyline tolerance and round caps/joins.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
-  line; unsupported families/constructs simply have no regions. The first
-  slice covers Flowchart/Graph and Swimlanes; other families can add spans to
-  `SourceMap` incrementally.
+  line; unsupported families/constructs simply have no regions. Class/State/ER
+  and the remaining families can add spans to `SourceMap` incrementally.

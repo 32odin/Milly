@@ -1354,23 +1354,44 @@ pub struct Scene {
     pub model: Option<FamilyModel>,
 }
 
-/// Source-line mapping for a parsed flowchart scene. Lines are zero-based
-/// indices into the Mermaid body passed to [`parse_with_source`].
+/// Source-line mapping for parsed diagrams. Lines are zero-based indices into
+/// the Mermaid body passed to [`parse_with_source`]. Fields are populated for
+/// the families that support the source-line inspector and stay empty for the
+/// others.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SourceMap {
-    /// Node id -> line that declares or first mentions it.
+    /// Flowchart node id / sequence participant id -> line that declares or
+    /// first mentions it.
     pub nodes: BTreeMap<String, usize>,
-    /// Source line for each edge in `Scene::edges`, in the same order.
+    /// Source line for each edge in `Scene::edges` (Flowchart), each message in
+    /// `SequenceLayout::messages`, or each mindmap edge in child order.
     pub edges: Vec<usize>,
-    /// Group id -> opening and closing lines (when a closing `end` exists).
+    /// Flowchart group id -> opening and closing lines (when `end` exists).
     pub groups: BTreeMap<String, Vec<usize>>,
+    /// Source line for each `SequenceLayout::notes` entry, in the same order.
+    pub notes: Vec<usize>,
+    /// Source line for each `KanbanLayout::columns` entry.
+    pub columns: Vec<usize>,
+    /// Source lines for each column's cards, in column/card order.
+    pub cards: Vec<Vec<usize>>,
+    /// Source line for each `MindmapLayout::nodes` entry.
+    pub mindmap: Vec<usize>,
 }
 
-/// Parses a Mermaid source together with its flowchart source-line map.
-/// Families without line tracking return an empty map.
+/// Parses a Mermaid source together with its source-line map. Families without
+/// line tracking return an empty map.
 pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     let mut map = SourceMap::default();
     if let Some(scene) = parse_flowchart(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = kanban::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = mindmap::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = sequence::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
     parse(source).map(|scene| (scene, SourceMap::default()))
@@ -3156,10 +3177,37 @@ mod tests {
     }
 
     #[test]
+    fn parse_with_source_tracks_sequence_kanban_and_mindmap_lines() {
+        let (sequence, map) = parse_with_source(
+            "sequenceDiagram\n    participant A as Alice\n    A->>B: hi\n    Note over A,B: note\n",
+        )
+        .expect("sequence");
+        assert_eq!(sequence.family, "sequence");
+        assert_eq!(map.nodes.get("A"), Some(&1));
+        assert_eq!(map.nodes.get("B"), Some(&2));
+        assert_eq!(map.edges, vec![2]);
+        assert_eq!(map.notes, vec![3]);
+
+        let (kanban, map) = parse_with_source(
+            "kanban\n    todo[To do]\n        [Card one]\n        [Card two]\n    done[Done]\n        [Card three]\n",
+        )
+        .expect("kanban");
+        assert_eq!(kanban.family, "kanban");
+        assert_eq!(map.columns, vec![1, 4]);
+        assert_eq!(map.cards, vec![vec![2, 3], vec![5]]);
+
+        let (mindmap, map) = parse_with_source("mindmap\n  root((Root))\n    Branch\n      Leaf\n")
+            .expect("mindmap");
+        assert_eq!(mindmap.family, "mindmap");
+        assert_eq!(map.mindmap, vec![1, 2, 3]);
+        assert_eq!(map.edges, vec![2, 3]);
+    }
+
+    #[test]
     fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
-        let (scene, map) = parse_with_source("sequenceDiagram\n    A->>B: hi\n").expect("sequence");
-        assert_eq!(scene.family, "sequence");
-        assert!(map.edges.is_empty() && map.nodes.is_empty() && map.groups.is_empty());
+        let (scene, map) = parse_with_source("pie\n    \"A\" : 1\n").expect("pie");
+        assert_eq!(scene.family, "pie");
+        assert_eq!(map, SourceMap::default());
     }
 
     #[test]

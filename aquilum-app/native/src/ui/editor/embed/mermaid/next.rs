@@ -517,6 +517,7 @@ fn paint_sequence_text(
     brush: BrushIndex,
     bold: bool,
     backed: bool,
+    source: Option<(usize, SourceKind)>,
 ) {
     let mut label = Label::new(
         masonry::kurbo::Point::new(line.x, line.y),
@@ -537,10 +538,18 @@ fn paint_sequence_text(
     if backed {
         label = label.backed();
     }
+    if let Some((line, kind)) = source {
+        let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
+        canvas.source_box(
+            line,
+            kind,
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+        );
+    }
     canvas.label(label);
 }
 
-fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout) {
+fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly_mermaid::SourceMap) {
     for group in &sequence.boxes {
         let hue = quadrant_hue(group.hue);
         canvas.shape(
@@ -660,9 +669,13 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout) {
             Some(Pen::border(Tone::Ink(hue))),
         );
     }
-    for message in &sequence.messages {
+    for (index, message) in sequence.messages.iter().enumerate() {
         if message.points.len() < 2 {
             continue;
+        }
+        let source_line = source.edges.get(index).copied();
+        if let Some(line) = source_line {
+            canvas.source_line(line, SourceKind::Edge, &message.points);
         }
         let from_hue = quadrant_hue(message.from_hue);
         let to_hue = quadrant_hue(message.to_hue);
@@ -714,48 +727,66 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout) {
             );
         }
         for line in &message.label {
-            paint_sequence_text(canvas, line, TEXT, false, true);
+            paint_sequence_text(
+                canvas,
+                line,
+                TEXT,
+                false,
+                true,
+                source_line.map(|line| (line, SourceKind::Edge)),
+            );
         }
     }
-    for note in &sequence.notes {
+    for (index, note) in sequence.notes.iter().enumerate() {
         let hue = quadrant_hue(note.hue);
+        let rect = box_rect(note.x, note.y, note.w, note.h);
+        if let Some(&line) = source.notes.get(index) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
+            );
+        }
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                box_rect(note.x, note.y, note.w, note.h),
-                style::radius(style::NOTE_RADIUS),
-            ),
+            masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
             Some(Tone::Panel(Hue::Warning)),
             Some(Pen::new(Tone::Ink(hue), style::BORDER).softened()),
         );
         for line in &note.lines {
-            paint_sequence_text(canvas, line, ink(Hue::Warning), false, false);
+            paint_sequence_text(canvas, line, ink(Hue::Warning), false, false, None);
         }
     }
     for participant in &sequence.participants {
         let hue = quadrant_hue(participant.hue);
+        let rect = box_rect(participant.x, participant.y, participant.w, participant.h);
+        if let Some(&line) = source.nodes.get(&participant.id) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::SEQ_HEAD_RADIUS)),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
-                box_rect(
-                    participant.x,
-                    participant.y,
-                    participant.w,
-                    participant.h,
-                ),
+                rect,
                 style::radius(style::SEQ_HEAD_RADIUS),
             ),
             Some(Tone::Panel(hue)),
             Some(Pen::border(Tone::Ink(hue))),
         );
         for line in &participant.lines {
-            paint_sequence_text(canvas, line, ink(hue), true, false);
+            paint_sequence_text(canvas, line, ink(hue), true, false, None);
         }
     }
 }
 
-fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
-    for edge in &mindmap.edges {
+fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout, source: &milly_mermaid::SourceMap) {
+    for (index, edge) in mindmap.edges.iter().enumerate() {
         if edge.points.len() < 2 {
             continue;
+        }
+        if let Some(&line) = source.edges.get(index) {
+            canvas.source_line(line, SourceKind::Edge, &edge.points);
         }
         let path = connector_bezier(&edge.points);
         let hue = quadrant_hue(edge.hue);
@@ -768,9 +799,19 @@ fn paint_mindmap(canvas: &mut Canvas, mindmap: &MindmapLayout) {
             ),
         );
     }
-    for node in &mindmap.nodes {
+    for (index, node) in mindmap.nodes.iter().enumerate() {
         let hue = quadrant_hue(node.hue);
         let rect = box_rect(node.x, node.y, node.w, node.h);
+        if let Some(&line) = source.mindmap.get(index) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect.inflate(size::GAP_XS, size::GAP_XS),
+                    style::radius(style::NODE_RADIUS),
+                ),
+            );
+        }
         paint_node_shape(
             canvas,
             rect,
@@ -2103,9 +2144,19 @@ fn paint_kanban_chip(canvas: &mut Canvas, chip: &milly_mermaid::layout::LaidKanb
     );
 }
 
-fn paint_kanban(canvas: &mut Canvas, kanban: &KanbanLayout) {
-    for column in &kanban.columns {
+fn paint_kanban(canvas: &mut Canvas, kanban: &KanbanLayout, source: &milly_mermaid::SourceMap) {
+    for (column_index, column) in kanban.columns.iter().enumerate() {
         let hue = quadrant_hue(column.hue);
+        if let Some(&line) = source.columns.get(column_index) {
+            canvas.source_box(
+                line,
+                SourceKind::Group,
+                masonry::kurbo::RoundedRect::from_rect(
+                    box_rect(column.x, column.y, column.w, column.h),
+                    style::radius(style::KANBAN_COLUMN_RADIUS),
+                ),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 masonry::kurbo::Rect::new(
@@ -2138,9 +2189,12 @@ fn paint_kanban(canvas: &mut Canvas, kanban: &KanbanLayout) {
             .start(0.0),
         );
         paint_kanban_chip(canvas, &column.count);
-        for card in &column.cards {
+        for (card_index, card) in column.cards.iter().enumerate() {
             let rect = box_rect(card.x, card.y, card.w, card.h);
             let radius = style::radius(style::KANBAN_CARD_RADIUS);
+            if let Some(&line) = source.cards.get(column_index).and_then(|cards| cards.get(card_index)) {
+                canvas.source_box(line, SourceKind::Node, masonry::kurbo::RoundedRect::from_rect(rect, radius));
+            }
             node_shadow(canvas, rect, radius);
             canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(rect, radius),
@@ -4412,7 +4466,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap),
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey),
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
-            FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban),
+            FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban, &source_map),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
@@ -4421,11 +4475,15 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Architecture(architecture) => {
                 paint_architecture(&mut canvas, architecture)
             }
-            FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap),
-            FamilyLayout::Sequence(sequence) => paint_sequence(&mut canvas, sequence),
+            FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap, &source_map),
+            FamilyLayout::Sequence(sequence) => paint_sequence(&mut canvas, sequence, &source_map),
         }
         canvas.title(scene.title.as_deref(), Vec::new());
-        return canvas.finish(available, print, make);
+        let mut drawing = canvas.finish(available, print, make)?;
+        if !drawing.source.is_empty() {
+            drawing.source_lines = source.lines().map(|line| line.trim().to_owned()).collect();
+        }
+        return Some(drawing);
     }
     let lane_head = style::BODY + size::SIZE_10;
     let agentflow = scene.family == "agentflow";

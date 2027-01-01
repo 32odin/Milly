@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     Direction, FamilyModel, Scene, Sequence, SequenceArrow, SequenceBox, SequenceEvent,
-    SequenceNotePlacement, SequenceParticipant,
+    SequenceNotePlacement, SequenceParticipant, SourceMap,
 };
 
 fn unquote(text: &str) -> String {
@@ -74,6 +74,11 @@ fn ensure_participant(
     index
 }
 
+struct SourceLine<'a> {
+    line: usize,
+    map: &'a mut SourceMap,
+}
+
 fn declare_participant(
     rest: &str,
     actor: bool,
@@ -81,6 +86,7 @@ fn declare_participant(
     ids: &mut BTreeMap<String, usize>,
     boxes: &mut [SequenceBox],
     active_box: Option<usize>,
+    source: &mut SourceLine<'_>,
 ) {
     let rest = rest.trim();
     if rest.is_empty() {
@@ -96,6 +102,10 @@ fn declare_participant(
     let index = ensure_participant(participants, ids, &id, actor, boxes, active_box);
     participants[index].label = label;
     participants[index].actor = actor;
+    source
+        .map
+        .nodes
+        .insert(participants[index].id.clone(), source.line);
 }
 
 fn parse_message(
@@ -104,6 +114,7 @@ fn parse_message(
     ids: &mut BTreeMap<String, usize>,
     boxes: &mut [SequenceBox],
     active_box: Option<usize>,
+    source: &mut SourceLine<'_>,
 ) -> Option<SequenceEvent> {
     const OPS: [(&str, bool, SequenceArrow); 11] = [
         ("<<-->>", true, SequenceArrow::Arrow),
@@ -170,6 +181,16 @@ fn parse_message(
     }
     let from = ensure_participant(participants, ids, &from_id, false, boxes, active_box);
     let to = ensure_participant(participants, ids, &to_id, false, boxes, active_box);
+    source
+        .map
+        .nodes
+        .entry(participants[from].id.clone())
+        .or_insert(source.line);
+    source
+        .map
+        .nodes
+        .entry(participants[to].id.clone())
+        .or_insert(source.line);
     Some(SequenceEvent::Message {
         from,
         to,
@@ -182,6 +203,14 @@ fn parse_message(
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -225,7 +254,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut autonumber: Option<(f64, f64)> = None;
     let mut next_number = 1.0f64;
     let mut frame_stack: Vec<String> = Vec::new();
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
+        let mut source = SourceLine {
+            line: line_no,
+            map: &mut *map,
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             if trimmed.starts_with("%%{") {
@@ -318,6 +352,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 &mut ids,
                 &mut boxes,
                 active_box,
+                &mut source,
             );
             continue;
         }
@@ -382,6 +417,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 participants: note_participants,
                 text,
             });
+            source.map.notes.push(line_no);
             continue;
         }
         let frame_kind = ["loop", "alt", "opt", "par", "critical", "break", "rect"]
@@ -417,9 +453,14 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             });
             continue;
         }
-        if let Some(mut message) =
-            parse_message(trimmed, &mut participants, &mut ids, &mut boxes, active_box)
-        {
+        if let Some(mut message) = parse_message(
+            trimmed,
+            &mut participants,
+            &mut ids,
+            &mut boxes,
+            active_box,
+            &mut source,
+        ) {
             if let SequenceEvent::Message { number, .. } = &mut message
                 && let Some((_, step)) = autonumber
             {
@@ -427,6 +468,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 next_number += step;
             }
             events.push(message);
+            source.map.edges.push(line_no);
         }
     }
     Some(Scene {

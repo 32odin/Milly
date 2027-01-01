@@ -89,6 +89,39 @@ fn flowchart_source_regions_map_both_ways() {
 }
 
 #[test]
+fn sequence_kanban_and_mindmap_source_regions_map_both_ways() {
+    let sequence = "sequenceDiagram\n    participant A as Alice\n    A->>B: hi\n    Note over A,B: note\n";
+    let drawing = draw(sequence, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Edge)));
+    assert!(drawing.source.iter().any(|region| region.line == 3 && matches!(region.kind, SourceKind::Node)));
+    let participant = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.shape, SourceShape::Box(_)))
+        .expect("participant header region");
+    assert_eq!(drawing.source_at(participant.bounds.center()).unwrap().line, 1);
+
+    let kanban = "kanban\n    todo[To do]\n        [Card one]\n    done[Done]\n        [Card two]\n";
+    let drawing = draw(kanban, 700.0).unwrap();
+    let card = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && matches!(region.kind, SourceKind::Node))
+        .expect("card region");
+    assert_eq!(drawing.source_at(card.bounds.center()).unwrap().line, 2);
+
+    let mindmap = "mindmap\n  root((Root))\n    Branch\n      Leaf\n";
+    let drawing = draw(mindmap, 700.0).unwrap();
+    let root = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("mindmap root region");
+    assert_eq!(drawing.source_at(root.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Edge)));
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };

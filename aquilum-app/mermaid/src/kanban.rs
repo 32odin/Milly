@@ -2,9 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Kanban, KanbanCard, KanbanColumn, Scene};
+use crate::{Direction, FamilyModel, Kanban, KanbanCard, KanbanColumn, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -41,9 +49,10 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     }
     let mut title = metadata.get("title").cloned();
     let mut directives = Vec::new();
-    let mut raw_lines: Vec<(usize, String)> = Vec::new();
+    let mut raw_lines: Vec<(usize, usize, String)> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let expanded = line.replace('\t', "    ");
         let trimmed = expanded.trim();
         if trimmed.is_empty() {
@@ -90,16 +99,16 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         let indent = expanded.len() - expanded.trim_start().len();
-        raw_lines.push((indent, trimmed.to_owned()));
+        raw_lines.push((line_no, indent, trimmed.to_owned()));
     }
     let base = raw_lines
         .iter()
-        .map(|(indent, _)| *indent)
+        .map(|(_, indent, _)| *indent)
         .min()
         .unwrap_or(0);
     let mut columns: Vec<KanbanColumn> = Vec::new();
-    for (indent, line) in &raw_lines {
-        let indent = *indent;
+    for (line_no, indent, line) in &raw_lines {
+        let (line_no, indent) = (*line_no, *indent);
         let line = line.as_str();
         if indent <= base {
             let (id, title) = split_item(line, &format!("column-{}", columns.len()));
@@ -108,11 +117,16 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 title,
                 cards: Vec::new(),
             });
+            map.columns.push(line_no);
+            map.cards.push(Vec::new());
             continue;
         }
         let Some(column) = columns.last_mut() else {
             continue;
         };
+        if let Some(cards) = map.cards.last_mut() {
+            cards.push(line_no);
+        }
         let card_number = column.cards.len();
         let (id, title) = split_item(line, &format!("{}-task-{card_number}", column.id));
         let meta = parse_metadata(line);
