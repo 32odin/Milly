@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, color_hue};
+use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, SourceMap, color_hue};
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
@@ -71,6 +71,14 @@ fn style_decl(body: &str) -> (Option<usize>, Option<usize>) {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -133,6 +141,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     };
     let mut index = header_index + 1;
     while index < body.len() {
+        let line_no = start + index;
         let trimmed = body[index].trim();
         index += 1;
         if trimmed.is_empty() || trimmed.starts_with("%%") {
@@ -172,7 +181,12 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if trimmed == "}" {
-            stack.pop();
+            if let Some(group) = stack.pop() {
+                map.groups
+                    .entry(groups[group].id.clone())
+                    .or_default()
+                    .push(line_no);
+            }
             continue;
         }
         if let Some(rest) = trimmed.strip_prefix("classDef ") {
@@ -216,12 +230,13 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     .rsplit_once(" as ")
                     .map_or_else(|| unquote(raw), |(desc, _)| unquote(desc.trim()));
                 groups.push(Group {
-                    id,
+                    id: id.clone(),
                     label,
                     parent: stack.last().map(|&group| groups[group].id.clone()),
                     members: Vec::new(),
                     metadata: BTreeMap::new(),
                 });
+                map.groups.entry(id).or_default().push(line_no);
                 stack.push(groups.len() - 1);
                 continue;
             }
@@ -236,6 +251,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     let index = ensure(&id, &mut nodes, &mut ids, &mut groups, &stack);
                     if index != usize::MAX {
                         nodes[index].metadata.insert("st_kind".to_owned(), kind);
+                        map.nodes.insert(id, line_no);
                     }
                 }
                 continue;
@@ -246,6 +262,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     let index = ensure(&id, &mut nodes, &mut ids, &mut groups, &stack);
                     if index != usize::MAX {
                         nodes[index].label = unquote(desc.trim());
+                        map.nodes.insert(id, line_no);
                     }
                 }
                 continue;
@@ -256,11 +273,16 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     let index = ensure(&id, &mut nodes, &mut ids, &mut groups, &stack);
                     if index != usize::MAX {
                         nodes[index].label = unquote(desc.trim());
+                        map.nodes.insert(id, line_no);
                     }
                 }
                 continue;
             }
-            ensure(&unquote(rest), &mut nodes, &mut ids, &mut groups, &stack);
+            let id = unquote(rest);
+            let index = ensure(&id, &mut nodes, &mut ids, &mut groups, &stack);
+            if index != usize::MAX {
+                map.nodes.insert(id, line_no);
+            }
             continue;
         }
         if let Some(rest) = trimmed
@@ -298,6 +320,11 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 continue;
             }
             let anchor_index = ensure(&anchor, &mut nodes, &mut ids, &mut groups, &stack);
+            if anchor_index != usize::MAX {
+                map.nodes
+                    .entry(nodes[anchor_index].id.clone())
+                    .or_insert(line_no);
+            }
             let note_id = format!("__note_{note_count}");
             note_count += 1;
             let mut note_metadata = BTreeMap::new();
@@ -311,6 +338,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 metadata: note_metadata,
             });
             ids.insert(note_id.clone(), note_index);
+            map.nodes.insert(note_id.clone(), line_no);
             for &group in &stack {
                 if !groups[group]
                     .members
@@ -346,6 +374,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     metadata: BTreeMap::new(),
                 }
             });
+            map.edges.push(line_no);
             continue;
         }
         let Some((left, right)) = trimmed.split_once("-->") else {
@@ -410,6 +439,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         let Some(to) = endpoint(right, false) else {
             continue;
         };
+        map.nodes.entry(from.clone()).or_insert(line_no);
+        map.nodes.entry(to.clone()).or_insert(line_no);
         edges.push(Edge {
             from,
             to,
@@ -419,6 +450,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             end: End::Arrow,
             metadata: BTreeMap::new(),
         });
+        map.edges.push(line_no);
     }
     let mut styles: BTreeMap<String, (Option<usize>, Option<usize>)> = direct_styles;
     for (ids_list, classes) in &class_assignments {

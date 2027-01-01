@@ -167,9 +167,10 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 
 ## Source-line inspector (2027-01-02)
 
-Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban and
-Mindmap now keep a `milly_mermaid::SourceMap`. `parse_with_source` returns the
-scene together with that map; other families keep an empty map.
+Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
+Mindmap, Class, State and ER now keep a `milly_mermaid::SourceMap`.
+`parse_with_source` returns the scene together with that map; other families
+keep an empty map.
 
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
@@ -179,6 +180,12 @@ scene together with that map; other families keep an empty map.
 - **Kanban:** column lines and per-column card lines.
 - **Mindmap:** node lines in document order and parent-child edge lines in
   child order.
+- **Class:** class declaration/first mention lines and relation lines; member
+  lines inside class blocks are not tracked separately yet.
+- **State:** state declaration/first mention lines, transition lines, note
+  lines and composite-state opening/closing lines.
+- **ER:** entity declaration/first mention lines and relationship lines;
+  attribute lines inside entity blocks are not tracked separately yet.
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
   every element owned by that line with a soft `bg_accent_subtle` fill and
@@ -193,5 +200,5 @@ scene together with that map; other families keep an empty map.
   edges use a `GAP_LG` polyline tolerance and round caps/joins.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
-  line; unsupported families/constructs simply have no regions. Class/State/ER
-  and the remaining families can add spans to `SourceMap` incrementally.
+  line; unsupported families/constructs simply have no regions. The remaining
+  families can add spans to `SourceMap` incrementally.

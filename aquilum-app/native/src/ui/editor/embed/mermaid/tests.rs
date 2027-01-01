@@ -122,6 +122,35 @@ fn sequence_kanban_and_mindmap_source_regions_map_both_ways() {
 }
 
 #[test]
+fn class_state_and_er_source_regions_map_both_ways() {
+    let class = "classDiagram\n    class Animal {\n        +eat()\n    }\n    Animal <|-- Dog\n";
+    let drawing = draw(class, 700.0).unwrap();
+    let animal = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("class region");
+    assert_eq!(drawing.source_at(animal.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 4 && matches!(region.kind, SourceKind::Edge)));
+
+    let state = "stateDiagram-v2\n    state Active {\n        Idle --> Busy\n    }\n    [*] --> Active\n";
+    let drawing = draw(state, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Node)));
+    assert!(drawing.source.iter().any(|region| region.kind == SourceKind::Group));
+    assert!(drawing.source.iter().any(|region| region.line == 4 && matches!(region.kind, SourceKind::Edge)));
+
+    let er = "erDiagram\n    CUSTOMER {\n        string id\n    }\n    CUSTOMER ||--o{ ORDER : places\n";
+    let drawing = draw(er, 700.0).unwrap();
+    let customer = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("entity region");
+    assert_eq!(drawing.source_at(customer.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 4 && matches!(region.kind, SourceKind::Edge)));
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };

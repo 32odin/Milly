@@ -1391,6 +1391,15 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = mindmap::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = class::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = state::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = er::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = sequence::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3201,6 +3210,38 @@ mod tests {
         assert_eq!(mindmap.family, "mindmap");
         assert_eq!(map.mindmap, vec![1, 2, 3]);
         assert_eq!(map.edges, vec![2, 3]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_class_state_and_er_lines() {
+        let (class, map) = parse_with_source(
+            "classDiagram\n    class Animal {\n        +eat()\n    }\n    Animal <|-- Dog\n",
+        )
+        .expect("class");
+        assert_eq!(class.family, "class");
+        assert_eq!(map.nodes.get("Animal"), Some(&1));
+        assert_eq!(map.nodes.get("Dog"), Some(&4));
+        assert_eq!(map.edges, vec![4]);
+
+        let (state, map) = parse_with_source(
+            "stateDiagram-v2\n    state Active {\n        Idle --> Busy\n    }\n    [*] --> Active\n",
+        )
+        .expect("state");
+        assert_eq!(state.family, "state");
+        assert_eq!(map.groups.get("Active"), Some(&vec![1, 3]));
+        assert_eq!(map.nodes.get("Idle"), Some(&2));
+        assert_eq!(map.nodes.get("Busy"), Some(&2));
+        assert_eq!(map.nodes.get("Active"), Some(&4));
+        assert_eq!(map.edges, vec![2, 4]);
+
+        let (er, map) = parse_with_source(
+            "erDiagram\n    CUSTOMER {\n        string id\n    }\n    CUSTOMER ||--o{ ORDER : places\n",
+        )
+        .expect("er");
+        assert_eq!(er.family, "er");
+        assert_eq!(map.nodes.get("CUSTOMER"), Some(&1));
+        assert_eq!(map.nodes.get("ORDER"), Some(&4));
+        assert_eq!(map.edges, vec![4]);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape, color_hue};
+use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape, SourceMap, color_hue};
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
@@ -35,9 +35,21 @@ fn base_id(name: &str) -> String {
     unquote(name.trim().split('~').next().unwrap_or(name))
 }
 
-fn ensure_node(nodes: &mut Vec<Node>, ids: &mut BTreeMap<String, usize>, raw: &str) -> usize {
+fn ensure_node(
+    nodes: &mut Vec<Node>,
+    ids: &mut BTreeMap<String, usize>,
+    raw: &str,
+    line: usize,
+    explicit: bool,
+    map: &mut SourceMap,
+) -> usize {
     let id = base_id(raw);
     if let Some(&index) = ids.get(&id) {
+        if explicit {
+            map.nodes.insert(id, line);
+        } else {
+            map.nodes.entry(id).or_insert(line);
+        }
         return index;
     }
     let label = display_name(raw.trim());
@@ -52,7 +64,8 @@ fn ensure_node(nodes: &mut Vec<Node>, ids: &mut BTreeMap<String, usize>, raw: &s
         classes: Vec::new(),
         metadata,
     });
-    ids.insert(id, index);
+    ids.insert(id.clone(), index);
+    map.nodes.entry(id).or_insert(line);
     index
 }
 
@@ -222,6 +235,14 @@ fn parse_relation(line: &str) -> Option<ParsedRelation> {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -265,7 +286,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut current_class: Option<usize> = None;
     let mut directives = Vec::new();
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             if trimmed.starts_with("%%{") {
@@ -358,7 +380,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 .next()
                 .unwrap_or(rest)
                 .trim();
-            let index = ensure_node(&mut nodes, &mut ids, name_part);
+            let index = ensure_node(&mut nodes, &mut ids, name_part, line_no, true, map);
             if open {
                 current_class = Some(index);
             }
@@ -368,7 +390,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             if let Some((stereo, class_name)) = trimmed.split_once(">>") {
                 let class_name = class_name.trim();
                 if !class_name.is_empty() {
-                    let index = ensure_node(&mut nodes, &mut ids, class_name);
+                    let index = ensure_node(&mut nodes, &mut ids, class_name, line_no, false, map);
                     nodes[index].metadata.insert(
                         "cls_stereotype".to_owned(),
                         stereo.trim_start_matches('<').trim().to_owned(),
@@ -383,13 +405,13 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             && !class_name.contains('>')
             && !class_name.contains('<')
         {
-            let index = ensure_node(&mut nodes, &mut ids, class_name.trim());
+            let index = ensure_node(&mut nodes, &mut ids, class_name.trim(), line_no, false, map);
             push_member(&mut nodes[index], member.trim());
             continue;
         }
         if let Some(relation) = parse_relation(trimmed) {
-            let from = ensure_node(&mut nodes, &mut ids, &relation.from);
-            let to = ensure_node(&mut nodes, &mut ids, &relation.to);
+            let from = ensure_node(&mut nodes, &mut ids, &relation.from, line_no, false, map);
+            let to = ensure_node(&mut nodes, &mut ids, &relation.to, line_no, false, map);
             let _ = (from, to);
             edges.push(Edge {
                 from: relation.from,
@@ -400,6 +422,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 end: relation.end,
                 metadata: std::collections::BTreeMap::new(),
             });
+            map.edges.push(line_no);
         }
     }
     for (names, classes) in &class_assignments {

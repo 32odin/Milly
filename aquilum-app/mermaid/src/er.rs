@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape};
+use crate::{Direction, Edge, EdgeStyle, End, Node, Scene, Shape, SourceMap};
 
 fn unquote(text: &str) -> String {
     let text = text.trim();
@@ -58,7 +58,14 @@ fn entity_token(text: &str) -> (String, String) {
     (id.clone(), id)
 }
 
-fn ensure_entity(nodes: &mut Vec<Node>, ids: &mut BTreeMap<String, usize>, raw: &str) -> String {
+fn ensure_entity(
+    nodes: &mut Vec<Node>,
+    ids: &mut BTreeMap<String, usize>,
+    raw: &str,
+    line: usize,
+    explicit: bool,
+    map: &mut SourceMap,
+) -> String {
     let (id, label) = entity_token(raw);
     if id.is_empty() {
         return id;
@@ -77,6 +84,11 @@ fn ensure_entity(nodes: &mut Vec<Node>, ids: &mut BTreeMap<String, usize>, raw: 
             metadata,
         });
         ids.insert(id.clone(), index);
+        map.nodes.entry(id.clone()).or_insert(line);
+    } else if explicit {
+        map.nodes.insert(id.clone(), line);
+    } else {
+        map.nodes.entry(id.clone()).or_insert(line);
     }
     id
 }
@@ -152,6 +164,14 @@ fn split_cardinality_right(text: &str) -> (String, String) {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -192,7 +212,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut ids: BTreeMap<String, usize> = BTreeMap::new();
     let mut edges: Vec<Edge> = Vec::new();
     let mut current_entity: Option<usize> = None;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             if trimmed.starts_with("%%{") {
@@ -239,7 +260,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         if let Some(rest) = trimmed.strip_suffix('{') {
-            let id = ensure_entity(&mut nodes, &mut ids, rest.trim());
+            let id = ensure_entity(&mut nodes, &mut ids, rest.trim(), line_no, true, map);
             if let Some(&index) = ids.get(&id) {
                 current_entity = Some(index);
             }
@@ -280,8 +301,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         if right_entity.is_empty() {
             continue;
         }
-        let from = ensure_entity(&mut nodes, &mut ids, &left_entity);
-        let to = ensure_entity(&mut nodes, &mut ids, &right_entity);
+        let from = ensure_entity(&mut nodes, &mut ids, &left_entity, line_no, false, map);
+        let to = ensure_entity(&mut nodes, &mut ids, &right_entity, line_no, false, map);
         if from.is_empty() || to.is_empty() {
             continue;
         }
@@ -297,6 +318,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             end: End::None,
             metadata: edge_metadata,
         });
+        map.edges.push(line_no);
     }
     for (index, node) in nodes.iter_mut().enumerate() {
         node.metadata
