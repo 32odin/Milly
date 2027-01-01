@@ -1338,8 +1338,18 @@ fn paint_routed_edge(
     }
 }
 
-fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout) {
+fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout, source: &milly_mermaid::SourceMap) {
     for group in &architecture.groups {
+        if let Some(&line) = source.groups.get(&group.id).and_then(|lines| lines.first()) {
+            canvas.source_box(
+                line,
+                SourceKind::Group,
+                masonry::kurbo::RoundedRect::from_rect(
+                    box_rect(group.x, group.y, group.w, group.h),
+                    style::radius(style::ARCH_GROUP_RADIUS),
+                ),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 box_rect(group.x, group.y, group.w, group.h),
@@ -1368,7 +1378,10 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout) {
             .start(0.0),
         );
     }
-    for edge in &architecture.edges {
+    for (index, edge) in architecture.edges.iter().enumerate() {
+        if let Some(&line) = source.edges.get(index) {
+            canvas.source_line(line, SourceKind::Edge, &edge.points);
+        }
         paint_routed_edge(
             canvas,
             &edge.points,
@@ -1382,6 +1395,23 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout) {
     }
     for node in &architecture.nodes {
         let hue = quadrant_hue(node.hue);
+        if let Some(&line) = source.nodes.get(&node.id) {
+            let rect = if node.junction {
+                let r = node.w.min(node.h) * 0.5;
+                masonry::kurbo::Rect::from_center_size(
+                    masonry::kurbo::Point::new(node.x + node.w * 0.5, node.y + node.h * 0.5),
+                    (r * 2.0, r * 2.0),
+                )
+            } else {
+                box_rect(node.x, node.y, node.w, node.h)
+            }
+            .inflate(size::GAP_XS, size::GAP_XS);
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::ARCH_NODE_RADIUS)),
+            );
+        }
         if node.junction {
             canvas.shape(
                 masonry::kurbo::Circle::new(
@@ -1591,9 +1621,12 @@ fn git_ring(
     );
 }
 
-fn paint_gitgraph(canvas: &mut Canvas, git: &GitGraphLayout) {
+fn paint_gitgraph(canvas: &mut Canvas, git: &GitGraphLayout, source: &milly_mermaid::SourceMap) {
     for branch in &git.branches {
         let hue = quadrant_hue(branch.hue);
+        if let Some(&line) = source.nodes.get(&branch.name) {
+            canvas.source_line(line, SourceKind::Group, &[branch.line_from, branch.line_to]);
+        }
         canvas.shape(
             masonry::kurbo::Line::new(
                 masonry::kurbo::Point::new(branch.line_from.x, branch.line_from.y),
@@ -1621,10 +1654,24 @@ fn paint_gitgraph(canvas: &mut Canvas, git: &GitGraphLayout) {
         };
         canvas.shape(path, None, Some(pen));
     }
-    for commit in &git.commits {
+    for (index, commit) in git.commits.iter().enumerate() {
         let hue = quadrant_hue(commit.hue);
         let center = masonry::kurbo::Point::new(commit.x, commit.y);
         let radius = commit.radius;
+        if let Some(&line) = source.items.get(index) {
+            let rect = masonry::kurbo::Rect::from_center_size(
+                center,
+                (
+                    (radius + size::GAP_XS) * 2.0,
+                    (radius + size::GAP_XS) * 2.0,
+                ),
+            );
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
+            );
+        }
         match commit.mark {
             GitMark::Normal => {
                 canvas.shape(
@@ -1806,7 +1853,7 @@ fn paint_gantt_label(
     canvas.label(text);
 }
 
-fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout) {
+fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout, source: &milly_mermaid::SourceMap) {
     for band in &gantt.excluded {
         canvas.shape(
             masonry::kurbo::Rect::new(
@@ -1865,8 +1912,22 @@ fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout) {
             ),
         );
     }
-    for section in &gantt.sections {
+    for (index, section) in gantt.sections.iter().enumerate() {
         let hue = quadrant_hue(section.hue);
+        if let Some(&line) = source.sections.get(index) {
+            let width = super::canvas::width(&section.label, section.size) + size::GAP_LG;
+            let rect = masonry::kurbo::Rect::new(
+                section.x - size::GAP_XS,
+                section.y - section.size * 0.8,
+                section.x + width,
+                section.y + section.size * 0.6,
+            );
+            canvas.source_box(
+                line,
+                SourceKind::Group,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+            );
+        }
         canvas.label(
             Label::new(
                 masonry::kurbo::Point::new(section.x, section.y),
@@ -1878,8 +1939,28 @@ fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout) {
             .start(0.0),
         );
     }
-    for task in &gantt.tasks {
+    for (index, task) in gantt.tasks.iter().enumerate() {
         let hue = quadrant_hue(task.hue);
+        if let Some(&line) = source.items.get(index) {
+            let rect = masonry::kurbo::Rect::new(
+                task.x0,
+                task.y - task.h * 0.5,
+                task.x1,
+                task.y + task.h * 0.5,
+            )
+            .union(masonry::kurbo::Rect::new(
+                task.x0.min((task.x0 + task.x1) * 0.5),
+                task.y - task.h.max(task.marker_half),
+                task.x1.max((task.x0 + task.x1) * 0.5),
+                task.y + task.h.max(task.marker_half),
+            ))
+            .inflate(size::GAP_XS, size::GAP_XS);
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::GANTT_BAR_RADIUS)),
+            );
+        }
         if task.milestone {
             let center = (task.x0 + task.x1) * 0.5;
             let reach = task.marker_half * std::f64::consts::SQRT_2;
@@ -3519,7 +3600,7 @@ fn event_kind_hue(kind: EventFrameKind) -> Hue {
     }
 }
 
-fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
+fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout, source: &milly_mermaid::SourceMap) {
     let pad = style::BODY * 0.8;
     for lane in &model.lanes {
         let rect =
@@ -3561,6 +3642,13 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout) {
         let hue = event_kind_hue(card.kind);
         let rect =
             masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
+        if let Some(&line) = source.items.get(card.frame_index) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
+            );
+        }
         sheet_card(canvas, rect, hue, card.reset);
         let caption = format!("{} · {}", card.number, card.kind.short_label());
         let caption_w = (super::canvas::width(&caption, SMALL) + size::GAP_MD * 2.0).min(card.w - card.pad);
@@ -4521,7 +4609,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin),
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
-            FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model),
+            FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model, &source_map),
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline, &source_map),
             FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet, &source_map),
             FamilyLayout::Quadrant(quadrant) => paint_quadrant(&mut canvas, quadrant, &source_map),
@@ -4531,12 +4619,12 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban, &source_map),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
-            FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt),
+            FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt, &source_map),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey),
-            FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git),
+            FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git, &source_map),
             FamilyLayout::Block(block) => paint_block(&mut canvas, block),
             FamilyLayout::Architecture(architecture) => {
-                paint_architecture(&mut canvas, architecture)
+                paint_architecture(&mut canvas, architecture, &source_map)
             }
             FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap, &source_map),
             FamilyLayout::Sequence(sequence) => paint_sequence(&mut canvas, sequence, &source_map),

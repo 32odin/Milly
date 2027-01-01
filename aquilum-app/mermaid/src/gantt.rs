@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Gantt, GanttMarker, GanttTask, Scene};
+use crate::{Direction, FamilyModel, Gantt, GanttMarker, GanttTask, Scene, SourceMap};
 
 const WEEKDAYS: [&str; 7] = [
     "sunday",
@@ -572,6 +572,14 @@ fn weekday_index(name: &str) -> Option<u8> {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut start = 0usize;
     let mut metadata = BTreeMap::new();
@@ -623,7 +631,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut current_section: Option<usize> = None;
     let mut raw_tasks: Vec<RawTask> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -712,6 +721,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             .or_else(|| trimmed.strip_prefix("section\t"))
         {
             sections.push(unquote(rest.trim()));
+            map.sections.push(line_no);
             current_section = Some(sections.len() - 1);
             continue;
         }
@@ -777,6 +787,9 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             milestone,
             marker,
         });
+        if !marker {
+            map.items.push(line_no);
+        }
     }
     let mut excluded_dates: Vec<f64> = Vec::new();
     let mut excluded_weekdays: Vec<u8> = Vec::new();

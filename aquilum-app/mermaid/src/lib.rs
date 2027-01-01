@@ -1416,6 +1416,18 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = treemap::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = architecture::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = gitgraph::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = gantt::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = event::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3359,6 +3371,42 @@ mod tests {
             parse_with_source("treemap-beta\n    \"Root\": 10\n        \"Leaf\": 4\n")
                 .expect("treemap");
         assert_eq!(treemap.family, "treemap");
+        assert_eq!(map.items, vec![1, 2]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_architecture_gitgraph_gantt_event_lines() {
+        let (architecture, map) = parse_with_source(
+            "architecture-beta\n    group api(cloud)[API]\n    service db(database)[Database] in api\n    service server(server)[Server] in api\n    db:L -- R:server\n",
+        )
+        .expect("architecture");
+        assert_eq!(architecture.family, "architecture");
+        assert_eq!(map.groups.get("api"), Some(&vec![1]));
+        assert_eq!(map.nodes.get("db"), Some(&2));
+        assert_eq!(map.nodes.get("server"), Some(&3));
+        assert_eq!(map.edges, vec![4]);
+
+        let (git, map) = parse_with_source(
+            "gitGraph\n    commit id: \"init\"\n    branch develop\n    commit id: \"feature\"\n    checkout main\n    merge develop\n",
+        )
+        .expect("gitgraph");
+        assert_eq!(git.family, "gitgraph");
+        assert_eq!(map.items, vec![1, 3, 5]);
+        assert_eq!(map.nodes.get("develop"), Some(&2));
+
+        let (gantt, map) = parse_with_source(
+            "gantt\n    title Demo\n    dateFormat YYYY-MM-DD\n    section Build\n    Task one :a1, 2026-01-01, 2d\n    Task two :a2, after a1, 2d\n",
+        )
+        .expect("gantt");
+        assert_eq!(gantt.family, "gantt");
+        assert_eq!(map.sections, vec![3]);
+        assert_eq!(map.items, vec![4, 5]);
+
+        let (event, map) = parse_with_source(
+            "eventmodeling\n    tf 1 ui Cart { items }\n    tf 2 cmd Checkout { total }\n",
+        )
+        .expect("eventmodeling");
+        assert_eq!(event.family, "eventmodeling");
         assert_eq!(map.items, vec![1, 2]);
     }
 

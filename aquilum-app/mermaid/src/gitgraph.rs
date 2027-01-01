@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, GitBranch, GitCommit, GitGraph, GitMark, Scene};
+use crate::{Direction, FamilyModel, GitBranch, GitCommit, GitGraph, GitMark, Scene, SourceMap};
 
 struct GitFrontmatter {
     title: Option<String>,
@@ -98,6 +98,14 @@ fn commit_mark(line: &str, default: GitMark) -> GitMark {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut start = 0usize;
     let mut front = GitFrontmatter {
@@ -165,7 +173,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut heads: Vec<Option<usize>> = vec![None];
     let mut current = 0usize;
     let mut commits: Vec<GitCommit> = Vec::new();
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -211,6 +220,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     tag,
                     mark,
                 });
+                map.items.push(line_no);
                 heads[current] = Some(commits.len() - 1);
             }
             "merge" => {
@@ -236,6 +246,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     tag: attr(trimmed, "tag"),
                     mark,
                 });
+                map.items.push(line_no);
                 heads[current] = Some(commits.len() - 1);
             }
             "cherry-pick" => {
@@ -274,6 +285,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                     tag,
                     mark: GitMark::Pick,
                 });
+                map.items.push(line_no);
                 heads[current] = Some(commits.len() - 1);
             }
             "branch" => {
@@ -290,6 +302,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
                 let order = attr(trimmed, "order")
                     .and_then(|value| value.parse::<f64>().ok())
                     .filter(|value| value.is_finite());
+                map.nodes.insert(branch_name.clone(), line_no);
                 branches.push(GitBranch {
                     name: branch_name,
                     order,

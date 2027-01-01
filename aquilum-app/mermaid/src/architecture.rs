@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     ArchSide, Architecture, ArchitectureEdge, ArchitectureGroup, ArchitectureNode, Direction,
-    FamilyModel, Scene,
+    FamilyModel, Scene, SourceMap,
 };
 
 fn unquote(text: &str) -> String {
@@ -107,6 +107,14 @@ fn parse_edge(line: &str) -> Option<ArchitectureEdge> {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -148,7 +156,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut align_rows = Vec::new();
     let mut align_columns = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -201,6 +210,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             "group" => {
                 let (id, icon, label, parent) = item(rest);
                 if !id.is_empty() {
+                    map.groups.entry(id.clone()).or_default().push(line_no);
                     groups.push(ArchitectureGroup {
                         id,
                         label,
@@ -212,6 +222,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             "service" => {
                 let (id, icon, label, parent) = item(rest);
                 if !id.is_empty() {
+                    map.nodes.insert(id.clone(), line_no);
                     nodes.push(ArchitectureNode {
                         id,
                         label,
@@ -224,6 +235,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             "junction" => {
                 let (id, icon, label, parent) = item(rest);
                 if !id.is_empty() {
+                    map.nodes.insert(id.clone(), line_no);
                     nodes.push(ArchitectureNode {
                         id,
                         label,
@@ -248,6 +260,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             _ if trimmed.contains("--") => {
                 if let Some(edge) = parse_edge(trimmed) {
                     edges.push(edge);
+                    map.edges.push(line_no);
                 }
             }
             _ => {}

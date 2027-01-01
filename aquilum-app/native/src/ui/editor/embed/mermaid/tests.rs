@@ -230,6 +230,49 @@ fn chart_model_source_regions_map_both_ways() {
 }
 
 #[test]
+fn architecture_gitgraph_gantt_event_source_regions_map_both_ways() {
+    let architecture = "architecture-beta\n    group api(cloud)[API]\n    service db(database)[Database] in api\n    service server(server)[Server] in api\n    db:L -- R:server\n";
+    let drawing = draw(architecture, 700.0).unwrap();
+    let node = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && matches!(region.kind, SourceKind::Node))
+        .expect("architecture node region");
+    assert_eq!(drawing.source_at(node.bounds.center()).unwrap().line, 2);
+    assert!(drawing.source.iter().any(|region| region.line == 4 && matches!(region.kind, SourceKind::Edge)));
+    assert!(drawing.source.iter().any(|region| region.line == 1 && matches!(region.kind, SourceKind::Group)));
+
+    let git = "gitGraph\n    commit id: \"init\"\n    branch develop\n    commit id: \"feature\"\n    checkout main\n    merge develop\n";
+    let drawing = draw(git, 700.0).unwrap();
+    let commit = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("git commit region");
+    assert_eq!(drawing.source_at(commit.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 2 && matches!(region.kind, SourceKind::Group)));
+
+    let gantt = "gantt\n    title Demo\n    dateFormat YYYY-MM-DD\n    section Build\n    Task one :a1, 2026-01-01, 2d\n    Task two :a2, after a1, 2d\n";
+    let drawing = draw(gantt, 700.0).unwrap();
+    let task = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 4 && matches!(region.kind, SourceKind::Node))
+        .expect("gantt task region");
+    assert_eq!(drawing.source_at(task.bounds.center()).unwrap().line, 4);
+    assert!(drawing.source.iter().any(|region| region.line == 3 && matches!(region.kind, SourceKind::Group)));
+
+    let event = "eventmodeling\n    tf 1 ui Cart { items }\n    tf 2 cmd Checkout { total }\n";
+    let drawing = draw(event, 700.0).unwrap();
+    let card = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("event frame region");
+    assert_eq!(drawing.source_at(card.bounds.center()).unwrap().line, 1);
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };
