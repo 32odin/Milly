@@ -18,9 +18,10 @@ GitHub repository metadata (updated 2026-12-31):
   `pkm`, `rust`, `windows`
 - Issues and Discussions are enabled.
 
-Remaining GitHub-side action: the repository is still marked as a fork
-(`isFork: true`), and GitHub search hides forks by default. Ask GitHub Support
-to detach the fork (or recreate the repository with releases preserved).
+Decision (2026-12-31): the repository stays a GitHub fork (`isFork: true`).
+The fork relation is intentionally kept as visible lineage and attribution to
+Aquilum; discovery relies on catalogs, awesome lists and package stores rather
+than GitHub search, which hides forks by default.
 
 ## Canonical copy
 
