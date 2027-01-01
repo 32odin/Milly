@@ -1,4 +1,4 @@
-# Maintainer: Dmitriy Chaplinskiy
+# Maintainer: 32odin <32odin@users.noreply.github.com>
 pkgname=milly-bin
 _pkgname=milly
 pkgver=@VERSION@

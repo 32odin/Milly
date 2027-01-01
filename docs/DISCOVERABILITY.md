@@ -122,20 +122,48 @@ Submit the repository URL and the short description to:
 
 ### 3. Distribution stores (passive discovery)
 
-- **Flathub** — not listed yet. The Flatpak manifest and AppStream metadata live
-  in `aquilum-app/native/packaging/flatpak/` (`dev.milly.app.yml`,
-  `dev.milly.app.metainfo.xml`, `dev.milly.app.desktop`). Check sandbox access
-  for vault folders and the optional local MCP port before submitting to
-  `flathub/flathub`.
-- **FlatPark** — independent listing is allowed (license and toolkit do not
-  matter; Linux build and Flatpak sandbox support required). This is NOT the
-  curated ArtCraft collection. See https://flatpark.org/docs/packagers/submitting/
-- **AUR** — publish the existing `milly-bin` package from the release
-  `PKGBUILD`/`SRCINFO`.
-- **winget-pkgs** — add manifests for the x64 and ARM64 installers; validate
-  with `winget validate` and `winget install --manifest`.
+- **AUR** — ready to publish as `milly-bin`. Release assets include rendered
+  `PKGBUILD` and `SRCINFO`; see
+  `aquilum-app/native/packaging/aur/README.md` for the exact import commands
+  (requires an AUR account and SSH key). After publication:
+  `yay -S milly-bin` / `paru -S milly-bin`.
+- **winget-pkgs** — manifests for `32odin.Milly` 0.7.3 (x64 + ARM64,
+  per-user NSIS installers) are prepared in
+  `aquilum-app/native/packaging/winget/32odin/Milly/0.7.3/` and pass
+  `winget validate`. To submit: copy that version folder to
+  `manifests/3/32odin/Milly/0.7.3/` in a fork of `microsoft/winget-pkgs` and
+  open a PR titled `Add 32odin.Milly version 0.7.3`. After merge:
+  `winget install --id 32odin.Milly -e`.
+- **Flathub** — not listed yet. AppStream metadata in
+  `aquilum-app/native/packaging/flatpak/dev.milly.app.metainfo.xml` now has
+  screenshots, developer, URLs, keywords and release info. The existing
+  `dev.milly.app.yml` builds the CI Flatpak bundle from the staged binary and
+  is not a Flathub source-build manifest: a `flathub/flathub` submission needs
+  a source build (Rust SDK extension + generated cargo sources + system
+  libraries) and app-id/domain verification for `dev.milly.app`. Keep the
+  sandbox access review (vault folders, optional local MCP port) in the PR.
+- **FlatPark** — easier independent listing: official Linux build exists and
+  license/toolkit do not matter (Linux build must work in the Flatpak sandbox).
+  This is NOT the curated ArtCraft collection. See
+  https://flatpark.org/docs/packagers/submitting/ and submit Milly as its own
+  app.
 - **Repology** — picks up AUR/Flathub/other repositories automatically after
   packages appear.
+
+#### Flathub / FlatPark listing copy
+
+- Summary: `Fast local-first Markdown knowledge base`
+- Description: use the medium EN description above (shorten if the form has a
+  limit); mention the four platforms and AGPL-3.0-only.
+- Categories: `Office`
+- Keywords: `markdown`, `notes`, `note-taking`, `knowledge base`, `editor`
+- Screenshots: `docs/assets/screenshots/readme/{editor,graph,search,settings}.png`
+- Icon: `aquilum-app/native/icons/512x512.png`
+- Permissions to explain in the PR: `--filesystem=home` for user-chosen vaults,
+  `--share=network` for optional sync/updates/MCP, local IPC/port for the
+  optional MCP server; the core editor works offline.
+- Known limitation to state honestly: MCP stdio/port integration and file
+  associations may need host-side setup inside the sandbox.
 
 ### 4. Awesome lists (3-5 targeted PRs, follow each list's rules)
 

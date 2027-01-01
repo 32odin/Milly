@@ -1,21 +1,61 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>dev.milly.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
   <name>Milly</name>
   <summary>Fast local-first Markdown knowledge base</summary>
+  <developer id="github.com.32odin">
+    <name>Milly contributors</name>
+  </developer>
   <description>
-    <p>Milly is a local-first Markdown knowledge base and editor. Notes stay as plain Markdown files on disk.</p>
+    <p>Milly is an open-source, local-first Markdown knowledge base and editor. Notes stay as plain Markdown files on disk.</p>
+    <ul>
+      <li>Live, Source and Reading modes with wiki links, backlinks and a knowledge graph</li>
+      <li>Full-text and regex search, Dataview/Bases queries, Mermaid diagrams and math</li>
+      <li>Version history, trash, book reader and PDF/DOCX/HTML export</li>
+      <li>Plugins, named profiles and an optional local MCP server</li>
+    </ul>
   </description>
   <launchable type="desktop-id">dev.milly.app.desktop</launchable>
   <url type="homepage">https://github.com/32odin/Milly</url>
-  <project_license>AGPL-3.0-only</project_license>
-  <developer_name>Dmitriy Chaplinskiy</developer_name>
+  <url type="bugtracker">https://github.com/32odin/Milly/issues</url>
+  <url type="vcs-browser">https://github.com/32odin/Milly</url>
+  <url type="help">https://github.com/32odin/Milly/discussions</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Markdown editor with notes, tables and file tree</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Knowledge graph</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/graph.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Full-text search</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/search.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Appearance settings</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/settings.png</image>
+    </screenshot>
+  </screenshots>
   <categories>
     <category>Office</category>
   </categories>
+  <keywords>
+    <keyword>markdown</keyword>
+    <keyword>notes</keyword>
+    <keyword>note-taking</keyword>
+    <keyword>knowledge base</keyword>
+    <keyword>editor</keyword>
+  </keywords>
   <provides>
     <mediatype>text/markdown</mediatype>
     <mediatype>text/plain</mediatype>
   </provides>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.7.3" date="2026-12-30"/>
+  </releases>
 </component>

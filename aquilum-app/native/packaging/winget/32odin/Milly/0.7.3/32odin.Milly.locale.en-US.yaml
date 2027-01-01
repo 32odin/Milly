@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: 32odin.Milly
+PackageVersion: 0.7.3
+PackageLocale: en-US
+Publisher: Milly
+PublisherUrl: https://github.com/32odin
+PublisherSupportUrl: https://github.com/32odin/Milly/issues
+PackageName: Milly
+PackageUrl: https://github.com/32odin/Milly
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/32odin/Milly/blob/main/LICENSE
+Copyright: Copyright (C) 2026 Dmitriy Chaplinskiy and Milly contributors
+ShortDescription: Open-source, local-first Markdown knowledge base and editor
+Description: >-
+  Milly is an open-source (AGPL-3.0-only), local-first Markdown knowledge base
+  and editor. Notes stay as plain Markdown files on disk, and the native Rust
+  editor offers Live, Source and Reading modes, wiki links, backlinks, a
+  knowledge graph, full-text and regex search, Dataview/Bases queries, Mermaid
+  diagrams, math, history, a book reader, PDF/DOCX/HTML export, plugins and an
+  optional local MCP server.
+Moniker: milly
+Tags:
+  - markdown
+  - markdown-editor
+  - note-taking
+  - notes
+  - knowledge-base
+  - local-first
+  - pkm
+  - rust
+  - open-source
+ReleaseNotesUrl: https://github.com/32odin/Milly/releases/tag/v0.7.3
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

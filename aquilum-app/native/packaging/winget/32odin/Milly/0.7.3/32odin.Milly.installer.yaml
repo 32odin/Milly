@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: 32odin.Milly
+PackageVersion: 0.7.3
+InstallerLocale: en-US
+InstallerType: nullsoft
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+ReleaseDate: 2026-12-30
+Installers:
+  - Architecture: x64
+    Scope: user
+    InstallerUrl: https://github.com/32odin/Milly/releases/download/v0.7.3/Milly_0.7.3_x64-setup.exe
+    InstallerSha256: 7C211135027DF51588692E0A02A4625D6E320A3E0ADA0E1E56369F6B3F5C35AC
+  - Architecture: arm64
+    Scope: user
+    InstallerUrl: https://github.com/32odin/Milly/releases/download/v0.7.3/Milly_0.7.3_arm64-setup.exe
+    InstallerSha256: 63384BDC7159C9671720BCA91CF5411F8C555480006DD01A039FA867210CC583
+ManifestType: installer
+ManifestVersion: 1.10.0
