@@ -3,11 +3,20 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Direction, FamilyModel, Scene, Wardley, WardleyAnnotation, WardleyForce, WardleyLink,
-    WardleyLinkKind, WardleyNode, WardleyNodeKind, WardleyNote, WardleyPipelineItem, WardleyStage,
+    Direction, FamilyModel, Scene, SourceMap, Wardley, WardleyAnnotation, WardleyForce,
+    WardleyLink, WardleyLinkKind, WardleyNode, WardleyNodeKind, WardleyNote, WardleyPipelineItem,
+    WardleyStage,
 };
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, source_map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -50,14 +59,22 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut title = metadata.get("title").cloned();
     let mut pending_evolves: Vec<(String, f64)> = Vec::new();
     let mut pending_trends: Vec<(String, f64, f64)> = Vec::new();
-    let lines: Vec<String> = body[header_index + 1..]
+    let lines: Vec<(usize, String)> = body[header_index + 1..]
         .iter()
-        .map(|line| strip_comment(line).to_owned())
-        .filter(|line| !line.trim().is_empty())
+        .enumerate()
+        .map(|(offset, line)| {
+            (
+                start + header_index + 1 + offset,
+                strip_comment(line).to_owned(),
+            )
+        })
+        .filter(|(_, line)| !line.trim().is_empty())
         .collect();
     let mut index = 0;
     while index < lines.len() {
-        let line = lines[index].trim();
+        let (line_no, text) = &lines[index];
+        let line_no = *line_no;
+        let line = text.trim();
         index += 1;
         if let Some(rest) = line.strip_prefix("title ") {
             title = Some(unquote(rest));
@@ -97,12 +114,14 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
         if let Some(rest) = line.strip_prefix("anchor ") {
             if let Some(node) = parse_node(rest, WardleyNodeKind::Anchor) {
+                source_map.nodes.insert(node.name.clone(), line_no);
                 map.nodes.push(node);
             }
             continue;
         }
         if let Some(rest) = line.strip_prefix("component ") {
             if let Some(node) = parse_node(rest, WardleyNodeKind::Component) {
+                source_map.nodes.insert(node.name.clone(), line_no);
                 map.nodes.push(node);
             }
             continue;
@@ -112,7 +131,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             let parent = unquote(parent);
             let mut pipeline = Vec::new();
             while index < lines.len() {
-                let child_line = lines[index].trim();
+                let child_line = lines[index].1.trim();
                 index += 1;
                 if child_line == "}" {
                     break;
@@ -178,6 +197,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         }
         if let Some(link) = parse_link(line) {
             map.links.push(link);
+            source_map.edges.push(line_no);
         }
     }
     for (name, target) in pending_evolves {

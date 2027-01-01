@@ -1443,6 +1443,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = pie::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = wardley::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3481,6 +3484,18 @@ mod tests {
         let (pie, map) = parse_with_source("pie\n    \"A\" : 1\n    \"B\" : 2\n").expect("pie");
         assert_eq!(pie.family, "pie");
         assert_eq!(map.items, vec![1, 2]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_wardley_lines() {
+        let (wardley, map) = parse_with_source(
+            "wardley-beta\n    anchor User [0.9, 0.5]\n    component API [0.6, 0.5]\n    User -> API\n",
+        )
+        .expect("wardley");
+        assert_eq!(wardley.family, "wardley");
+        assert_eq!(map.nodes.get("User"), Some(&1));
+        assert_eq!(map.nodes.get("API"), Some(&2));
+        assert_eq!(map.edges, vec![3]);
     }
 
     #[test]

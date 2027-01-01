@@ -4215,7 +4215,7 @@ fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
     }
 }
 
-fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
+fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout, source: &milly_mermaid::SourceMap) {
     let map_rect = masonry::kurbo::Rect::new(
         wardley.map_x,
         wardley.map_y,
@@ -4269,9 +4269,12 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
             ));
         }
     }
-    for link in &wardley.links {
+    for (index, link) in wardley.links.iter().enumerate() {
         if link.points.len() < 2 {
             continue;
+        }
+        if let Some(&line) = source.edges.get(index) {
+            canvas.source_line(line, SourceKind::Edge, &link.points);
         }
         let (points, hue, dashed, start, end) = match link.kind {
             WardleyLinkKind::Dependency => (canvas_points(&link.points), Hue::Accent, false, false, false),
@@ -4402,6 +4405,20 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout) {
         ).bold());
     }
     for node in &wardley.nodes {
+        if let Some(&line) = source.nodes.get(&node.name) {
+            let size = style::WARDLEY_MARKER + size::GAP_XS;
+            let rect = masonry::kurbo::Rect::new(
+                node.x - size,
+                node.y - size,
+                node.x + size,
+                node.y + size,
+            );
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
+            );
+        }
         let decorator = node
             .decorators
             .iter()
@@ -4710,7 +4727,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Tree(tree) => paint_tree(&mut canvas, tree),
             FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone, &source_map),
             FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn, &source_map),
-            FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley),
+            FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley, &source_map),
             FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin, &source_map),
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
