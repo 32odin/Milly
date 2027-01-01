@@ -53,6 +53,7 @@ pub struct TextEditor {
     pub(super) media: media::MediaState,
     pub(super) videos: crate::video::Owned,
     pub(super) hovered_link: Option<(usize, usize)>,
+    pub(super) hovered_source: Option<(usize, usize)>,
     pub(super) tip: crate::ui::widgets::Tip,
     pub(super) tip_text: String,
     pub(super) preview_target: Option<String>,

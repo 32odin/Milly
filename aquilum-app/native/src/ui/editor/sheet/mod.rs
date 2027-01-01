@@ -26,6 +26,16 @@ pub trait Chrome {
     }
 
     fn block_bar(&self, _painter: &mut Painter<'_>, _start: usize) {}
+
+    /// Local 0-based Mermaid body line under the caret, when the caret is inside `body`.
+    fn source_line(&self, _body: &RangeInclusive<usize>) -> Option<usize> {
+        None
+    }
+
+    /// Local line of the Mermaid element currently hovered inside the diagram.
+    fn source_hover(&self, _start: usize) -> Option<usize> {
+        None
+    }
 }
 
 impl Chrome for () {}

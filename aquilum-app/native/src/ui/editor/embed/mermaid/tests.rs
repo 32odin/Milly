@@ -1,7 +1,7 @@
 ﻿use masonry::kurbo::{Rect, Shape};
 use masonry::parley::Layout;
 
-use super::super::drawing::Item;
+use super::super::drawing::{Item, SourceKind, SourceShape};
 use super::super::tone::Paint;
 use super::super::panel::PAD;
 use super::mermaid;
@@ -55,6 +55,37 @@ fn every_example_in_the_spec_note_is_drawn_or_left_as_code() {
             None => assert!(kept_as_code, "{head}: не нарисовано"),
         }
     }
+}
+
+#[test]
+fn flowchart_source_regions_map_both_ways() {
+    let source = "flowchart TD\n    A[One] --> B[Two]\n    B --> C[Three]\n";
+    let drawing = draw(source, 700.0).unwrap();
+    assert!(!drawing.source.is_empty());
+    assert_eq!(drawing.source_lines[1], "A[One] --> B[Two]");
+    let node = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && matches!(region.kind, SourceKind::Node))
+        .expect("node declaration on line 1");
+    let hit = drawing.source_at(node.bounds.center()).expect("hit test");
+    assert_eq!(hit.line, 1);
+    assert_eq!(hit.text, "A[One] --> B[Two]");
+    assert!(
+        drawing
+            .source
+            .iter()
+            .any(|region| region.line == 1 && matches!(region.kind, SourceKind::Edge)),
+        "the line's edge is addressable"
+    );
+    let edge = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && matches!(region.kind, SourceKind::Edge))
+        .expect("edge on line 2");
+    let SourceShape::Line(points) = &edge.shape else { panic!("edge region is a polyline") };
+    let middle = points[points.len() / 2];
+    assert!(drawing.source_at(middle).is_some(), "edge hover hits a source line");
 }
 
 #[test]

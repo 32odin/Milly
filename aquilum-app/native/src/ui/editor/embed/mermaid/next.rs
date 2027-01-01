@@ -24,6 +24,7 @@ use super::super::super::markdown::{ACCENT, ON_FILL, SECONDARY, TEXT};
 use super::super::panel::Tone as Hue;
 use super::super::tone::{Tone, ink};
 use super::super::{Drawing, Font, Spec};
+use super::super::drawing::SourceKind;
 use super::canvas::{BODY, Canvas, LINK, Label, Pen, SMALL, single};
 use super::shape::{Node, polygon};
 use super::style;
@@ -4366,7 +4367,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     FONTS.call_once(|| mermaid_rs_renderer::use_fonts(&crate::ui::theme::inter_upright()));
     let vertical = (!print && available < VERTICAL_WIDTH).then(|| vertical_source(source));
     let normalized = vertical.as_deref().unwrap_or(source);
-    let scene = milly_mermaid::parse(normalized)?;
+    let (scene, source_map) = milly_mermaid::parse_with_source(normalized)?;
     let font_size = BODY.round() as u8;
     let mut measure = |text: &str, _size: f64| {
         let layout = make(&Spec::plain(text, Font::Ui(font_size), TEXT));
@@ -4435,6 +4436,9 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         } else {
             style::radius(style::GROUP_RADIUS)
         };
+        if let Some(&line) = source_map.groups.get(&group.id).and_then(|lines| lines.first()) {
+            canvas.source_box(line, SourceKind::Group, masonry::kurbo::RoundedRect::from_rect(rect, group_radius));
+        }
         if agentflow {
             canvas.shadow(
                 masonry::kurbo::RoundedRect::from_rect(rect, group_radius),
@@ -4564,7 +4568,12 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             hue_of.entry(group.id.as_str()).or_insert_with(|| super::hue(index));
         }
     }
-    for routed in &laid.edges {
+    for (index, routed) in laid.edges.iter().enumerate() {
+        if let Some(&line) = source_map.edges.get(index)
+            && routed.style != EdgeStyle::Invisible
+        {
+            canvas.source_line(line, SourceKind::Edge, &routed.points);
+        }
         let from_hue = hue_of.get(routed.from.as_str()).copied().unwrap_or(Hue::Accent);
         let to_hue = hue_of.get(routed.to.as_str()).copied();
         if agentflow {
@@ -4575,6 +4584,10 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     for (index, placed) in laid.nodes.iter().enumerate() {
         let hue = hues[index];
+        if let Some(&line) = source_map.nodes.get(&placed.id) {
+            let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h).inflate(2.0, 2.0);
+            canvas.source_box(line, SourceKind::Node, masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NODE_RADIUS)));
+        }
         if usecase {
             paint_usecase_node(&mut canvas, placed, hue);
             continue;
@@ -4614,7 +4627,11 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         canvas.label(Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold());
     }
     canvas.title(scene.title.as_deref(), Vec::new());
-    canvas.finish(available, print, make)
+    let mut drawing = canvas.finish(available, print, make)?;
+    if !drawing.source.is_empty() {
+        drawing.source_lines = source.lines().map(|line| line.trim().to_owned()).collect();
+    }
+    Some(drawing)
 }
 
 fn label_text(text: &str) -> String {

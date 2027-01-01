@@ -49,6 +49,7 @@ impl TextEditor {
             overlay.print = self.doc.print;
             overlay.guides = self.smart.indent_guides;
             overlay.search = self.block_search(p.start..self.doc.folded_end(i));
+            overlay.source_hover = self.hovered_source.filter(|(start, _)| *start == p.start).map(|(_, line)| line);
             let media = self.media_overlay(p.start);
             if media.video.is_none() {
                 let hover = self.hovered_link.filter(|(start, _)| *start == p.start).map(|(_, hit)| hit);
@@ -125,5 +126,17 @@ impl Chrome for TextEditor {
 
     fn block_bar(&self, painter: &mut Painter<'_>, start: usize) {
         self.paint_block_bar(painter, start);
+    }
+
+    fn source_line(&self, body: &RangeInclusive<usize>) -> Option<usize> {
+        if self.readonly || !self.focused || self.doc.markdown.is_none() {
+            return None;
+        }
+        let line = self.doc.at_offset(self.focus);
+        body.contains(&line).then(|| line - *body.start())
+    }
+
+    fn source_hover(&self, start: usize) -> Option<usize> {
+        self.hovered_source.filter(|(at, _)| *at == start).map(|(_, line)| line)
     }
 }

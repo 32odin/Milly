@@ -1354,6 +1354,28 @@ pub struct Scene {
     pub model: Option<FamilyModel>,
 }
 
+/// Source-line mapping for a parsed flowchart scene. Lines are zero-based
+/// indices into the Mermaid body passed to [`parse_with_source`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SourceMap {
+    /// Node id -> line that declares or first mentions it.
+    pub nodes: BTreeMap<String, usize>,
+    /// Source line for each edge in `Scene::edges`, in the same order.
+    pub edges: Vec<usize>,
+    /// Group id -> opening and closing lines (when a closing `end` exists).
+    pub groups: BTreeMap<String, Vec<usize>>,
+}
+
+/// Parses a Mermaid source together with its flowchart source-line map.
+/// Families without line tracking return an empty map.
+pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
+    let mut map = SourceMap::default();
+    if let Some(scene) = parse_flowchart(source, &mut map) {
+        return Some((scene, map));
+    }
+    parse(source).map(|scene| (scene, SourceMap::default()))
+}
+
 /// Parses a Mermaid source into the neutral Next scene.
 /// Returns `None` when the family is not handled by the Next layer yet.
 pub fn parse(source: &str) -> Option<Scene> {
@@ -1453,13 +1475,19 @@ pub fn parse(source: &str) -> Option<Scene> {
     if let Some(scene) = zenuml::parse(source) {
         return Some(scene);
     }
+    parse_flowchart(source, &mut SourceMap::default())
+}
+
+fn parse_flowchart(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let (metadata, directives, raw) = strip_frontmatter(source);
     let mut statements = Vec::new();
-    for line in raw {
-        statements.extend(split_statements(&line));
+    for (line, text) in raw {
+        for statement in split_statements(&text) {
+            statements.push((line, statement));
+        }
     }
-    let header = statements.first()?.clone();
-    let (family, direction) = parse_header(&header)?;
+    let (_, header) = statements.first()?;
+    let (family, direction) = parse_header(header)?;
     let mut scene = Scene {
         family,
         direction,
@@ -1478,7 +1506,8 @@ pub fn parse(source: &str) -> Option<Scene> {
     let mut class_assignments: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let mut in_accessibility_block = false;
     let mut accessibility_lines: Vec<String> = Vec::new();
-    for statement in statements.iter().skip(1) {
+    for (line, statement) in statements.iter().skip(1) {
+        let line = *line;
         let statement = statement.trim();
         if statement.is_empty() {
             continue;
@@ -1542,9 +1571,12 @@ pub fn parse(source: &str) -> Option<Scene> {
                 members: Vec::new(),
                 metadata: BTreeMap::new(),
             });
+            map.groups.entry(id.clone()).or_default().push(line);
             open_groups.push(id);
         } else if statement == "end" {
-            open_groups.pop();
+            if let Some(id) = open_groups.pop() {
+                map.groups.entry(id).or_default().push(line);
+            }
         } else if let Some(rest) = statement.strip_prefix("direction ") {
             let word = rest.trim().to_ascii_uppercase();
             let canonical = match word.as_str() {
@@ -1581,7 +1613,14 @@ pub fn parse(source: &str) -> Option<Scene> {
             // Edge metadata (animation/step) does not declare a node.
             scene.directives.push(statement.to_owned());
         } else {
-            parse_chain(statement, &mut scene, &open_groups, &mut edge_ids);
+            parse_chain(
+                statement,
+                &mut scene,
+                &open_groups,
+                &mut edge_ids,
+                line,
+                map,
+            );
         }
     }
     for (ids, classes) in class_assignments {
@@ -2063,7 +2102,10 @@ fn normalize_swimlanes(scene: &mut Scene) {
     scene.groups.retain(|group| !removed.contains(&group.id));
 }
 
-fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Vec<String>) {
+type LinedLine = (usize, String);
+type Frontmatter = (BTreeMap<String, String>, Vec<String>, Vec<LinedLine>);
+
+fn strip_frontmatter(source: &str) -> Frontmatter {
     let all: Vec<&str> = source.lines().map(str::trim).collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -2083,7 +2125,7 @@ fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Ve
     }
     let mut directives = Vec::new();
     let mut raw = Vec::new();
-    for line in all.iter().skip(start) {
+    for (index, line) in all.iter().enumerate().skip(start) {
         let line = *line;
         if line.is_empty() || line.starts_with("%%") && !line.starts_with("%%{") {
             continue;
@@ -2092,7 +2134,7 @@ fn strip_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Ve
             directives.push(line.to_owned());
             continue;
         }
-        raw.push(line.to_owned());
+        raw.push((index, line.to_owned()));
     }
     (metadata, directives, raw)
 }
@@ -2954,6 +2996,8 @@ fn parse_chain(
     scene: &mut Scene,
     open_groups: &[String],
     edge_ids: &mut BTreeSet<String>,
+    line: usize,
+    map: &mut SourceMap,
 ) {
     let mut cursor = 0;
     let mut previous: Vec<String> = Vec::new();
@@ -2962,7 +3006,7 @@ fn parse_chain(
         let link = find_link(statement, cursor);
         let end = link.as_ref().map_or(statement.len(), |link| link.start);
         let segment = strip_edge_id(&statement[cursor..end], edge_ids);
-        let current = parse_node_group(segment, scene, open_groups);
+        let current = parse_node_group(segment, scene, open_groups, line, map);
         if let Some(link) = pending.take() {
             let mut metadata = BTreeMap::new();
             if link.length > 1 {
@@ -2979,6 +3023,7 @@ fn parse_chain(
                         end: link.to_end,
                         metadata: metadata.clone(),
                     });
+                    map.edges.push(line);
                 }
             }
         }
@@ -3003,7 +3048,13 @@ fn parse_chain(
     }
 }
 
-fn parse_node_group(segment: &str, scene: &mut Scene, open_groups: &[String]) -> Vec<String> {
+fn parse_node_group(
+    segment: &str,
+    scene: &mut Scene,
+    open_groups: &[String],
+    line: usize,
+    map: &mut SourceMap,
+) -> Vec<String> {
     let mut ids = Vec::new();
     for part in split_top(segment, '&') {
         let part = part.trim();
@@ -3014,7 +3065,7 @@ fn parse_node_group(segment: &str, scene: &mut Scene, open_groups: &[String]) ->
             continue;
         };
         let id = node.id.clone();
-        upsert_node(scene, node, open_groups);
+        upsert_node(scene, node, open_groups, line, map);
         if !ids.contains(&id) {
             ids.push(id);
         }
@@ -3022,7 +3073,13 @@ fn parse_node_group(segment: &str, scene: &mut Scene, open_groups: &[String]) ->
     ids
 }
 
-fn upsert_node(scene: &mut Scene, parsed: ParsedNode, open_groups: &[String]) {
+fn upsert_node(
+    scene: &mut Scene,
+    parsed: ParsedNode,
+    open_groups: &[String],
+    line: usize,
+    map: &mut SourceMap,
+) {
     let id = parsed.id.clone();
     let existing = scene.nodes.iter_mut().find(|node| node.id == id);
     match existing {
@@ -3030,6 +3087,9 @@ fn upsert_node(scene: &mut Scene, parsed: ParsedNode, open_groups: &[String]) {
             if parsed.explicit {
                 node.label = parsed.label;
                 node.shape = parsed.shape;
+                map.nodes.insert(id.clone(), line);
+            } else {
+                map.nodes.entry(id.clone()).or_insert(line);
             }
             node.metadata.extend(parsed.metadata);
             for class in parsed.classes {
@@ -3038,13 +3098,16 @@ fn upsert_node(scene: &mut Scene, parsed: ParsedNode, open_groups: &[String]) {
                 }
             }
         }
-        None => scene.nodes.push(Node {
-            id: id.clone(),
-            label: parsed.label,
-            shape: parsed.shape,
-            classes: parsed.classes,
-            metadata: parsed.metadata,
-        }),
+        None => {
+            scene.nodes.push(Node {
+                id: id.clone(),
+                label: parsed.label,
+                shape: parsed.shape,
+                classes: parsed.classes,
+                metadata: parsed.metadata,
+            });
+            map.nodes.entry(id.clone()).or_insert(line);
+        }
     }
     for group in scene
         .groups
@@ -3063,6 +3126,40 @@ mod tests {
 
     fn scene(source: &str) -> Scene {
         parse(source).expect("flowchart scene")
+    }
+
+    #[test]
+    fn flowchart_source_map_records_lines_for_nodes_edges_and_groups() {
+        let source = "---\ntitle: Demo\n---\nflowchart TD\n    %% note\n\n    subgraph Lane\n        A[Start] --> B[Next]\n    end\n    B --> C\n";
+        let (scene, map) = parse_with_source(source).expect("flowchart with source map");
+        assert_eq!(map.groups.get("Lane"), Some(&vec![6, 8]));
+        assert_eq!(map.nodes.get("A"), Some(&7));
+        assert_eq!(map.nodes.get("B"), Some(&7));
+        assert_eq!(map.nodes.get("C"), Some(&9));
+        assert_eq!(map.edges, vec![7, 9]);
+        assert_eq!(scene.edges.len(), 2);
+    }
+
+    #[test]
+    fn flowchart_source_map_prefers_explicit_node_declarations_and_expands_chains() {
+        let source = "flowchart LR\n    A & C --> B & D\n    B[Later]\n";
+        let (scene, map) = parse_with_source(source).expect("flowchart with source map");
+        assert_eq!(map.edges, vec![1, 1, 1, 1]);
+        assert_eq!(scene.edges.len(), 4);
+        assert_eq!(map.nodes.get("A"), Some(&1));
+        assert_eq!(
+            map.nodes.get("B"),
+            Some(&2),
+            "explicit declaration moves the node line"
+        );
+        assert_eq!(map.nodes.get("D"), Some(&1));
+    }
+
+    #[test]
+    fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
+        let (scene, map) = parse_with_source("sequenceDiagram\n    A->>B: hi\n").expect("sequence");
+        assert_eq!(scene.family, "sequence");
+        assert!(map.edges.is_empty() && map.nodes.is_empty() && map.groups.is_empty());
     }
 
     #[test]

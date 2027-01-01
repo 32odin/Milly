@@ -8,7 +8,7 @@ use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Stroke, V
 use masonry::parley::Layout;
 use masonry::peniko::Color;
 
-use super::super::drawing::{Drawing, Item};
+use super::super::drawing::{Drawing, Item, SourceKind, SourceRegion, SourceShape};
 use super::super::panel::{PAD, Tone as Hue};
 use super::super::shade::{Look, Shade};
 use super::super::tone::{Paint, Tone, ink};
@@ -34,17 +34,39 @@ enum Mark {
     Blur(RoundedRect, Vec2, Color, f64),
 }
 
+struct SourceMark {
+    line: usize,
+    kind: SourceKind,
+    shape: SourceShape,
+}
+
 #[derive(Default)]
 pub(super) struct Canvas {
     shapes: Vec<Mark>,
     labels: Vec<Label>,
     bounds: Option<Rect>,
     head: Option<card::Head>,
+    source: Vec<SourceMark>,
 }
 
 impl Canvas {
     pub fn new(_room: f64) -> Self {
         Canvas::default()
+    }
+
+    pub fn source_box(&mut self, line: usize, kind: SourceKind, shape: RoundedRect) {
+        self.source.push(SourceMark { line, kind, shape: SourceShape::Box(shape) });
+    }
+
+    pub fn source_line(&mut self, line: usize, kind: SourceKind, points: &[milly_mermaid::layout::Point]) {
+        if points.len() < 2 {
+            return;
+        }
+        let points = points
+            .iter()
+            .map(|point| Point::new(point.x, point.y))
+            .collect();
+        self.source.push(SourceMark { line, kind, shape: SourceShape::Line(points) });
     }
 
     pub fn shape(&mut self, path: impl Shape, fill: Option<Tone>, pen: Option<Pen>) {
@@ -164,7 +186,34 @@ impl Canvas {
             }
         }
         let (area, zoom) = (Rect::new(0.0, 0.0, available.max(width), bounds.height() * scale + MARGIN * 2.0), if print { fit / scale } else { 1.0 });
+        let mut regions = Vec::with_capacity(self.source.len());
+        for mark in self.source {
+            let shape = match mark.shape {
+                SourceShape::Box(shape) => {
+                    let rect = at.transform_rect_bbox(shape.rect());
+                    SourceShape::Box(rect.to_rounded_rect(shape.radii()))
+                }
+                SourceShape::Line(points) => {
+                    let points: Vec<Point> = points.into_iter().map(|point| at * point).collect();
+                    SourceShape::Line(points)
+                }
+            };
+            let bounds = match &shape {
+                SourceShape::Box(shape) => shape.rect(),
+                SourceShape::Line(points) => {
+                    let mut points = points.iter();
+                    let Some(first) = points.next() else { continue };
+                    let mut bounds = Rect::new(first.x, first.y, first.x, first.y);
+                    for point in points {
+                        bounds = bounds.union(Rect::new(point.x, point.y, point.x, point.y));
+                    }
+                    bounds
+                }
+            };
+            regions.push(SourceRegion { line: mark.line, kind: mark.kind, shape, bounds });
+        }
         let mut drawing = Drawing { glow: true, zoom, ..Drawing::card(available, area.height() * zoom, items) };
+        drawing.source = regions;
         if !print {
             drawing.width = drawing.width.max(area.width());
         }

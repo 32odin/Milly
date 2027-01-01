@@ -22,7 +22,7 @@ use tone::Tone;
 
 pub use book::{Row as BookRow, books};
 pub use dataview::dataview;
-pub use drawing::{Action, Drawing};
+pub use drawing::{Action, Drawing, SourceHit};
 pub use math::{Formula, formula, math};
 pub use media::{MediaHit, MediaOverlay, MediaView};
 pub use page::page;
@@ -58,7 +58,7 @@ impl View {
         match self {
             View::Table(t) => t.paint(painter, x, y, palette, overlay),
             View::Media(m) => m.paint(painter, x, y, media, palette),
-            View::Drawing(d) => d.paint(painter, x, y, overlay.scroll_x, palette, hover, overlay.search.as_ref()),
+            View::Drawing(d) => d.paint(painter, x, y, overlay.scroll_x, palette, hover, overlay.search.as_ref(), overlay.source_hover),
         }
     }
 }

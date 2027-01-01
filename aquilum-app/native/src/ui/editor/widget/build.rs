@@ -54,6 +54,7 @@ impl TextEditor {
             media: media::MediaState::default(),
             videos: crate::video::Owned::default(),
             hovered_link: None,
+            hovered_source: None,
             tip: crate::ui::widgets::Tip::new(false),
             tip_text: String::new(),
             preview_target: None,

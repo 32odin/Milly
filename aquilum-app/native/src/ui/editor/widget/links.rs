@@ -46,17 +46,75 @@ impl TextEditor {
         self.card_at(point).and_then(|(start, drawing, local)| drawing.link_at(local).map(|hit| (start, hit)))
     }
 
+    /// Diagram element under a point, including both the folded preview card
+    /// and the live unframed preview drawn under open Mermaid source.
+    fn source_hit_at(&self, point: Point) -> Option<(usize, crate::ui::editor::embed::SourceHit)> {
+        if self.readonly || self.doc.markdown.is_none() {
+            return None;
+        }
+        if let Some((start, drawing, local)) = self.card_at(point)
+            && let Some(hit) = drawing.source_at(local)
+        {
+            return Some((start, hit));
+        }
+        let fonts = self.doc.markdown.as_ref()?;
+        let i = self.index_at(point)?;
+        if !self.doc.block(i).is_code() {
+            return None;
+        }
+        let code = self.sheet().code(i, fonts);
+        if self.doc.paragraph(code.last).fold != Fold::Below || !code.panel.contains(point) {
+            return None;
+        }
+        let p = self.doc.paragraph(code.first);
+        let Some(crate::ui::editor::embed::View::Drawing(drawing)) = p.embed.map(|e| &e.view) else {
+            return None;
+        };
+        let top = code.panel.y1 - drawing.height;
+        if point.y < top || point.y > code.panel.y1 {
+            return None;
+        }
+        let x = self.sheet().embed_x(code.first);
+        if point.x < x || point.x > x + drawing.content_width() {
+            return None;
+        }
+        let local = Point::new(point.x - x, point.y - top);
+        let hit = drawing.source_at(local)?;
+        Some((p.start, hit))
+    }
+
+    fn source_line_number(&self, block_start: usize, local_line: usize) -> Option<usize> {
+        let line = self.doc.at_offset(block_start);
+        let p = self.doc.paragraph(line);
+        if p.start != block_start || !self.doc.block(line).is_code() {
+            return None;
+        }
+        let (first, last) = self.doc.code_run(line);
+        let fenced = |j: usize| matches!(self.doc.block(j), Block::Code { fence: true, .. });
+        let body_first = first + usize::from(fenced(first));
+        let body_last = last - usize::from(last > first && fenced(last));
+        let at = body_first + local_line;
+        (at <= body_last && at < self.doc.line_count()).then_some(at)
+    }
+
     pub(super) fn hover_text(&mut self, ctx: &mut EventCtx<'_>, point: Point) {
         self.bar_hover(ctx, point);
         let warning = self.warning_at(point);
         let hovered = if warning.is_none() { self.link_hover_at(point) } else { None };
-        match (warning, hovered) {
-            (Some((spot, text)), _) => {
+        let source = if warning.is_none() && hovered.is_none() { self.source_hit_at(point) } else { None };
+        let current = source.as_ref().map(|(start, hit)| (*start, hit.line));
+
+        if current != self.hovered_source {
+            self.hovered_source = current;
+            ctx.request_render();
+        }
+        match (warning, hovered, source) {
+            (Some((spot, text)), _, _) => {
                 self.preview_target = None;
                 self.tip_text = text;
                 self.tip.aim(ctx, Some(spot));
             }
-            (None, Some((spot, target))) => {
+            (None, Some((spot, target)), _) => {
                 if self.preview_target.as_deref() != Some(target.as_str()) {
                     self.preview_target = Some(target.clone());
                     let preview = self
@@ -68,7 +126,12 @@ impl TextEditor {
                 }
                 self.tip.aim(ctx, Some(spot));
             }
-            (None, None) => {
+            (None, None, Some((_, hit))) => {
+                self.preview_target = None;
+                self.tip_text = format!("Line {} · {}", hit.line + 1, hit.text);
+                self.tip.aim(ctx, Some(Rect::new(point.x, point.y, point.x + 1.0, point.y + 1.0)));
+            }
+            (None, None, None) => {
                 self.preview_target = None;
                 self.tip.aim(ctx, None);
             }
@@ -86,9 +149,25 @@ impl TextEditor {
 
     pub(super) fn hand(&self, point: Point) -> bool {
         self.link_at(point).is_some()
-            || (!self.readonly && self.task_at(point).is_some())
+            || (!self.readonly && (self.task_at(point).is_some() || self.source_hit_at(point).is_some()))
             || self.card_action_at(point).is_some()
             || self.button_at(point).is_some()
+    }
+
+    pub(super) fn source_click(&mut self, ctx: &mut EventCtx<'_>, point: Point) -> bool {
+        let Some((start, hit)) = self.source_hit_at(point) else { return false };
+        let Some(line) = self.source_line_number(start, hit.line) else { return false };
+        let offset = self.doc.paragraph(line).start;
+        self.anchor = offset;
+        self.focus = offset;
+        self.affinity = Affinity::Downstream;
+        self.column = None;
+        self.unit = None;
+        self.hovered_source = None;
+        ctx.request_focus();
+        self.refresh(ctx);
+        ctx.set_handled();
+        true
     }
 
     pub(super) fn paint_link_hover(&self, painter: &mut Painter<'_>, i: usize) {

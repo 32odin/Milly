@@ -164,3 +164,25 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
   Mermaid without a registered pack), and Agentflow non-visual metadata is
   preserved for consumers like Mermaid; see
   [`MERMAID-SEMANTICS.md`](MERMAID-SEMANTICS.md).
+
+## Source-line inspector (2027-01-02)
+
+Flowchart/Graph (and swimlanes sharing the same parser) now keep a
+`milly_mermaid::SourceMap`: node declarations/first mentions, edge lines in
+scene order, and subgraph opening/closing lines. `parse_with_source` returns
+the scene together with that map; other families keep an empty map.
+
+- **Caret -> diagram:** while a Mermaid fence is open for editing and the
+  caret is on a body line, the unframed preview under the source highlights
+  every node, edge and group owned by that line with a theme `bg_accent`
+  wash/outline. Chains create one region per edge on the same line.
+- **Diagram -> source:** hovering a painted node, edge or group shows a
+  tooltip with the Mermaid-local line number and source text and highlights the
+  corresponding diagram element; clicking moves the caret to that source line
+  and opens the fence if it was folded. Node hits win over edges and groups;
+  edges use a 7 px polyline tolerance.
+- **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
+  rebuilt only when the source or width changes); print/export passes no active
+  line; unsupported families/constructs simply have no regions. The first
+  slice covers Flowchart/Graph and Swimlanes; other families can add spans to
+  `SourceMap` incrementally.

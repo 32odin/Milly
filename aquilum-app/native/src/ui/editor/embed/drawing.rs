@@ -46,6 +46,79 @@ pub enum Action {
     CardReview { target: String, rating: String },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SourceKind {
+    Group,
+    Edge,
+    Node,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum SourceShape {
+    Box(RoundedRect),
+    Line(Vec<Point>),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct SourceRegion {
+    pub line: usize,
+    pub kind: SourceKind,
+    pub shape: SourceShape,
+    pub bounds: Rect,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceHit {
+    pub line: usize,
+    pub text: String,
+}
+
+impl SourceRegion {
+    fn priority(&self) -> u8 {
+        match self.kind {
+            SourceKind::Node => 3,
+            SourceKind::Edge => 2,
+            SourceKind::Group => 1,
+        }
+    }
+
+    fn contains(&self, p: Point) -> bool {
+        match &self.shape {
+            SourceShape::Box(shape) => shape.rect().inflate(source::HIT_PAD, source::HIT_PAD).contains(p),
+            SourceShape::Line(points) => source::polyline_distance(p, points) <= source::HIT_LINE,
+        }
+    }
+}
+
+mod source {
+    use masonry::kurbo::Point;
+
+    pub(super) const HIT_PAD: f64 = 2.0;
+    pub(super) const HIT_LINE: f64 = 7.0;
+
+    pub(super) fn polyline_distance(p: Point, points: &[Point]) -> f64 {
+        if points.len() < 2 {
+            return f64::INFINITY;
+        }
+        points
+            .windows(2)
+            .map(|segment| segment_distance(p, segment[0], segment[1]))
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    fn segment_distance(p: Point, a: Point, b: Point) -> f64 {
+        let (vx, vy) = (b.x - a.x, b.y - a.y);
+        let length2 = vx * vx + vy * vy;
+        let t = if length2 <= f64::EPSILON {
+            0.0
+        } else {
+            (((p.x - a.x) * vx + (p.y - a.y) * vy) / length2).clamp(0.0, 1.0)
+        };
+        let closest = Point::new(a.x + vx * t, a.y + vy * t);
+        (p - closest).hypot()
+    }
+}
+
 pub struct Drawing {
     pub height: f64,
     pub(super) items: Vec<Item>,
@@ -55,15 +128,32 @@ pub struct Drawing {
     pub(super) glow: bool,
     pub(super) rows: Vec<(f64, usize)>,
     pub(super) zoom: f64,
+    pub(super) source: Vec<SourceRegion>,
+    pub(super) source_lines: Vec<String>,
 }
 
 impl Drawing {
     pub(super) fn new(height: f64, items: Vec<Item>) -> Self {
-        Drawing { height, items, hits: Vec::new(), view: 0.0, width: 0.0, glow: false, rows: Vec::new(), zoom: 1.0 }
+        Drawing {
+            height,
+            items,
+            hits: Vec::new(),
+            view: 0.0,
+            width: 0.0,
+            glow: false,
+            rows: Vec::new(),
+            zoom: 1.0,
+            source: Vec::new(),
+            source_lines: Vec::new(),
+        }
     }
 
     pub(super) fn card(width: f64, height: f64, items: Vec<Item>) -> Self {
         Drawing { view: width, width, ..Drawing::new(height, items) }
+    }
+
+    pub fn content_width(&self) -> f64 {
+        self.width.max(self.view)
     }
 
     pub fn max_scroll(&self) -> f64 {
@@ -106,22 +196,53 @@ impl Drawing {
         }
     }
 
-    pub fn paint(&self, painter: &mut Painter<'_>, x: f64, y: f64, scroll: f64, palette: &[Brush], hover: Option<usize>, search: Option<&crate::ui::editor::Search>) {
+    pub fn paint(
+        &self,
+        painter: &mut Painter<'_>,
+        x: f64,
+        y: f64,
+        scroll: f64,
+        palette: &[Brush],
+        hover: Option<usize>,
+        search: Option<&crate::ui::editor::Search>,
+        source_hover: Option<usize>,
+    ) {
         if self.view <= 0.0 {
-            return self.draw(painter, x, y, palette, hover, search);
+            return self.draw(painter, x, y, palette, hover, search, None, source_hover);
         }
         let rect = Rect::new(x, y, x + self.view, y + self.height);
         let style = if self.glow { card::Style::Glow } else { card::Style::Surface };
         let inner = card::paint(painter, rect, style);
-        painter.with_fill_clip(inner, |painter| self.draw(painter, x - self.scrolled(scroll), y, palette, hover, search));
+        painter.with_fill_clip(inner, |painter| {
+            self.draw(painter, x - self.scrolled(scroll), y, palette, hover, search, None, source_hover)
+        });
     }
 
     /// Paints just the content for previews embedded inside another card.
-    pub fn paint_unframed(&self, painter: &mut Painter<'_>, x: f64, y: f64, palette: &[Brush]) {
-        self.draw(painter, x, y, palette, None, None);
+    pub fn paint_unframed(
+        &self,
+        painter: &mut Painter<'_>,
+        x: f64,
+        y: f64,
+        palette: &[Brush],
+        source_line: Option<usize>,
+        source_hover: Option<usize>,
+    ) {
+        self.draw(painter, x, y, palette, None, None, source_line, source_hover);
     }
 
-    fn draw<S: PaintSink + ?Sized>(&self, painter: &mut Painter<'_, S>, x: f64, y: f64, palette: &[Brush], hover: Option<usize>, search: Option<&crate::ui::editor::Search>) {
+    #[allow(clippy::too_many_arguments)]
+    fn draw<S: PaintSink + ?Sized>(
+        &self,
+        painter: &mut Painter<'_, S>,
+        x: f64,
+        y: f64,
+        palette: &[Brush],
+        hover: Option<usize>,
+        search: Option<&crate::ui::editor::Search>,
+        source_line: Option<usize>,
+        source_hover: Option<usize>,
+    ) {
         let at = Affine::translate((x, y)) * Affine::scale(self.zoom);
         let hover = hover.and_then(|i| self.hits.get(i)).map(|(r, ..)| *r);
         let mut seen = 0;
@@ -136,6 +257,81 @@ impl Drawing {
             }
             paint_item(painter, item, at, palette, hover);
         }
+        self.paint_source(painter, at, source_line, source_hover);
+    }
+
+    fn paint_source<S: PaintSink + ?Sized>(
+        &self,
+        painter: &mut Painter<'_, S>,
+        at: Affine,
+        source_line: Option<usize>,
+        source_hover: Option<usize>,
+    ) {
+        let color = theme::current().bg_accent;
+        let paint = |painter: &mut Painter<'_, S>, region: &SourceRegion, hovered: bool| match &region.shape {
+            SourceShape::Box(shape) => {
+                let rect = at.transform_rect_bbox(shape.rect());
+                let shape = rect.to_rounded_rect(shape.radii());
+                let fill = if hovered { 0.24 } else { 0.16 };
+                painter.fill(shape, color.multiply_alpha(fill)).draw();
+                painter.stroke(&shape, &Stroke::new(2.0), color.multiply_alpha(if hovered { 0.95 } else { 0.8 })).draw();
+            }
+            SourceShape::Line(points) => {
+                if points.len() < 2 {
+                    return;
+                }
+                let mut path = BezPath::new();
+                let first = at * points[0];
+                path.move_to(first);
+                for point in &points[1..] {
+                    path.line_to(at * *point);
+                }
+                let glow = if hovered { 8.0 } else { 7.0 };
+                let width = if hovered { 2.8 } else { 2.2 };
+                painter.stroke(&path, &Stroke::new(glow), color.multiply_alpha(if hovered { 0.24 } else { 0.16 })).draw();
+                painter.stroke(&path, &Stroke::new(width), color.multiply_alpha(if hovered { 0.95 } else { 0.8 })).draw();
+            }
+        };
+        for region in &self.source {
+            if source_line == Some(region.line) {
+                paint(painter, region, false);
+            }
+        }
+        for region in &self.source {
+            if source_hover == Some(region.line) {
+                paint(painter, region, true);
+            }
+        }
+    }
+
+    /// Finds the Mermaid source element under a point in drawing-local coordinates.
+    pub fn source_at(&self, point: Point) -> Option<SourceHit> {
+        if self.source.is_empty() || self.zoom <= 0.0 {
+            return None;
+        }
+        let point = Point::new(point.x / self.zoom, point.y / self.zoom);
+        let mut best: Option<usize> = None;
+        for (index, region) in self.source.iter().enumerate() {
+            if !region.contains(point) {
+                continue;
+            }
+            let better = match best {
+                None => true,
+                Some(best) => {
+                    let current = &self.source[best];
+                    let (a, b) = (region.priority(), current.priority());
+                    a > b || (a == b && region.bounds.width() * region.bounds.height() < current.bounds.width() * current.bounds.height())
+                }
+            };
+            if better {
+                best = Some(index);
+            }
+        }
+        let region = &self.source[best?];
+        Some(SourceHit {
+            line: region.line,
+            text: self.source_lines.get(region.line).cloned().unwrap_or_default(),
+        })
     }
 }
 

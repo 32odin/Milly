@@ -77,6 +77,7 @@ pub struct Overlay {
     pub search: Option<crate::ui::editor::Search>,
     pub print: bool,
     pub guides: bool,
+    pub source_hover: Option<usize>,
 }
 
 pub struct TableView {

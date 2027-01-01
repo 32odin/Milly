@@ -94,6 +94,7 @@ impl TextEditor {
                         || self.copy_press(ctx, point)
                         || self.bar_press(ctx, point)
                         || self.card_click(ctx, point, new_tab)
+                        || self.source_click(ctx, point)
                         || self.toggle_task(ctx, point)
                         || self.open_link(ctx, point, new_tab)
                 };
