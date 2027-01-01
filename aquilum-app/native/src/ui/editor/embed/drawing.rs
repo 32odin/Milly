@@ -3,7 +3,7 @@ use std::ops::Range;
 use masonry::core::{BrushIndex, render_text};
 use masonry::imaging::record::Glyph;
 use masonry::imaging::{BlurredRoundedRect, ClipRef, Composite, GroupRef, PaintSink, Painter};
-use masonry::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Stroke, Vec2};
+use masonry::kurbo::{Affine, BezPath, Cap, Join, Point, Rect, RoundedRect, Stroke, Vec2};
 use masonry::parley::Layout;
 use masonry::peniko::{BlendMode, Brush, BrushRef, Color, Fill, FontData, ImageBrush, Style};
 
@@ -84,17 +84,14 @@ impl SourceRegion {
 
     fn contains(&self, p: Point) -> bool {
         match &self.shape {
-            SourceShape::Box(shape) => shape.rect().inflate(source::HIT_PAD, source::HIT_PAD).contains(p),
-            SourceShape::Line(points) => source::polyline_distance(p, points) <= source::HIT_LINE,
+            SourceShape::Box(shape) => shape.rect().inflate(size::GAP_XS, size::GAP_XS).contains(p),
+            SourceShape::Line(points) => source::polyline_distance(p, points) <= size::GAP_LG,
         }
     }
 }
 
 mod source {
     use masonry::kurbo::Point;
-
-    pub(super) const HIT_PAD: f64 = 2.0;
-    pub(super) const HIT_LINE: f64 = 7.0;
 
     pub(super) fn polyline_distance(p: Point, points: &[Point]) -> f64 {
         if points.len() < 2 {
@@ -267,14 +264,21 @@ impl Drawing {
         source_line: Option<usize>,
         source_hover: Option<usize>,
     ) {
-        let color = theme::current().bg_accent;
+        let theme = theme::current();
         let paint = |painter: &mut Painter<'_, S>, region: &SourceRegion, hovered: bool| match &region.shape {
             SourceShape::Box(shape) => {
                 let rect = at.transform_rect_bbox(shape.rect());
                 let shape = rect.to_rounded_rect(shape.radii());
-                let fill = if hovered { 0.24 } else { 0.16 };
-                painter.fill(shape, color.multiply_alpha(fill)).draw();
-                painter.stroke(&shape, &Stroke::new(2.0), color.multiply_alpha(if hovered { 0.95 } else { 0.8 })).draw();
+                let (fill, outline, width, halo) = if hovered {
+                    (theme.selection_bg, theme.border_accent, size::BORDER_1, Some(theme.border_focus_ring))
+                } else {
+                    (theme.bg_accent_subtle, theme.border_accent_subtle, size::BORDER_1, None)
+                };
+                painter.fill(shape, fill).draw();
+                if let Some(color) = halo {
+                    painter.stroke(&shape, &Stroke::new(size::BORDER_4), color).draw();
+                }
+                painter.stroke(&shape, &Stroke::new(width), outline).draw();
             }
             SourceShape::Line(points) => {
                 if points.len() < 2 {
@@ -286,10 +290,13 @@ impl Drawing {
                 for point in &points[1..] {
                     path.line_to(at * *point);
                 }
-                let glow = if hovered { 8.0 } else { 7.0 };
-                let width = if hovered { 2.8 } else { 2.2 };
-                painter.stroke(&path, &Stroke::new(glow), color.multiply_alpha(if hovered { 0.24 } else { 0.16 })).draw();
-                painter.stroke(&path, &Stroke::new(width), color.multiply_alpha(if hovered { 0.95 } else { 0.8 })).draw();
+                let (halo, halo_width, outline, width) = if hovered {
+                    (theme.border_focus_ring, size::SPACE_8, theme.border_accent, size::BORDER_2)
+                } else {
+                    (theme.bg_accent_subtle, size::SPACE_6, theme.border_accent_subtle, size::BORDER_2)
+                };
+                painter.stroke(&path, &Stroke::new(halo_width).with_caps(Cap::Round).with_join(Join::Round), halo).draw();
+                painter.stroke(&path, &Stroke::new(width).with_caps(Cap::Round).with_join(Join::Round), outline).draw();
             }
         };
         for region in &self.source {

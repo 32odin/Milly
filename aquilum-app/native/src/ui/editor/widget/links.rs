@@ -129,7 +129,7 @@ impl TextEditor {
             (None, None, Some((_, hit))) => {
                 self.preview_target = None;
                 self.tip_text = format!("Line {} · {}", hit.line + 1, hit.text);
-                self.tip.aim(ctx, Some(Rect::new(point.x, point.y, point.x + 1.0, point.y + 1.0)));
+                self.tip.aim(ctx, Some(Rect::new(point.x, point.y, point.x + size::BORDER_1, point.y + size::BORDER_1)));
             }
             (None, None, None) => {
                 self.preview_target = None;

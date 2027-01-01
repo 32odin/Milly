@@ -174,13 +174,16 @@ the scene together with that map; other families keep an empty map.
 
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
-  every node, edge and group owned by that line with a theme `bg_accent`
-  wash/outline. Chains create one region per edge on the same line.
+  every node, edge and group owned by that line with a soft
+  `bg_accent_subtle` fill and `border_accent_subtle` hairline. Chains create
+  one region per edge on the same line.
 - **Diagram -> source:** hovering a painted node, edge or group shows a
   tooltip with the Mermaid-local line number and source text and highlights the
-  corresponding diagram element; clicking moves the caret to that source line
-  and opens the fence if it was folded. Node hits win over edges and groups;
-  edges use a 7 px polyline tolerance.
+  corresponding diagram element with `selection_bg`, a `border_accent` hairline
+  and a `border_focus_ring` halo (all colours, radii, widths and hit tolerances
+  come from `ui::tokens`); clicking moves the caret to that source line and
+  opens the fence if it was folded. Node hits win over edges and groups; edges
+  use a `GAP_LG` polyline tolerance and round caps/joins.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
   line; unsupported families/constructs simply have no regions. The first

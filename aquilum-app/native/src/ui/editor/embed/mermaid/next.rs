@@ -4585,7 +4585,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     for (index, placed) in laid.nodes.iter().enumerate() {
         let hue = hues[index];
         if let Some(&line) = source_map.nodes.get(&placed.id) {
-            let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h).inflate(2.0, 2.0);
+            let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h).inflate(size::GAP_XS, size::GAP_XS);
             canvas.source_box(line, SourceKind::Node, masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NODE_RADIUS)));
         }
         if usecase {
