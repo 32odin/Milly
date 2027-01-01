@@ -120,7 +120,7 @@ Milly is a Rust workspace: a thin API and kernel, pure editor, editor-UI, sync a
 
 ## Feedback
 
-Report bugs and suggestions in [Issues](https://github.com/32odin/Milly/issues). The app version is in **Settings → System → About**.
+Report bugs and suggestions in [Issues](https://github.com/32odin/Milly/issues) or [Discussions](https://github.com/32odin/Milly/discussions). The app version is in **Settings → System → About**.
 
 ## License
 

@@ -92,6 +92,7 @@ task explicitly needs it.
 | Localization metadata and locale fallback (BACKLOG §9) | `docs/adr/ADR-0066-language-locale-metadata.md` | `i18n/src/lib.rs`, `time/src/locale.rs`, `native/src/{dates,placeholders}.rs`, `cli/src/lib.rs` | `cargo test -p milly-i18n`, `cargo test -p milly-time`, `cargo test -p milly-cli i18n` |
 | Speech engine crate and model/plugin contracts | `docs/adr/ADR-0068-speech-crate-and-model-contracts.md` | `speech/src/*`, `core/src/speech/*`, `native/src/dictation/*` | `cargo test -p milly-speech`, `cargo test -p aquilum-core --lib speech` |
 | Public release preparation | `docs/RELEASE.md` | `docs/NEXT.md` | manual release checklist |
+| Passive discoverability / directory submissions | `docs/DISCOVERABILITY.md` | README / README.ru | checklist only |
 | Core file/search behavior | `aquilum-app/core/src/**` | only if changing core | `cargo test -p aquilum-core` |
 | Design system for agents | `docs/DESIGN.md` | `docs/UI-AUDIT.md`, `docs/UI-ROADMAP.md` | `cargo test -p aquilum-native --lib ui::lint` |
 | Syncthing conflict copies (detection, notice, banner actions, undo) | `docs/SYNCTHING.md` | `native/src/app/note_page/syncthing.rs`, `core/src/files/names.rs`, `native/src/ui/note/error.rs` | `cargo test -p aquilum-core --lib files::names`, `cargo test -p aquilum-native --lib app::tests::syncthing` |

@@ -68,7 +68,7 @@ Rust-workspace: API и ядро, редактор, editor-ui, синхрониз
 
 ## Обратная связь
 
-Ошибки и предложения — в [Issues](https://github.com/32odin/Milly/issues). Версия приложения — в **Настройки → Система → О программе**.
+Ошибки и предложения — в [Issues](https://github.com/32odin/Milly/issues) или [Discussions](https://github.com/32odin/Milly/discussions). Версия приложения — в **Настройки → Система → О программе**.
 
 ## Лицензия
 
