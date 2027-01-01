@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    BlockArrow, BlockDiagram, BlockEdge, BlockItem, Direction, FamilyModel, Scene, Shape, color_hue,
+    BlockArrow, BlockDiagram, BlockEdge, BlockItem, Direction, FamilyModel, Scene, Shape,
+    SourceMap, color_hue,
 };
 
 #[derive(Default, Clone, Copy)]
@@ -13,9 +14,12 @@ struct BlockStyle {
 }
 
 struct GridParser {
-    lines: Vec<String>,
+    lines: Vec<(usize, String)>,
     index: usize,
     edges: Vec<BlockEdge>,
+    edge_lines: Vec<usize>,
+    node_lines: BTreeMap<String, usize>,
+    group_lines: BTreeMap<String, usize>,
     class_defs: BTreeMap<String, BlockStyle>,
     class_assignments: Vec<(Vec<String>, Vec<String>)>,
     direct_styles: BTreeMap<String, BlockStyle>,
@@ -26,7 +30,9 @@ impl GridParser {
         let mut columns = None;
         let mut items = Vec::new();
         while self.index < self.lines.len() {
-            let line = self.lines[self.index].trim().to_owned();
+            let (line_no, raw_line) = &self.lines[self.index];
+            let line_no = *line_no;
+            let line = raw_line.trim().to_owned();
             self.index += 1;
             if line.is_empty() {
                 continue;
@@ -84,6 +90,7 @@ impl GridParser {
             }
             if let Some(edge) = parse_link(&line) {
                 self.edges.push(edge);
+                self.edge_lines.push(line_no);
                 continue;
             }
             let line_tokens = tokens(&line);
@@ -97,8 +104,10 @@ impl GridParser {
                 if let Some((id, title, span)) = block_token(token) {
                     let remaining = &line_tokens[token_index..];
                     if !remaining.is_empty() {
-                        self.lines.insert(self.index, remaining.join(" "));
+                        self.lines
+                            .insert(self.index, (line_no, remaining.join(" ")));
                     }
+                    self.group_lines.insert(id.clone(), line_no);
                     let (inner_columns, children) = self.parse_grid();
                     items.push(BlockItem::Group {
                         id,
@@ -110,6 +119,9 @@ impl GridParser {
                     break;
                 }
                 if let Some(item) = leaf(token) {
+                    if let BlockItem::Leaf { id, .. } = &item {
+                        self.node_lines.insert(id.clone(), line_no);
+                    }
                     items.push(item);
                 }
             }
@@ -154,6 +166,14 @@ impl GridParser {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -189,7 +209,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut directives = Vec::new();
     let mut clean = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -234,18 +255,26 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             continue;
         }
-        clean.push(trimmed.to_owned());
+        clean.push((line_no, trimmed.to_owned()));
     }
     let mut parser = GridParser {
         lines: clean,
         index: 0,
         edges: Vec::new(),
+        edge_lines: Vec::new(),
+        node_lines: BTreeMap::new(),
+        group_lines: BTreeMap::new(),
         class_defs: BTreeMap::new(),
         class_assignments: Vec::new(),
         direct_styles: BTreeMap::new(),
     };
     let (columns, items) = parser.parse_grid();
     let (hues, stroke_hues) = parser.finish_styles();
+    map.nodes = parser.node_lines;
+    map.edges = parser.edge_lines;
+    for (id, line) in parser.group_lines {
+        map.groups.insert(id, vec![line]);
+    }
     Some(Scene {
         family: "block".to_owned(),
         direction: Direction::TopDown,

@@ -1446,6 +1446,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = wardley::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = block::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3496,6 +3499,19 @@ mod tests {
         assert_eq!(map.nodes.get("User"), Some(&1));
         assert_eq!(map.nodes.get("API"), Some(&2));
         assert_eq!(map.edges, vec![3]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_block_lines() {
+        let (block, map) = parse_with_source(
+            "block-beta\n    columns 2\n    block:g\n        a[\"A\"] b[\"B\"]\n    end\n    a --> b\n",
+        )
+        .expect("block");
+        assert_eq!(block.family, "block");
+        assert_eq!(map.groups.get("g").map(Vec::as_slice), Some(&[2usize][..]));
+        assert_eq!(map.nodes.get("a"), Some(&3));
+        assert_eq!(map.nodes.get("b"), Some(&3));
+        assert_eq!(map.edges, vec![5]);
     }
 
     #[test]

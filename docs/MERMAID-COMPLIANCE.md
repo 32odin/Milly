@@ -170,7 +170,7 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
 Mindmap, Class, State, ER, Requirement, C4, Usecase, Packet, Quadrant, Radar,
 Timeline, Journey, Treemap, Architecture, GitGraph, Gantt, EventModeling,
-Sankey, Venn, Fishbone, Cynefin, Pie and Wardley now keep a
+Sankey, Venn, Fishbone, Cynefin, Pie, Wardley and Block now keep a
 `milly_mermaid::SourceMap`. `parse_with_source` returns the scene together with
 that map; other families keep an empty map.
 
@@ -219,6 +219,8 @@ that map; other families keep an empty map.
   highlight (including donut holes) and accurate point-in-polygon hit testing.
 - **Wardley:** anchor/component node lines (pipeline children map through the
   parent node line) and link lines.
+- **Block:** leaf/group declaration lines (all tokens on the same source line
+  share it) and link lines.
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
   every element owned by that line with a soft `bg_accent_subtle` fill and

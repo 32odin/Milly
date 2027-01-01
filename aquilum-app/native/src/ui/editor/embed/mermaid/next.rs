@@ -1455,8 +1455,23 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout, so
     }
 }
 
-fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
+fn paint_block(canvas: &mut Canvas, block: &BlockLayout, source: &milly_mermaid::SourceMap) {
     for group in &block.groups {
+        if let Some(&line) = source.groups.get(&group.id).and_then(|lines| lines.first()) {
+            canvas.source_box(
+                line,
+                SourceKind::Group,
+                masonry::kurbo::RoundedRect::from_rect(
+                    masonry::kurbo::Rect::new(
+                        group.x,
+                        group.y,
+                        group.x + group.w,
+                        group.y + group.h,
+                    ),
+                    style::radius(style::BLOCK_GROUP_RADIUS),
+                ),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 masonry::kurbo::Rect::new(
@@ -1483,7 +1498,10 @@ fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
             );
         }
     }
-    for edge in &block.edges {
+    for (index, edge) in block.edges.iter().enumerate() {
+        if let Some(&line) = source.edges.get(index) {
+            canvas.source_line(line, SourceKind::Edge, &edge.points);
+        }
         paint_routed_edge(
             canvas,
             &edge.points,
@@ -1503,6 +1521,16 @@ fn paint_block(canvas: &mut Canvas, block: &BlockLayout) {
         let hue = quadrant_hue(node.hue);
         let stroke_hue = quadrant_hue(node.stroke_hue.unwrap_or(node.hue));
         let rect = box_rect(node.x, node.y, node.w, node.h);
+        if let Some(&line) = source.nodes.get(&node.id) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect.inflate(size::GAP_XS, size::GAP_XS),
+                    style::radius(size::RADIUS_XL),
+                ),
+            );
+        }
         if let Some(arrow) = node.arrow {
             let head = (node.label.size * 2.0).min(node.w.min(node.h) * 0.45);
             let (x0, y0, x1, y1) = (node.x, node.y, node.x + node.w, node.y + node.h);
@@ -4744,7 +4772,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt, &source_map),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey, &source_map),
             FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git, &source_map),
-            FamilyLayout::Block(block) => paint_block(&mut canvas, block),
+            FamilyLayout::Block(block) => paint_block(&mut canvas, block, &source_map),
             FamilyLayout::Architecture(architecture) => {
                 paint_architecture(&mut canvas, architecture, &source_map)
             }
