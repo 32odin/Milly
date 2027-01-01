@@ -108,8 +108,9 @@ compatibility that does not exist:
 - Alternatives to list: Obsidian, Notion, Logseq, Joplin, Zettlr, Typora,
   MarkText
 - Description: use the medium description above
-- Icon and screenshots: `docs/assets/branding/milly-logo.png` and
-  `docs/assets/screenshots/readme/*.png`
+- Icon and screenshots: `docs/assets/branding/milly-logo.png` and the ready
+  1600×1000 AlternativeTo set in `docs/assets/screenshots/alternativeto/`
+  (upload order and captions are in that folder's `README.md`).
 
 ### 2. Open-source alternative directories
 
@@ -157,7 +158,7 @@ Submit the repository URL and the short description to:
   limit); mention the four platforms and AGPL-3.0-only.
 - Categories: `Office`
 - Keywords: `markdown`, `notes`, `note-taking`, `knowledge base`, `editor`
-- Screenshots: `docs/assets/screenshots/readme/{editor,graph,search,settings}.png`
+- Screenshots: `docs/assets/screenshots/alternativeto/{01-workspace-light,02-diagrams-light,03-sequence-dark,04-research-paper}.png`
 - Icon: `aquilum-app/native/icons/512x512.png`
 - Permissions to explain in the PR: `--filesystem=home` for user-chosen vaults,
   `--share=network` for optional sync/updates/MCP, local IPC/port for the

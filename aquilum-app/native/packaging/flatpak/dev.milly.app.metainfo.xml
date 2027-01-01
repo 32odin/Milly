@@ -24,20 +24,20 @@
   <url type="help">https://github.com/32odin/Milly/discussions</url>
   <screenshots>
     <screenshot type="default">
-      <caption>Markdown editor with notes, tables and file tree</caption>
-      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/editor.png</image>
+      <caption>Local-first Markdown workspace with wiki links, backlinks and live preview</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/alternativeto/01-workspace-light.png</image>
     </screenshot>
     <screenshot>
-      <caption>Knowledge graph</caption>
-      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/graph.png</image>
+      <caption>Native Mermaid diagrams rendered from plain Markdown</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/alternativeto/02-diagrams-light.png</image>
     </screenshot>
     <screenshot>
-      <caption>Full-text search</caption>
-      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/search.png</image>
+      <caption>Sequence diagrams in the dark theme</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/alternativeto/03-sequence-dark.png</image>
     </screenshot>
     <screenshot>
-      <caption>Appearance settings</caption>
-      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/readme/settings.png</image>
+      <caption>Math, tables and callouts in the Paper theme</caption>
+      <image>https://raw.githubusercontent.com/32odin/Milly/main/docs/assets/screenshots/alternativeto/04-research-paper.png</image>
     </screenshot>
   </screenshots>
   <categories>
