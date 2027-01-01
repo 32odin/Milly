@@ -57,6 +57,7 @@ pub(super) enum SourceKind {
 pub(super) enum SourceShape {
     Box(RoundedRect),
     Line(Vec<Point>),
+    Poly(Vec<Point>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -86,6 +87,7 @@ impl SourceRegion {
         match &self.shape {
             SourceShape::Box(shape) => shape.rect().inflate(size::GAP_XS, size::GAP_XS).contains(p),
             SourceShape::Line(points) => source::polyline_distance(p, points) <= size::GAP_LG,
+            SourceShape::Poly(points) => source::point_in_polygon(p, points),
         }
     }
 }
@@ -113,6 +115,25 @@ mod source {
         };
         let closest = Point::new(a.x + vx * t, a.y + vy * t);
         (p - closest).hypot()
+    }
+
+    pub(super) fn point_in_polygon(p: Point, points: &[Point]) -> bool {
+        if points.len() < 3 {
+            return false;
+        }
+        let mut inside = false;
+        let mut previous = points[points.len() - 1];
+        for &current in points {
+            let crosses = (current.y > p.y) != (previous.y > p.y);
+            if crosses {
+                let x = current.x + (p.y - current.y) * (previous.x - current.x) / (previous.y - current.y);
+                if p.x < x {
+                    inside = !inside;
+                }
+            }
+            previous = current;
+        }
+        inside
     }
 }
 
@@ -297,6 +318,30 @@ impl Drawing {
                 };
                 painter.stroke(&path, &Stroke::new(halo_width).with_caps(Cap::Round).with_join(Join::Round), halo).draw();
                 painter.stroke(&path, &Stroke::new(width).with_caps(Cap::Round).with_join(Join::Round), outline).draw();
+            }
+            SourceShape::Poly(points) => {
+                if points.len() < 3 {
+                    return;
+                }
+                let mut path = BezPath::new();
+                let first = at * points[0];
+                path.move_to(first);
+                for point in &points[1..] {
+                    path.line_to(at * *point);
+                }
+                path.close_path();
+                let (fill, outline, halo) = if hovered {
+                    (theme.selection_bg, theme.border_accent, Some(theme.border_focus_ring))
+                } else {
+                    (theme.bg_accent_subtle, theme.border_accent_subtle, None)
+                };
+                painter.fill(&path, fill).draw();
+                if let Some(color) = halo {
+                    painter.stroke(&path, &Stroke::new(size::BORDER_4), color).draw();
+                }
+                painter
+                    .stroke(&path, &Stroke::new(size::BORDER_1).with_join(Join::Round), outline)
+                    .draw();
             }
         };
         for region in &self.source {

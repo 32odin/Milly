@@ -1440,6 +1440,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = cynefin::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = pie::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3474,9 +3477,18 @@ mod tests {
     }
 
     #[test]
+    fn parse_with_source_tracks_pie_lines() {
+        let (pie, map) = parse_with_source("pie\n    \"A\" : 1\n    \"B\" : 2\n").expect("pie");
+        assert_eq!(pie.family, "pie");
+        assert_eq!(map.items, vec![1, 2]);
+    }
+
+    #[test]
     fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
-        let (scene, map) = parse_with_source("pie\n    \"A\" : 1\n").expect("pie");
-        assert_eq!(scene.family, "pie");
+        let (scene, map) =
+            parse_with_source("xychart-beta\n    title \"Demo\"\n    x-axis [a, b]\n    bar [1, 2]\n")
+                .expect("xychart");
+        assert_eq!(scene.family, "xychart");
         assert_eq!(map, SourceMap::default());
     }
 

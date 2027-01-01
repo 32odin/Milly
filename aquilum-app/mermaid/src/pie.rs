@@ -2,9 +2,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{Direction, FamilyModel, Pie, PieSlice, Scene};
+use crate::{Direction, FamilyModel, Pie, PieSlice, Scene, SourceMap};
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -67,7 +75,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut slices: Vec<PieSlice> = Vec::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut directives = Vec::new();
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -112,6 +121,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             continue;
         }
         slices.push(PieSlice { label, value });
+        map.items.push(line_no);
     }
     let number = |key: &str| {
         metadata

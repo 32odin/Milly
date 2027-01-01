@@ -2402,14 +2402,37 @@ fn pie_slice_path(
     path
 }
 
-fn paint_pie(canvas: &mut Canvas, pie: &PieLayout) {
-    for slice in &pie.slices {
+fn paint_pie(canvas: &mut Canvas, pie: &PieLayout, source: &milly_mermaid::SourceMap) {
+    for (index, slice) in pie.slices.iter().enumerate() {
         if !slice.drawn {
             continue;
         }
         let cx = pie.center.x + slice.mid.cos() * slice.pull;
         let cy = pie.center.y + slice.mid.sin() * slice.pull;
         let hue = quadrant_hue(slice.hue);
+        if let Some(&line) = source.items.get(index) {
+            let steps = (((slice.end - slice.start).abs() / 0.2).ceil() as usize).max(2);
+            let mut points = Vec::new();
+            for step in 0..=steps {
+                let angle = slice.start + (slice.end - slice.start) * step as f64 / steps as f64;
+                points.push(masonry::kurbo::Point::new(
+                    cx + angle.cos() * pie.radius,
+                    cy + angle.sin() * pie.radius,
+                ));
+            }
+            if pie.hole > 0.0 {
+                for step in (0..=steps).rev() {
+                    let angle = slice.start + (slice.end - slice.start) * step as f64 / steps as f64;
+                    points.push(masonry::kurbo::Point::new(
+                        cx + angle.cos() * pie.hole,
+                        cy + angle.sin() * pie.hole,
+                    ));
+                }
+            } else {
+                points.push(masonry::kurbo::Point::new(cx, cy));
+            }
+            canvas.source_poly(line, SourceKind::Node, &points);
+        }
         let path = pie_slice_path(cx, cy, pie.radius, pie.hole, slice.start, slice.end);
         canvas.shape(
             path,
@@ -4698,7 +4721,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Radar(radar) => paint_radar(&mut canvas, radar, &source_map),
             FamilyLayout::Treemap(treemap) => paint_treemap(&mut canvas, treemap, &source_map),
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey, &source_map),
-            FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie),
+            FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie, &source_map),
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban, &source_map),
             FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt, &source_map),

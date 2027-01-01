@@ -69,6 +69,17 @@ impl Canvas {
         self.source.push(SourceMark { line, kind, shape: SourceShape::Line(points) });
     }
 
+    pub fn source_poly(&mut self, line: usize, kind: SourceKind, points: &[Point]) {
+        if points.len() < 3 {
+            return;
+        }
+        self.source.push(SourceMark {
+            line,
+            kind,
+            shape: SourceShape::Poly(points.to_vec()),
+        });
+    }
+
     pub fn shape(&mut self, path: impl Shape, fill: Option<Tone>, pen: Option<Pen>) {
         let path = path.to_path(0.1);
         let spread = pen.map_or(0.0, |pen| pen.width / 2.0);
@@ -197,10 +208,14 @@ impl Canvas {
                     let points: Vec<Point> = points.into_iter().map(|point| at * point).collect();
                     SourceShape::Line(points)
                 }
+                SourceShape::Poly(points) => {
+                    let points: Vec<Point> = points.into_iter().map(|point| at * point).collect();
+                    SourceShape::Poly(points)
+                }
             };
             let bounds = match &shape {
                 SourceShape::Box(shape) => shape.rect(),
-                SourceShape::Line(points) => {
+                SourceShape::Line(points) | SourceShape::Poly(points) => {
                     let mut points = points.iter();
                     let Some(first) = points.next() else { continue };
                     let mut bounds = Rect::new(first.x, first.y, first.x, first.y);
