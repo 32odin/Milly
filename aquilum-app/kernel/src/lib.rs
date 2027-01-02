@@ -1219,6 +1219,42 @@ mod tests {
     }
 
     #[test]
+    fn service_folders_are_closed_to_plugins_and_their_parents_are_not() {
+        let (directory, core, mut vault) = test_vault();
+        // The scope itself may live inside a service folder.
+        let root = vault.root_path().join(".milly/inner");
+        std::fs::create_dir_all(root.join(".git/hooks")).unwrap();
+        std::fs::create_dir_all(root.join(".obsidian/plugins/demo")).unwrap();
+        std::fs::write(root.join(".git/config"), "token").unwrap();
+        std::fs::write(root.join("note.md"), "text").unwrap();
+        vault.set_root(root.clone());
+        vault.set_permissions(Permissions {
+            vault_read: true,
+            vault_write: true,
+            ..Permissions::default()
+        });
+
+        assert_eq!(vault.read("note.md").unwrap(), "text");
+        vault.write("new.md", "text", None).unwrap();
+        assert!(!vault.exists(".git/config"));
+        assert!(vault.read(".git/config").is_err());
+        assert!(vault.read_versioned(".git/config").is_err());
+        for path in [
+            ".git/config",
+            ".git/hooks/post-checkout",
+            ".obsidian/plugins/demo/main.js",
+            ".milly/vault.toml",
+        ] {
+            assert!(vault.write(path, "x", None).is_err(), "{path}");
+            assert!(vault.write_force(path, "x").is_err(), "{path}");
+        }
+        assert_eq!(std::fs::read_to_string(root.join(".git/config")).unwrap(), "token");
+        assert!(!root.join(".git/hooks/post-checkout").exists());
+        core.shutdown();
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
     fn a_manifest_permission_lasts_only_for_the_command_it_belongs_to() {
         let (directory, core, vault) = test_vault();
         let root = vault.root_path();
