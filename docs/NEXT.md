@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Document and gate vendored forks with an allowlist (03.01.2027):**
+  added `docs/VENDOR.md` describing every crate under `native/vendor/`
+  (upstream/revision, version, license, reason/consumer and patch-rule
+  boundary) and `health/tests/vendor.rs`, which fails on any unlisted vendor
+  directory, missing/undocumented allowlist entry, or manifest reference to an
+  unlisted/missing vendor path. `docs/INDEX.md` links the new guide and test.
+  Tests: `aquilum-health --test vendor`; architecture/dead_code/duplicates
+  remain green.
 - [x] **Formalize event origins, causes and deferred plugin effects (03.01.2027):**
   bumped the plugin API to v19 (`ADR-0076`): `Event` now carries
   `origin: EventOrigin::{App,Watcher,Plugin}` and a `cause: EventCause` chain;
