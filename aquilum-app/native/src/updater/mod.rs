@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub use attempts::Attempt;
-use release::{PUBLIC_KEY, Release, find, verify_file};
+use release::{PUBLIC_KEY, Release, find, verify_file, verify_name};
 
 pub use apply::{apply, cleanup_attempt};
 pub(crate) use apply::append_log;
@@ -169,7 +169,7 @@ impl Updater {
             let _ = fs::remove_file(&part);
             return Err(error);
         }
-        if let Err(error) = verify_file(&part, &release.signature, PUBLIC_KEY) {
+        if let Err(error) = verify_file(&part, &release.signature, PUBLIC_KEY).and_then(|()| verify_name(release)) {
             let _ = fs::remove_file(&part);
             return Err(error);
         }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::release::{ENDPOINT, PUBLIC_KEY, newer, verify, verify_file};
+use super::release::{ENDPOINT, PUBLIC_KEY, Release, newer, verify, verify_file, verify_name};
 use super::{Status, Updater};
 
 
@@ -136,6 +136,32 @@ fn verify_file_streams_prehashed_signatures_and_rejects_changes() {
     verify_file(&path, &signature, &key).unwrap();
     std::fs::write(&path, b"tEst").unwrap();
     assert!(verify_file(&path, &signature, &key).is_err());
+}
+
+#[test]
+fn an_old_signed_build_is_not_accepted_as_a_new_version() {
+    use base64::Engine;
+    let release = |signed: &str, offered: &str, version: &str| Release {
+        version: version.into(),
+        url: format!("https://example.com/v{version}/{offered}"),
+        signature: base64::engine::general_purpose::STANDARD.encode(format!(
+            "untrusted comment: signature from minisign secret key\nRUQf6LRCGA9i559r3g7V1qNyJDApGip8MfqcadIgT9CuhV3EMhHoN1mGTkUidF/z7SrlQgXdy8ofjb7bNJJylDOocrCo8KLzZwo=\ntrusted comment: timestamp:1556193335\tfile:{signed}\ny/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+bHwhEBg=="
+        )),
+    };
+    for (name, version) in [
+        ("Milly_0.7.3_x64-setup.exe", "0.7.3"),
+        ("Milly_0.7.3_amd64.AppImage", "0.7.3"),
+        ("Milly-0.7.3-1.x86_64.rpm", "0.7.3"),
+        ("Milly_0.8.0-beta.1_arm64.apk", "0.8.0-beta.1"),
+        ("Milly_aarch64.app.tar.gz", "0.7.3"),
+    ] {
+        verify_name(&release(name, name, version)).unwrap();
+    }
+    let old = "Milly_0.7.3_x64-setup.exe";
+    assert!(verify_name(&release(old, old, "99.0.0")).is_err(), "the feed names a version the build does not have");
+    assert!(verify_name(&release(old, "Milly_99.0.0_x64-setup.exe", "99.0.0")).is_err(), "the offered name is not the signed one");
+    assert!(verify_name(&release("Milly_10.7.3_x64-setup.exe", "Milly_10.7.3_x64-setup.exe", "0.7.3")).is_err());
+    assert!(verify_name(&release("Milly_0.7.3_arm64-setup.exe", old, "0.7.3")).is_err(), "another platform's build");
 }
 
 fn serve_once(body: &'static [u8], header: Option<String>) -> (String, std::thread::JoinHandle<()>) {
