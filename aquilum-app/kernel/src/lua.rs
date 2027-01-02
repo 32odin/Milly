@@ -1680,7 +1680,7 @@ mod tests {
 
         assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
         host.replace_secrets(std::collections::BTreeMap::from([(
-            "demo.token".into(),
+            crate::secret_name("demo.lua", "demo.token"),
             "tok-123".into(),
         )]));
         assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("ok"));
@@ -1696,7 +1696,7 @@ mod tests {
             "secrets must not leak into logs"
         );
 
-        host.set_secret("demo.token", None);
+        host.set_secret(&crate::secret_name("demo.lua", "demo.token"), None);
         assert_eq!(host.run("demo.check").unwrap().unwrap().message.as_deref(), Some("missing"));
     }
 
@@ -1743,8 +1743,8 @@ mod tests {
             .unwrap();
         let mut host = KernelHost::default();
         host.replace_secrets(std::collections::BTreeMap::from([
-            ("demo.a.token".into(), "a-secret".into()),
-            ("demo.b.token".into(), "b-secret".into()),
+            (crate::secret_name("demo.a", "demo.a.token"), "a-secret".into()),
+            (crate::secret_name("demo.b", "demo.b.token"), "b-secret".into()),
             ("milly.github.token".into(), "host-secret".into()),
         ]));
         registry.activate(&mut host);

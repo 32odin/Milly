@@ -56,6 +56,13 @@ impl PluginSetting {
     }
 }
 
+/// Name of a plugin secret in the app-level store. The plugin id is a part of
+/// it, so declaring another plugin's or the host's key gives no access. A slash
+/// in the id is escaped: `a/b` + `c` must differ from `a` + `b/c`.
+pub fn secret_name(plugin: &str, key: &str) -> String {
+    format!("{}/{key}", plugin.replace('%', "%25").replace('/', "%2F"))
+}
+
 /// In-memory app secrets loaded from native's app-level store. Plugins read
 /// only the secrets owned by their own secret settings (API v16, ADR-0069);
 /// the vault settings file only keeps `secret:<key>` references.
@@ -103,17 +110,20 @@ impl SecretRegistry {
 
 impl SecretsApi for SecretRegistry {
     fn get(&self, name: &str) -> Option<String> {
-        if !self.visible(name) {
-            return None;
-        }
-        self.values.get(name).cloned()
+        let owner = self.owner.as_ref().filter(|_| self.visible(name))?;
+        self.values.get(&secret_name(owner.as_str(), name)).cloned()
     }
 
     fn names(&self) -> Vec<String> {
+        let Some(owner) = &self.owner else {
+            return Vec::new();
+        };
+        let prefix = secret_name(owner.as_str(), "");
         self.values
             .keys()
-            .filter(|name| self.visible(name))
-            .cloned()
+            .filter_map(|name| name.strip_prefix(&prefix))
+            .filter(|key| self.visible(key))
+            .map(str::to_owned)
             .collect()
     }
 }
@@ -601,8 +611,8 @@ mod tests {
     fn secrets_are_visible_only_to_their_owning_plugin() {
         let mut secrets = SecretRegistry::default();
         secrets.replace(BTreeMap::from([
-            ("demo.a.token".into(), "a-secret".into()),
-            ("demo.b.token".into(), "b-secret".into()),
+            (secret_name("demo.a", "demo.a.token"), "a-secret".into()),
+            (secret_name("demo.b", "demo.b.token"), "b-secret".into()),
             ("milly.github.token".into(), "host-secret".into()),
         ]));
         let mut settings = SettingsRegistry::default();
@@ -631,6 +641,33 @@ mod tests {
         assert_eq!(secrets.get("demo.a.token"), None);
         assert_eq!(secrets.get("demo.b.token").as_deref(), Some("b-secret"));
         assert_eq!(secrets.names(), ["demo.b.token"]);
+    }
+
+    #[test]
+    fn a_slash_in_the_id_cannot_imitate_another_plugin() {
+        assert_ne!(secret_name("a/b", "c"), secret_name("a", "b/c"));
+        assert_ne!(secret_name("a/b", "c"), secret_name("a%2Fb", "c"));
+    }
+
+    #[test]
+    fn declaring_a_foreign_key_does_not_reveal_its_secret() {
+        let mut secrets = SecretRegistry::default();
+        secrets.replace(BTreeMap::from([
+            ("milly.github.token".into(), "host-secret".into()),
+            (secret_name("demo.absent", "demo.absent.token"), "absent-secret".into()),
+        ]));
+        let mut settings = SettingsRegistry::default();
+        settings.set_owner(Some(PluginId::from("demo.thief")));
+        for key in ["milly.github.token", "demo.absent.token", "demo.absent/demo.absent.token"] {
+            let mut wanted = spec();
+            wanted.key = SettingKey::from(key);
+            wanted.secret = true;
+            settings.register(wanted);
+            secrets.set_owners(settings.secret_owners());
+            secrets.set_owner(Some(PluginId::from("demo.thief")));
+            assert_eq!(secrets.get(key), None, "{key}");
+        }
+        assert!(secrets.names().is_empty());
     }
 
     #[test]

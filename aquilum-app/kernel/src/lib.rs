@@ -31,7 +31,7 @@ pub use links::neighbor_links;
 pub use lua::LuaPlugin;
 pub use notes::scan as scan_notes;
 pub use renderer::{RenderInputs, RendererRegistry};
-pub use settings::{PluginSetting, PluginSettingValue, SecretRegistry, SettingsRegistry};
+pub use settings::{secret_name, PluginSetting, PluginSettingValue, SecretRegistry, SettingsRegistry};
 pub use speech::SpeechQueue;
 pub use tasks::task_entries;
 pub use vault::KernelVault;
@@ -182,7 +182,7 @@ impl KernelHost {
         self.secrets.replace(values);
     }
 
-    /// Update one app-level secret without rebuilding the plugin host.
+    /// Update one app-level secret, named by [`secret_name`], without rebuilding the plugin host.
     pub fn set_secret(&mut self, name: &str, value: Option<&str>) {
         self.secrets.set(name, value);
     }

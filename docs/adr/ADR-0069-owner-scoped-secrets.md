@@ -37,6 +37,15 @@ the first registration keeps its owner) and secret settings are stored as
 - Native continues to own writing/removing secret values; plugins cannot
   change another plugin's secret settings via `SettingsApi`.
 
+## Amendment (2027-01-02)
+
+Deriving ownership from the declared key was not enough: a pack could declare
+`milly.github.token`, or the key of a plugin that is absent from the open vault,
+and become its first owner. The store therefore names a plugin secret
+`<plugin id>/<key>` (`milly_kernel::secret_name`). Host secrets keep their plain
+names and cannot match a plugin one. Secrets saved earlier under a plain key are
+not handed to any plugin, since their owner is unknown: enter them once again.
+
 ## Consequences
 
 - A third-party pack can read only secrets it declares itself, in both

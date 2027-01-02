@@ -501,7 +501,7 @@ fn setting_visible(setting: &PluginSetting, all: &[PluginSetting]) -> bool {
 fn setting_control(ctx: &Context, setting: &PluginSetting) -> Control {
     if setting.secret {
         return Control::Secret {
-            saved: ctx.secret_names.iter().any(|name| name == &setting.key),
+            saved: ctx.secret_names.iter().any(|name| *name == milly_kernel::secret_name(&setting.plugin, &setting.key)),
             available: ctx.secrets_warning.is_none(),
         };
     }

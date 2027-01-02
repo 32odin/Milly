@@ -1736,7 +1736,7 @@ fn secret_plugin_settings_mask_values_and_show_the_storage_warning() {
         true,
     )];
     ctx.plugin_page = Some("demo.lua".into());
-    ctx.secret_names = vec!["demo.token".into()];
+    ctx.secret_names = vec![milly_kernel::secret_name("demo.lua", "demo.token")];
     let mut setting = PluginSetting::new(
         "demo.lua",
         "demo.token",
