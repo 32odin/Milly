@@ -7,6 +7,9 @@ use base64::Engine;
 pub(super) const ENDPOINT: &str = "https://github.com/32odin/Milly/releases/latest/download/latest.json";
 pub(super) const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFFMzNBQ0E4M0ZENzFGODcKUldTSEg5Yy9xS3d6cmdORmVqWENZckUwd0VxTDc5OXI0SktteGdTdjljdmJmSi9SNTltZWtGRUUK";
 
+/// The feed is a short JSON document.
+const MANIFEST_LIMIT: u64 = 1024 * 1024;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Release {
     pub version: String,
@@ -112,7 +115,7 @@ pub(super) fn newer(candidate: &str, current: &str) -> bool {
 
 pub(super) fn find() -> Result<Option<Release>, String> {
     let agent = aquilum_core::web_agent::web_agent_for("updates", ENDPOINT);
-    let manifest: serde_json::Value = serde_json::from_reader(agent.get(ENDPOINT).call().map_err(|e| e.to_string())?.into_reader()).map_err(|e| e.to_string())?;
+    let manifest: serde_json::Value = serde_json::from_reader(agent.get(ENDPOINT).call().map_err(|e| e.to_string())?.into_reader().take(MANIFEST_LIMIT)).map_err(|e| e.to_string())?;
     let version = manifest["version"]
         .as_str()
         .ok_or_else(|| crate::i18n::t("update.errors.missingVersion"))?
@@ -143,6 +146,40 @@ pub(super) fn verify(data: &[u8], signature: &str, key: &str) -> Result<(), Stri
     let key = minisign_verify::PublicKey::decode(&decoded(key)?).map_err(|e| e.to_string())?;
     let signature = minisign_verify::Signature::decode(&decoded(signature)?).map_err(|e| e.to_string())?;
     key.verify(data, &signature, true).map_err(|e| e.to_string())
+}
+
+/// The feed itself is not signed, but minisign signs the file name together with
+/// the payload. Compare that name with the offered release, so an old signed
+/// build cannot be passed off as a new version or another platform's package.
+pub(super) fn verify_name(release: &Release) -> Result<(), String> {
+    let signature = minisign_verify::Signature::decode(&decoded(&release.signature)?).map_err(|e| e.to_string())?;
+    let signed = signature
+        .trusted_comment()
+        .split('\t')
+        .find_map(|field| field.trim().strip_prefix("file:"))
+        .ok_or_else(|| "the signature does not name its file".to_owned())?;
+    let offered = release.url.rsplit('/').next().unwrap_or_default();
+    if signed != offered {
+        return Err(format!("the signature belongs to {signed}, not to {offered}"));
+    }
+    // macOS archives are published without a version in the name, so only the
+    // name itself can be compared for them.
+    let unversioned = matches!(signed, "Milly_aarch64.app.tar.gz" | "Milly_x64.app.tar.gz");
+    if unversioned || names_version(signed, &release.version) {
+        Ok(())
+    } else {
+        Err(format!("{signed} is not version {}", release.version))
+    }
+}
+
+/// Whether `version` stands in `name` as a whole, not as a part of `10.7.3`.
+fn names_version(name: &str, version: &str) -> bool {
+    let version = version.trim_start_matches('v');
+    !version.is_empty()
+        && name.match_indices(version).any(|(at, _)| {
+            let edge = |char: Option<char>| char.is_none_or(|char| matches!(char, '_' | '-'));
+            edge(name[..at].chars().next_back()) && edge(name[at + version.len()..].chars().next())
+        })
 }
 
 /// Verify a downloaded payload from disk without loading large pre-hashed
