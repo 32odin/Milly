@@ -312,6 +312,7 @@ dependencies = [
  "masonry",
  "mermaid-rs-renderer",
  "milly-api",
+ "milly-builtins",
  "milly-content",
  "milly-cover",
  "milly-editor",
@@ -326,12 +327,8 @@ dependencies = [
  "milly-mermaid",
  "milly-motion",
  "milly-plugin-bases",
- "milly-plugin-books",
  "milly-plugin-canvas",
- "milly-plugin-dataview",
  "milly-plugin-git",
- "milly-plugin-math",
- "milly-plugin-speech",
  "milly-plugin-system",
  "milly-reader",
  "milly-replay",
@@ -2977,6 +2974,25 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "milly-builtins"
+version = "0.1.0"
+dependencies = [
+ "aquilum-core",
+ "chrono",
+ "milly-api",
+ "milly-i18n",
+ "milly-kernel",
+ "milly-plugin-bases",
+ "milly-plugin-books",
+ "milly-plugin-canvas",
+ "milly-plugin-dataview",
+ "milly-plugin-git",
+ "milly-plugin-math",
+ "milly-plugin-speech",
+ "milly-plugin-system",
 ]
 
 [[package]]

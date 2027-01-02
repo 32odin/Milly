@@ -1,0 +1,37 @@
+[package]
+name = "milly-builtins"
+version = "0.1.0"
+description = "Compile-time built-in Milly plugin implementations, manifests and registry"
+authors = ["Dmitriy Chaplinskiy"]
+license = "AGPL-3.0-only"
+edition = "2024"
+publish = false
+workspace = ".."
+
+[features]
+default = ["math", "bases", "dataview", "speech", "books", "canvas", "git"]
+math = ["dep:milly-plugin-math"]
+bases = ["dep:milly-plugin-bases"]
+dataview = ["dep:milly-plugin-dataview"]
+speech = ["dep:milly-plugin-speech"]
+books = ["dep:milly-plugin-books"]
+canvas = ["dep:milly-plugin-canvas"]
+git = ["dep:milly-plugin-git"]
+
+[dependencies]
+aquilum-core = { path = "../core" }
+milly-api = { path = "../api" }
+milly-kernel = { path = "../kernel" }
+milly-i18n = { path = "../i18n" }
+milly-plugin-system = { path = "../plugin-system" }
+milly-plugin-math = { path = "../plugins/math", optional = true }
+milly-plugin-bases = { path = "../plugins/bases", optional = true }
+milly-plugin-dataview = { path = "../plugins/dataview", optional = true }
+milly-plugin-speech = { path = "../plugins/speech", optional = true }
+milly-plugin-books = { path = "../plugins/books", optional = true }
+milly-plugin-canvas = { path = "../plugins/canvas", optional = true }
+milly-plugin-git = { path = "../plugins/git", optional = true }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[lints]
+workspace = true

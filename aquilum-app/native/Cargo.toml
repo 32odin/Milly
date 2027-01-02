@@ -57,13 +57,10 @@ milly-replay = { path = "../replay" }
 milly-i18n = { path = "../i18n" }
 milly-mermaid = { path = "../mermaid" }
 milly-plugin-system = { path = "../plugin-system" }
+milly-builtins = { path = "../builtins" }
 milly-content = { path = "../content" }
 milly-export = { path = "../export" }
-milly-plugin-math = { path = "../plugins/math" }
 milly-plugin-bases = { path = "../plugins/bases" }
-milly-plugin-dataview = { path = "../plugins/dataview" }
-milly-plugin-speech = { path = "../plugins/speech" }
-milly-plugin-books = { path = "../plugins/books" }
 milly-plugin-canvas = { path = "../plugins/canvas" }
 milly-plugin-git = { path = "../plugins/git" }
 # Основная ветка xilem: Masonry без релиза больше года, бэкенды под vello_cpu только там.

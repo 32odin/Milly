@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Extract built-in plugin registry into `milly-builtins` (03.01.2027):**
+  added the `milly-builtins` crate owning `milly.core`/`milly.daily-notes`/
+  `milly.vim`, all built-in manifests, profile-filtered registration and the
+  runtime builder; each plugin crate is an optional feature (all enabled by
+  default) so heavy plugins such as `math` can be left out at compile time.
+  `native/src/plugins.rs` is now a thin adapter that re-exports plugin-system
+  types and supplies the native text measure; native no longer depends directly
+  on `math`, `dataview`, `speech` or `books`. The architecture health table
+  classifies the new layer and the pure-layer test covers `builtins/`.
+  Tests: `milly-builtins` 3 (folder normalization, feature-driven manifest
+  list, profile filtering), `--no-default-features` check, native builtin
+  activation 1, feed 8, daily-notes settings 1, health architecture/dead_code/
+  duplicates green.
 - [x] **One vault file classifier for tree, search, Goto and attachments (03.01.2027):**
   added `aquilum_core::files::vault::{FileClass, VaultFiles}` as the single
   format classifier and walk layer; the vault tree, Go-to Anything, markdown
