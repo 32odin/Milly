@@ -347,6 +347,11 @@ end, { tasks = true })
   `vault_read` and the block asks for `tasks = true`.
 - `ctx.dataview` (when `dataview = true`) contains `{ title?, columns, rows,
   truncated }` from running the fence body as a Dataview query.
+- Time limit: activation 250 ms, a callback 150 ms. It also covers coroutines,
+  and `pcall`, `xpcall` and `coroutine.resume` cannot catch it: they raise it
+  again. Metatables with `__gc` are refused, and a coroutine from
+  `coroutine.wrap` is not closed after an error. Not covered: one long
+  `string.find`-like call and a loop inside a `__close` method.
 - Scene `hits` are declared next to the items as `{ id, x, y, w, h }`.
   Fenced-block scenes understand `task:<path>|<line>` (undoable task toggle)
   and `open:<vault-relative-path>` (open a vault note through wiki resolution).
