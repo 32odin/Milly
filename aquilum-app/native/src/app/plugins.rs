@@ -461,6 +461,10 @@ impl App {
                     // Daily notes open as regular tabs and reuse today's tab;
                     // other plugin commands keep the active-tab behavior.
                     let new_tab = id == crate::plugins::DAILY_OPEN_COMMAND;
+                    if let Err(error) = aquilum_core::search::paths::resolve_inside(&scope, Path::new(&relative)) {
+                        report!("Плагин просит открыть файл вне базы: {error}");
+                        return Outcome::default();
+                    }
                     let title = self.open_at(root, scope.join(relative), new_tab, None);
                     return Outcome {
                         title,
@@ -1034,6 +1038,10 @@ impl App {
             return;
         };
         for relative in opens {
+            if aquilum_core::search::paths::resolve_inside(&scope, Path::new(&relative)).is_err() {
+                report!("Document is outside the vault: {relative}");
+                continue;
+            }
             let path = scope.join(&relative);
             if !path.exists() {
                 report!("Document not found: {relative}");
