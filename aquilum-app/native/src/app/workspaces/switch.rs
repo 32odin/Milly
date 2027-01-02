@@ -72,7 +72,7 @@ impl App {
         }
         self.install_plugins();
         let workspace_path = self.workspace.root.folder().map(|root| root.display().to_string());
-        self.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
+        self.emit_deferred_plugin_event(milly_api::EventKind::WorkspaceChanged, workspace_path);
         self.files_undo = crate::file_ops::Journal::default();
         self.seen_syncthing_conflicts.clear();
         self.tree.keep_offset();

@@ -1,4 +1,4 @@
-//! Milly plugin contracts, API version 18.
+//! Milly plugin contracts, API version 19.
 //!
 //! This crate is the only dependency a plugin needs. It deliberately depends on
 //! nothing but `std`, `serde`, `toml` and `thiserror`: no core, no native UI, no
@@ -20,7 +20,7 @@ pub use table::table_scene;
 
 /// Version of the plugin contract. A plugin built for another version refuses
 /// to activate with a clear error instead of failing in a strange way later.
-pub const API_VERSION: u32 = 18;
+pub const API_VERSION: u32 = 19;
 
 /// An active plugin in the current vault: its manifest id and version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -430,6 +430,65 @@ pub enum EventKind {
     SettingsChanged,
 }
 
+/// Who emitted an event. Follow-up events raised while applying a plugin
+/// handler's actions are marked [`EventOrigin::Plugin`] with a [`EventCause`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventOrigin {
+    /// A direct user/app action.
+    App,
+    /// A file watcher observed the change on disk.
+    Watcher,
+    /// A plugin handler action caused a follow-up mutation/event.
+    Plugin,
+}
+
+impl EventOrigin {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EventOrigin::App => "app",
+            EventOrigin::Watcher => "watcher",
+            EventOrigin::Plugin => "plugin",
+        }
+    }
+}
+
+/// One link in an event's causal chain. The immediate parent is first; nested
+/// follow-ups keep the earlier links so hosts can stop cascade cycles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventCause {
+    pub kind: EventKind,
+    pub path: Option<String>,
+    /// Cascade depth of the causing event: 1 for a direct handler action.
+    pub depth: u8,
+    /// Earlier event in the chain, nearest first.
+    pub parent: Option<Box<EventCause>>,
+}
+
+impl EventCause {
+    /// Build the cause link for a follow-up of `event`.
+    pub fn for_event(event: &Event) -> Self {
+        let depth = event
+            .cause
+            .as_ref()
+            .map_or(1, |cause| cause.depth.saturating_add(1));
+        EventCause {
+            kind: event.kind,
+            path: event.path.clone(),
+            depth,
+            parent: event.cause.clone().map(Box::new),
+        }
+    }
+
+    /// Whether this chain already contains `kind` at `path`.
+    pub fn contains(&self, kind: EventKind, path: Option<&str>) -> bool {
+        (self.kind == kind && self.path.as_deref() == path)
+            || self
+                .parent
+                .as_deref()
+                .is_some_and(|parent| parent.contains(kind, path))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
     pub kind: EventKind,
@@ -437,6 +496,44 @@ pub struct Event {
     pub path: Option<String>,
     /// The previous path for [`EventKind::NoteRenamed`].
     pub from: Option<String>,
+    /// Who emitted this event.
+    pub origin: EventOrigin,
+    /// The event whose plugin handler action caused this one, if any.
+    pub cause: Option<EventCause>,
+}
+
+impl Event {
+    pub fn new(kind: EventKind) -> Self {
+        Event {
+            kind,
+            path: None,
+            from: None,
+            origin: EventOrigin::App,
+            cause: None,
+        }
+    }
+
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
+        self
+    }
+
+    pub fn with_from(mut self, from: impl Into<String>) -> Self {
+        self.from = Some(from.into());
+        self
+    }
+
+    pub fn with_origin(mut self, origin: EventOrigin) -> Self {
+        self.origin = origin;
+        self
+    }
+
+    /// Mark this event as a plugin-caused follow-up of `parent`.
+    pub fn caused_by(mut self, parent: &Event) -> Self {
+        self.origin = EventOrigin::Plugin;
+        self.cause = Some(EventCause::for_event(parent));
+        self
+    }
 }
 
 pub type EventHandler = Box<dyn FnMut(&Event) + Send>;

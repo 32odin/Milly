@@ -186,11 +186,15 @@ end)
 `insert` and `replace` require `vault_write` in the manifest; without it the
 edit is ignored and a warning goes to the log. The same rule applies to
 `insert`/`replace` returned by a command (see below). A `note_saved` handler
-may edit as well: the host suppresses the save event caused by that edit, so a
-handler that always inserts cannot loop forever.
+may edit as well: follow-up events carry `origin = "plugin"` and a `cause`
+chain, and the host stops a save/open cascade when the same `(kind, path)`
+repeats or the chain gets too deep (with a warning in the log).
 
-The event table has `kind`, `path` and `from` (the old path for
-`note_renamed`).
+The event table has `kind`, `path`, `from` (the old path for `note_renamed`),
+`origin` (`"app"`, `"watcher"` or `"plugin"`) and, for a plugin-caused follow-up,
+`cause = { kind, path, depth }`. Follow-up events are queued and delivered
+after the current handler's actions finish; handlers must not expect nested
+events during their callback.
 
 Event kinds: `note_opened`, `note_saved`, `workspace_changed`,
 `note_created`, `note_renamed`, `note_deleted`, `active_document_changed`,

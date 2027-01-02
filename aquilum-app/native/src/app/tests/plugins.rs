@@ -888,6 +888,52 @@ fn a_note_saved_event_edit_does_not_loop() {
 }
 
 #[test]
+fn a_plugin_open_cascade_cycle_is_stopped() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"
+        milly.event("note_opened", function(event)
+          local path = event.path or ""
+          if path:match("recurse%-a%.md$") then
+            return { open = "recurse-b.md" }
+          elseif path:match("recurse%-b%.md$") then
+            return { open = "recurse-a.md" }
+          end
+        end)
+        "#,
+    )
+    .unwrap();
+
+    h.app.install_plugins();
+    let a = h.write_note("recurse-a.md", "# A\n");
+    h.write_note("recurse-b.md", "# B\n");
+    h.open(a);
+    h.settle();
+
+    let messages = h.app.plugin_host.messages();
+    assert!(
+        messages.iter().any(|(level, message)| {
+            *level == milly_kernel::Level::Warn && message.contains("cascade cycle")
+        }),
+        "the open A -> B -> A cascade was not stopped: {messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|(_, message)| message.contains("origin=plugin") && message.contains("cause=")),
+        "follow-up events must carry origin/cause metadata: {messages:?}"
+    );
+}
+
+#[test]
 fn a_vault_profile_reloads_live() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly");

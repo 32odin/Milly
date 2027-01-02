@@ -57,7 +57,7 @@ mod workspaces;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use crate::ui::editor::TextEditor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -240,6 +240,23 @@ pub enum WindowCommand {
 
 const HOLD: std::time::Duration = std::time::Duration::from_millis(500);
 
+/// Queued plugin events and the causal chain of the action currently applied.
+#[derive(Default)]
+struct PluginEventState {
+    queue: VecDeque<milly_api::Event>,
+    draining: bool,
+    /// Event whose handler actions are being applied; follow-up events inherit
+    /// its origin/cause.
+    active_parent: Option<milly_api::Event>,
+    /// Parent of actions queued by an event emitted before the root existed.
+    deferred_parent: Option<milly_api::Event>,
+    /// Parent of the next `NoteSaved` caused by a plugin edit.
+    pending_save_parent: Option<milly_api::Event>,
+    /// Parent of the next `NoteOpened`/`ActiveDocumentChanged` when an event
+    /// handler opened a document asynchronously.
+    pending_open_parent: Option<milly_api::Event>,
+}
+
 pub struct App {
     workspace: Workspace,
     /// Stable per-window session key: `main` for the first window, `window-N`
@@ -285,9 +302,9 @@ pub struct App {
     note: Option<Note>,
     /// Notes left behind with edits awaiting a confirmed save.
     held: Vec<held::Held>,
-    /// The next `NoteSaved` was caused by an event handler's own edit; suppress
-    /// it so a plugin that edits on save cannot loop.
-    quiet_save_event: bool,
+    /// Queued plugin events and their causal metadata. Handler actions are
+    /// applied only after dispatch; follow-up events are delivered in order.
+    plugin_events: PluginEventState,
     opening: Option<tabs::reading::Opening>,
     text: crop::Rope,
     system_dark: bool,

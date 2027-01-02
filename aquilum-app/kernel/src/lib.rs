@@ -43,9 +43,9 @@ use std::sync::Mutex;
 
 use milly_api::{
     API_VERSION, Approximate, CommandRegistrar, CommandResult, DataviewResult, DocumentApi,
-    EditorApi, Error, Event, EventBus, EventKind, EventResult, Host, Log, Manifest, Permissions,
-    Plugin, PluginId, RendererRegistrar, SecretsApi, SettingsApi, SettingValue, TextMeasure,
-    TextMetrics, VaultApi, ViewRegistrar,
+    EditorApi, Error, Event, EventBus, EventKind, EventOrigin, EventResult, Host, Log, Manifest,
+    Permissions, Plugin, PluginId, RendererRegistrar, SecretsApi, SettingsApi, SettingValue,
+    TextMeasure, TextMetrics, VaultApi, ViewRegistrar,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +57,9 @@ pub enum Level {
 
 /// How many host messages are kept; events keep arriving, so the log is bounded.
 const RECENT: usize = 256;
+
+/// Maximum depth of plugin-caused follow-up events before the host drops them.
+const MAX_EVENT_CASCADE_DEPTH: u8 = 8;
 
 /// Host implementation used at startup. It records plugin logs and events,
 /// owns the command/event/settings registries and exposes the current vault
@@ -77,6 +80,7 @@ pub struct KernelHost {
     views: ViewRegistry,
     measure: std::sync::Arc<dyn TextMeasure>,
     command_argument: Option<String>,
+    emitting: bool,
     vault: Option<KernelVault>,
 }
 
@@ -107,6 +111,7 @@ impl KernelHost {
             views: ViewRegistry::new(),
             measure: std::sync::Arc::new(Approximate),
             command_argument: None,
+            emitting: false,
             vault,
         }
     }
@@ -257,31 +262,69 @@ impl KernelHost {
     /// Record and dispatch an app event. Emitted events are logged so the app
     /// log shows what plugins observe.
     pub fn emit(&mut self, kind: EventKind, path: Option<String>) {
-        self.emit_event(Event {
-            kind,
-            path,
-            from: None,
-        });
+        let mut event = Event::new(kind);
+        if let Some(path) = path {
+            event = event.with_path(path);
+        }
+        self.emit_event(event);
     }
 
-    /// Record and dispatch an event with an optional rename source.
+    /// Record and dispatch an event envelope. A re-entrant emit during dispatch
+    /// and any follow-up that repeats a cause already in its chain (or exceeds
+    /// the cascade depth) are dropped with a warning instead of looping.
     pub fn emit_event(&mut self, event: Event) {
         let kind = event.kind;
-        let label = match (&event.path, &event.from) {
+        if self.emitting {
+            self.push(
+                Level::Warn,
+                &format!("event {kind:?} ignored: re-entrant emit during dispatch"),
+            );
+            return;
+        }
+        if let Some(cause) = &event.cause {
+            if cause.contains(kind, event.path.as_deref()) {
+                self.push(
+                    Level::Warn,
+                    &format!(
+                        "event {kind:?} dropped: cascade cycle ({:?} already in cause chain)",
+                        kind
+                    ),
+                );
+                return;
+            }
+            if cause.depth >= MAX_EVENT_CASCADE_DEPTH {
+                self.push(
+                    Level::Warn,
+                    &format!("event {kind:?} dropped: cascade depth limit reached"),
+                );
+                return;
+            }
+        }
+        let mut label = match (&event.path, &event.from) {
             (Some(path), Some(from)) => format!("event {kind:?}: {from} -> {path}"),
             (Some(path), None) => format!("event {kind:?}: {path}"),
             (None, _) => format!("event {kind:?}"),
         };
+        if event.origin != EventOrigin::App || event.cause.is_some() {
+            label.push_str(&format!(" [origin={}", event.origin.as_str()));
+            if let Some(cause) = &event.cause {
+                label.push_str(&format!("; cause={:?}@{}", cause.kind, cause.depth));
+            }
+            label.push(']');
+        }
         self.push(Level::Info, &label);
+
+        self.emitting = true;
         self.events.emit(&event);
         let mut actions = self.events.take_actions(kind);
+        let mut results = Vec::with_capacity(actions.len());
         let mut panicked = false;
         for (_, permissions, handler) in &mut actions {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 handler(&event)
             }));
             match result {
-                Ok(result) => self.apply_event_result(permissions, result),
+                Ok(result) => results.push((permissions.clone(), result)),
                 Err(_) => panicked = true,
             }
         }
@@ -289,6 +332,12 @@ impl KernelHost {
         if panicked {
             self.push(Level::Error, "plugin event handler panicked");
         }
+        // Apply handler results only after every callback has returned, so no
+        // plugin observes another handler's mutation during dispatch.
+        for (permissions, result) in results {
+            self.apply_event_result(&permissions, result);
+        }
+        self.emitting = false;
     }
 
     /// Messages an event handler wants the app to show. The native layer drains
@@ -1350,6 +1399,91 @@ mod tests {
         assert_eq!(host.document_queue().take_open(), ["b.md"]);
         assert_eq!(host.take_notices(), ["from event"]);
         assert!(host.messages().iter().any(|(_, message)| message == "from event"));
+    }
+
+    #[test]
+    fn event_origin_and_cause_reach_observers_and_cycles_are_dropped() {
+        let mut host = KernelHost::default();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        host.events().unwrap().subscribe(
+            EventKind::NoteOpened,
+            Box::new(move |event| {
+                sink.lock().unwrap().push((
+                    event.path.clone(),
+                    event.origin,
+                    event.cause.as_ref().map(|cause| (cause.kind, cause.depth)),
+                ));
+            }),
+        );
+        let sink = Arc::clone(&seen);
+        host.events().unwrap().subscribe(
+            EventKind::NoteSaved,
+            Box::new(move |event| {
+                sink.lock().unwrap().push((
+                    event.path.clone(),
+                    event.origin,
+                    event.cause.as_ref().map(|cause| (cause.kind, cause.depth)),
+                ));
+            }),
+        );
+
+        let parent = Event::new(EventKind::NoteOpened).with_path("a.md");
+        host.emit_event(parent.clone());
+        host.emit_event(
+            Event::new(EventKind::NoteSaved)
+                .with_path("a.md")
+                .caused_by(&parent),
+        );
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                (Some("a.md".to_owned()), EventOrigin::App, None),
+                (
+                    Some("a.md".to_owned()),
+                    EventOrigin::Plugin,
+                    Some((EventKind::NoteOpened, 1))
+                ),
+            ]
+        );
+
+        host.emit_event(
+            Event::new(EventKind::NoteOpened)
+                .with_path("a.md")
+                .caused_by(&parent),
+        );
+        assert_eq!(seen.lock().unwrap().len(), 2, "a repeated cause stops the cascade");
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == Level::Warn && message.contains("cascade cycle")
+        ));
+    }
+
+    #[test]
+    fn event_cascade_depth_and_reentrant_emit_are_stopped() {
+        let mut host = KernelHost::default();
+        let mut last = Event::new(EventKind::WorkspaceChanged).with_path("root");
+        for index in 0..MAX_EVENT_CASCADE_DEPTH {
+            last = Event::new(EventKind::SettingsChanged)
+                .with_path(format!("step-{index}.md"))
+                .caused_by(&last);
+        }
+        host.emit_event(last);
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == Level::Warn && message.contains("cascade depth limit")
+        ));
+
+        host.emitting = true;
+        host.emit(EventKind::NoteOpened, Some("nest.md".into()));
+        host.emitting = false;
+        assert!(host.messages().iter().any(
+            |(level, message)| *level == Level::Warn && message.contains("re-entrant emit")
+        ));
+        assert!(
+            !host
+                .messages()
+                .iter()
+                .any(|(_, message)| message == "event NoteOpened: nest.md")
+        );
     }
 
     #[test]

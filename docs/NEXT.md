@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Formalize event origins, causes and deferred plugin effects (03.01.2027):**
+  bumped the plugin API to v19 (`ADR-0076`): `Event` now carries
+  `origin: EventOrigin::{App,Watcher,Plugin}` and a `cause: EventCause` chain;
+  the kernel collects all handler results before applying any, rejects
+  re-entrant emits, and drops follow-ups whose cause chain repeats
+  `(kind, path)` or reaches depth 8 with a warning. Native queues follow-up
+  events, applies handler actions after dispatch, carries causal parents
+  through async document opens and the next plugin-triggered save, and removes
+  `quiet_save_event`. Lua events expose `origin`/`cause`; git manifest bumped
+  to 19. Tests: API 27, kernel event 13 (origin/cause, cycle/depth,
+  re-entrant guard, Lua metadata), native event insert/save-loop/open-cascade
+  1 each, workspace events 1, feed 8.
 - [x] **Extract built-in plugin registry into `milly-builtins` (03.01.2027):**
   added the `milly-builtins` crate owning `milly.core`/`milly.daily-notes`/
   `milly.vim`, all built-in manifests, profile-filtered registration and the

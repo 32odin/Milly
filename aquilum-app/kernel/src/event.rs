@@ -130,11 +130,7 @@ mod tests {
         assert!(events.cancel(subscription));
         assert!(!events.cancel(subscription));
         assert!(events.cancel(action));
-        events.emit(&Event {
-            kind: EventKind::NoteOpened,
-            path: Some("opened.md".into()),
-            from: None,
-        });
+        events.emit(&Event::new(EventKind::NoteOpened).with_path("opened.md"));
         assert_eq!(*seen.lock().unwrap(), 0);
         assert!(events.take_actions(EventKind::NoteOpened).is_empty());
     }
@@ -149,16 +145,8 @@ mod tests {
             Box::new(move |event| sink.lock().unwrap().push(event.path.clone())),
         );
 
-        events.emit(&Event {
-            kind: EventKind::NoteSaved,
-            path: Some("saved.md".into()),
-            from: None,
-        });
-        events.emit(&Event {
-            kind: EventKind::NoteOpened,
-            path: Some("opened.md".into()),
-            from: None,
-        });
+        events.emit(&Event::new(EventKind::NoteSaved).with_path("saved.md"));
+        events.emit(&Event::new(EventKind::NoteOpened).with_path("opened.md"));
 
         assert_eq!(
             *seen.lock().unwrap(),

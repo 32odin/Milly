@@ -12,6 +12,9 @@ use super::{App, Outcome};
 /// Debounce before rebuilding the plugin host after a Lua pack file changed on
 /// disk (W7.58). Editors often write a file in several steps.
 const PLUGIN_RELOAD_DELAY: Duration = Duration::from_millis(400);
+/// Upper bound on follow-up events processed by one drain (the kernel also
+/// stops per-chain cycles and depth).
+const MAX_PLUGIN_EVENTS_PER_FLUSH: usize = 128;
 
 impl App {
     /// Whether a discovered plugin is enabled and has no load/activation error.
@@ -1051,7 +1054,8 @@ impl App {
     }
 
     /// Run an app event, then apply whatever its handlers queued. Notes opened
-    /// from a handler are resolved inside the active scope like command opens.
+    /// from a handler are resolved inside the active scope like command opens;
+    /// follow-up events are queued rather than dispatched inside the handler.
     pub(in crate::app) fn emit_plugin_event(
         &mut self,
         root: &mut RenderRoot,
@@ -1069,8 +1073,131 @@ impl App {
         path: Option<String>,
         from: Option<String>,
     ) {
-        self.plugin_host.emit_event(milly_api::Event { kind, path, from });
-        self.flush_plugin_event_actions(root, Some(kind));
+        self.emit_plugin_event_with(root, kind, path, from, milly_api::EventOrigin::App);
+    }
+
+    /// Emit the paired open/active-document events, preserving the causal
+    /// parent when a plugin handler opened the document asynchronously.
+    pub(in crate::app) fn emit_note_opened_events(&mut self, root: &mut RenderRoot, path: String) {
+        let parent = self.plugin_events.pending_open_parent.take();
+        for kind in [
+            milly_api::EventKind::NoteOpened,
+            milly_api::EventKind::ActiveDocumentChanged,
+        ] {
+            let mut event = milly_api::Event::new(kind).with_path(path.clone());
+            if let Some(parent) = &parent {
+                event = event.caused_by(parent);
+            }
+            self.queue_plugin_event(root, event);
+        }
+    }
+
+    /// Emit a structural event observed by the file watcher.
+    pub(in crate::app) fn emit_watcher_event(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+    ) {
+        self.emit_watcher_event_from(root, kind, path, None);
+    }
+
+    /// Emit a watcher event that carries a previous path (renames).
+    pub(in crate::app) fn emit_watcher_event_from(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+        from: Option<String>,
+    ) {
+        self.emit_plugin_event_with(
+            root,
+            kind,
+            path,
+            from,
+            milly_api::EventOrigin::Watcher,
+        );
+    }
+
+    fn emit_plugin_event_with(
+        &mut self,
+        root: &mut RenderRoot,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+        from: Option<String>,
+        origin: milly_api::EventOrigin,
+    ) {
+        let mut event = milly_api::Event::new(kind).with_origin(origin);
+        if let Some(path) = path {
+            event = event.with_path(path);
+        }
+        if let Some(from) = from {
+            event = event.with_from(from);
+        }
+        if kind == milly_api::EventKind::NoteSaved
+            && let Some(parent) = self.plugin_events.pending_save_parent.take()
+        {
+            event = event.caused_by(&parent);
+        }
+        self.queue_plugin_event(root, event);
+    }
+
+    /// Emit an event before the render root exists (startup/profile reload);
+    /// its queued handler actions are applied on the next flush.
+    pub(in crate::app) fn emit_deferred_plugin_event(
+        &mut self,
+        kind: milly_api::EventKind,
+        path: Option<String>,
+    ) {
+        let mut event = milly_api::Event::new(kind);
+        if let Some(path) = path {
+            event = event.with_path(path);
+        }
+        self.plugin_host.emit_event(event.clone());
+        self.plugin_events.deferred_parent = Some(event);
+    }
+
+    fn queue_plugin_event(&mut self, root: &mut RenderRoot, mut event: milly_api::Event) {
+        if let Some(parent) = self.plugin_events.active_parent.clone() {
+            event = event.caused_by(&parent);
+        }
+        self.plugin_events.queue.push_back(event);
+        if !self.plugin_events.draining && self.plugin_events.active_parent.is_none() {
+            self.drain_plugin_events(root);
+        }
+    }
+
+    fn drain_plugin_events(&mut self, root: &mut RenderRoot) {
+        if self.plugin_events.draining {
+            return;
+        }
+        self.plugin_events.draining = true;
+        let mut processed = 0usize;
+        while let Some(event) = self.plugin_events.queue.pop_front() {
+            processed += 1;
+            if processed > MAX_PLUGIN_EVENTS_PER_FLUSH {
+                report!("plugin event limit reached; dropping remaining queued events");
+                self.plugin_events.queue.clear();
+                break;
+            }
+            let parent = event.clone();
+            self.plugin_host.emit_event(event);
+            self.plugin_events.active_parent = Some(parent);
+            self.apply_plugin_event_actions(root);
+            self.plugin_events.active_parent = None;
+        }
+        self.plugin_events.draining = false;
+    }
+
+    fn apply_plugin_event_actions(&mut self, root: &mut RenderRoot) {
+        for notice in self.plugin_host.take_notices() {
+            report!("{notice}");
+        }
+        let edited = self.apply_editor_actions(root);
+        self.apply_document_opens(root);
+        if edited && let Some(parent) = self.plugin_events.active_parent.clone() {
+            self.plugin_events.pending_save_parent = Some(parent);
+        }
     }
 
     /// Drain event-handler actions and surface their messages. Called after an
@@ -1079,16 +1206,12 @@ impl App {
     pub(in crate::app) fn flush_plugin_event_actions(
         &mut self,
         root: &mut RenderRoot,
-        kind: Option<milly_api::EventKind>,
+        _kind: Option<milly_api::EventKind>,
     ) {
-        for notice in self.plugin_host.take_notices() {
-            report!("{notice}");
-        }
-        let edited = self.apply_editor_actions(root);
-        self.apply_document_opens(root);
-        if edited && kind == Some(milly_api::EventKind::NoteSaved) {
-            self.quiet_save_event = true;
-        }
+        self.plugin_events.active_parent = self.plugin_events.deferred_parent.take();
+        self.apply_plugin_event_actions(root);
+        self.plugin_events.active_parent = None;
+        self.drain_plugin_events(root);
     }
 
     /// Rebuild the shell after an event updated a registered view. Called at the

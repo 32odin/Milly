@@ -761,6 +761,15 @@ fn run_event(handler: &Handler, event: &Event) -> EventResult {
     let _ = context.set("kind", event_name(event.kind));
     let _ = context.set("path", event.path.clone());
     let _ = context.set("from", event.from.clone());
+    let _ = context.set("origin", event.origin.as_str());
+    if let Some(cause) = &event.cause
+        && let Ok(table) = lua.create_table()
+    {
+        let _ = table.set("kind", event_name(cause.kind));
+        let _ = table.set("path", cause.path.clone());
+        let _ = table.set("depth", cause.depth);
+        let _ = context.set("cause", table);
+    }
     let value = with_budget(&handler.budget, COMMAND_BUDGET, || {
         function.call::<Option<Table>>(context).map_err(script)
     })
@@ -1543,26 +1552,14 @@ mod tests {
         let mut host = KernelHost::default();
         plugin.activate(&mut host).unwrap();
 
-        host.emit_event(Event {
-            kind: EventKind::NoteRenamed,
-            path: Some("b.md".into()),
-            from: Some("a.md".into()),
-        });
-        host.emit_event(Event {
-            kind: EventKind::NoteCreated,
-            path: Some("c.md".into()),
-            from: None,
-        });
-        host.emit_event(Event {
-            kind: EventKind::NoteDeleted,
-            path: Some("d.md".into()),
-            from: None,
-        });
-        host.emit_event(Event {
-            kind: EventKind::ActiveDocumentChanged,
-            path: Some("b.md".into()),
-            from: None,
-        });
+        host.emit_event(
+            Event::new(EventKind::NoteRenamed)
+                .with_path("b.md")
+                .with_from("a.md"),
+        );
+        host.emit_event(Event::new(EventKind::NoteCreated).with_path("c.md"));
+        host.emit_event(Event::new(EventKind::NoteDeleted).with_path("d.md"));
+        host.emit_event(Event::new(EventKind::ActiveDocumentChanged).with_path("b.md"));
         host.emit(EventKind::SettingsChanged, None);
         let result = host.run("demo.seen").unwrap().unwrap();
         assert_eq!(
@@ -1866,6 +1863,35 @@ mod tests {
             .expect("view");
         assert_eq!(view.body, ViewBody::Text("after".into()));
         assert!(host.take_views_changed(), "view update did not mark the shell dirty");
+    }
+
+    #[test]
+    fn lua_event_exposes_origin_and_cause() {
+        let directory = pack(
+            r#"
+            milly.event("note_saved", function(event)
+              local cause = "none"
+              if event.cause then
+                cause = event.cause.kind .. "@" .. tostring(event.cause.depth)
+              end
+              return { message = event.origin .. ":" .. cause }
+            end)
+            "#,
+        );
+        let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+        let mut host = KernelHost::default();
+        plugin.activate(&mut host).unwrap();
+
+        let parent = Event::new(EventKind::NoteOpened).with_path("a.md");
+        host.emit_event(
+            Event::new(EventKind::NoteSaved)
+                .with_path("a.md")
+                .caused_by(&parent),
+        );
+        assert_eq!(host.take_notices(), ["plugin:note_opened@1"]);
+
+        host.emit(EventKind::NoteSaved, None);
+        assert_eq!(host.take_notices(), ["app:none"]);
     }
 
     #[test]

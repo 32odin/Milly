@@ -28,8 +28,7 @@ impl App {
         self.show_active(root);
         if self.note.as_ref().is_some_and(|note| same_path(&note.path, &path)) {
             let path = path.display().to_string();
-            self.emit_plugin_event(root, milly_api::EventKind::NoteOpened, Some(path.clone()));
-            self.emit_plugin_event(root, milly_api::EventKind::ActiveDocumentChanged, Some(path));
+            self.emit_note_opened_events(root, path);
         }
         true
     }

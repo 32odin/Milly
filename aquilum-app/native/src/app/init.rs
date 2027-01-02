@@ -92,7 +92,7 @@ impl App {
             find: None,
             note: None,
             held: Vec::new(),
-            quiet_save_event: false,
+            plugin_events: PluginEventState::default(),
             opening: None,
             text: crop::Rope::from(initial_text),
             system_dark: false,
@@ -229,7 +229,7 @@ impl App {
         if !settings_only {
             crate::cover::set_waker(Arc::clone(&app.workspace.wake));
             let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
-            app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
+            app.emit_deferred_plugin_event(milly_api::EventKind::WorkspaceChanged, workspace_path);
             app.start_index();
             if process_init {
                 if crate::system::DESKTOP {

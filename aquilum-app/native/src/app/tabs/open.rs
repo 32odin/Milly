@@ -213,6 +213,7 @@ impl App {
     }
 
     pub(in crate::app) fn open_at(&mut self, root: &mut RenderRoot, path: PathBuf, new_tab: bool, reveal: Option<Reveal>) -> bool {
+        self.plugin_events.pending_open_parent = self.plugin_events.active_parent.clone();
         let book = super::super::book::is_book(&path);
         if book && !self.plugin_enabled("milly.books") {
             return false;

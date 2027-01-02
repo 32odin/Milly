@@ -225,7 +225,7 @@ impl App {
             self.refresh_plugin_tab(root);
         }
         for (from, to) in renamed_notes {
-            self.emit_plugin_event_from(
+            self.emit_watcher_event_from(
                 root,
                 milly_api::EventKind::NoteRenamed,
                 Some(to),
@@ -233,10 +233,10 @@ impl App {
             );
         }
         for path in created_notes {
-            self.emit_plugin_event(root, milly_api::EventKind::NoteCreated, Some(path));
+            self.emit_watcher_event(root, milly_api::EventKind::NoteCreated, Some(path));
         }
         for path in deleted_notes {
-            self.emit_plugin_event(root, milly_api::EventKind::NoteDeleted, Some(path));
+            self.emit_watcher_event(root, milly_api::EventKind::NoteDeleted, Some(path));
         }
         self.flush_plugin_event_actions(root, None);
         self.refresh_event_views(root);
