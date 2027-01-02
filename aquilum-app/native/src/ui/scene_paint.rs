@@ -99,6 +99,9 @@ pub(crate) fn image_source(source: &str) -> Option<ImageBrush> {
         .or_else(|| source.strip_prefix("file://"))
         .unwrap_or(source);
     let decoded = crate::paths::percent_decode(path);
+    if aquilum_core::paths::is_network(&decoded) {
+        return None;
+    }
     let path = std::path::Path::new(&decoded);
     if !path.is_absolute() {
         return None;
