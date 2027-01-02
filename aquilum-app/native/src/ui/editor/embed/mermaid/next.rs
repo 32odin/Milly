@@ -313,22 +313,13 @@ fn paint_journey_face(canvas: &mut Canvas, x: f64, y: f64, radius: f64, score: f
 fn paint_journey(canvas: &mut Canvas, journey: &JourneyLayout, source: &milly_mermaid::SourceMap) {
     for (index, section) in journey.sections.iter().enumerate() {
         let hue = quadrant_hue(section.hue);
-        let rect = masonry::kurbo::Rect::new(
-            section.x,
-            section.y,
-            section.x + section.w,
-            section.y + section.h,
+        let rect = box_rect(section.x, section.y, section.w, section.h);
+        canvas.source_box_at(
+            source.sections.get(index).copied(),
+            SourceKind::Group,
+            rect,
+            style::radius(style::JOURNEY_SECTION_RADIUS),
         );
-        if let Some(&line) = source.sections.get(index) {
-            canvas.source_box(
-                line,
-                SourceKind::Group,
-                masonry::kurbo::RoundedRect::from_rect(
-                    rect,
-                    style::radius(style::JOURNEY_SECTION_RADIUS),
-                ),
-            );
-        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 rect,
@@ -400,20 +391,15 @@ fn paint_journey(canvas: &mut Canvas, journey: &JourneyLayout, source: &milly_me
     );
     for card in &journey.cards {
         let hue = quadrant_hue(card.hue);
-        let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
-        let radius = style::radius(style::JOURNEY_CARD_RADIUS);
-        if let Some(&line) = source.items.get(card.step_index) {
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            );
-        }
-        node_shadow(canvas, rect, radius);
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            Some(Tone::Role(hue, Look::Bound)),
-            Some(Pen::border(Tone::Ink(hue))),
+        let rect = box_rect(card.x, card.y, card.w, card.h);
+        source_node_card(
+            canvas,
+            source.items.get(card.step_index).copied(),
+            rect,
+            style::radius(style::JOURNEY_CARD_RADIUS),
+            hue,
+            Look::Bound,
+            true,
         );
         for line in &card.name_lines {
             canvas.label(
@@ -1329,6 +1315,66 @@ fn paint_arch_icon(
     }
 }
 
+fn source_group(
+    canvas: &mut Canvas,
+    source: &milly_mermaid::SourceMap,
+    id: &str,
+    rect: masonry::kurbo::Rect,
+    radius: f64,
+) -> masonry::kurbo::RoundedRect {
+    canvas.source_box_at(
+        source.groups.get(id).and_then(|lines| lines.first()).copied(),
+        SourceKind::Group,
+        rect,
+        radius,
+    );
+    masonry::kurbo::RoundedRect::from_rect(rect, radius)
+}
+
+fn source_node_card(
+    canvas: &mut Canvas,
+    line: Option<usize>,
+    rect: masonry::kurbo::Rect,
+    radius: f64,
+    hue: Hue,
+    look: Look,
+    border: bool,
+) {
+    canvas.source_box_at(line, SourceKind::Node, rect, radius);
+    node_shadow(canvas, rect, radius);
+    canvas.shape(
+        masonry::kurbo::RoundedRect::from_rect(rect, radius),
+        Some(Tone::Role(hue, look)),
+        border.then(|| Pen::border(Tone::Ink(hue))),
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn source_edge(
+    canvas: &mut Canvas,
+    line: Option<usize>,
+    points: &[ModelPoint],
+    from_hue: usize,
+    to_hue: usize,
+    width: f64,
+    arrow_start: bool,
+    arrow_end: bool,
+    dashed: bool,
+) {
+    canvas.source_line_at(line, SourceKind::Edge, points);
+    paint_routed_edge(
+        canvas,
+        points,
+        quadrant_hue(from_hue),
+        quadrant_hue(to_hue),
+        width,
+        arrow_start,
+        arrow_end,
+        dashed,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
 fn paint_routed_edge(
     canvas: &mut Canvas,
     points: &[ModelPoint],
@@ -1360,24 +1406,9 @@ fn paint_routed_edge(
 
 fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout, source: &milly_mermaid::SourceMap) {
     for group in &architecture.groups {
-        if let Some(&line) = source.groups.get(&group.id).and_then(|lines| lines.first()) {
-            canvas.source_box(
-                line,
-                SourceKind::Group,
-                masonry::kurbo::RoundedRect::from_rect(
-                    box_rect(group.x, group.y, group.w, group.h),
-                    style::radius(style::ARCH_GROUP_RADIUS),
-                ),
-            );
-        }
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                box_rect(group.x, group.y, group.w, group.h),
-                style::radius(style::ARCH_GROUP_RADIUS),
-            ),
-            Some(Tone::SurfaceSubtle),
-            Some(Pen::border(Tone::Border)),
-        );
+        let rect = box_rect(group.x, group.y, group.w, group.h);
+        let shape = source_group(canvas, source, &group.id, rect, style::radius(style::ARCH_GROUP_RADIUS));
+        canvas.shape(shape, Some(Tone::SurfaceSubtle), Some(Pen::border(Tone::Border)));
         if let Some(icon) = &group.icon {
             paint_arch_icon(
                 canvas,
@@ -1399,14 +1430,12 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout, so
         );
     }
     for (index, edge) in architecture.edges.iter().enumerate() {
-        if let Some(&line) = source.edges.get(index) {
-            canvas.source_line(line, SourceKind::Edge, &edge.points);
-        }
-        paint_routed_edge(
+        source_edge(
             canvas,
+            source.edges.get(index).copied(),
             &edge.points,
-            quadrant_hue(edge.from_hue),
-            quadrant_hue(edge.to_hue),
+            edge.from_hue,
+            edge.to_hue,
             style::edge_width(style::ARCH_EDGE),
             edge.arrow_start,
             edge.arrow_end,
@@ -1477,34 +1506,9 @@ fn paint_architecture(canvas: &mut Canvas, architecture: &ArchitectureLayout, so
 
 fn paint_block(canvas: &mut Canvas, block: &BlockLayout, source: &milly_mermaid::SourceMap) {
     for group in &block.groups {
-        if let Some(&line) = source.groups.get(&group.id).and_then(|lines| lines.first()) {
-            canvas.source_box(
-                line,
-                SourceKind::Group,
-                masonry::kurbo::RoundedRect::from_rect(
-                    masonry::kurbo::Rect::new(
-                        group.x,
-                        group.y,
-                        group.x + group.w,
-                        group.y + group.h,
-                    ),
-                    style::radius(style::BLOCK_GROUP_RADIUS),
-                ),
-            );
-        }
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                masonry::kurbo::Rect::new(
-                    group.x,
-                    group.y,
-                    group.x + group.w,
-                    group.y + group.h,
-                ),
-                style::radius(style::BLOCK_GROUP_RADIUS),
-            ),
-            None,
-            Some(Pen::border(Tone::Border)),
-        );
+        let rect = box_rect(group.x, group.y, group.w, group.h);
+        let shape = source_group(canvas, source, &group.id, rect, style::radius(style::BLOCK_GROUP_RADIUS));
+        canvas.shape(shape, None, Some(Pen::border(Tone::Border)));
         if let Some(title) = &group.title {
             canvas.label(
                 Label::new(
@@ -1519,14 +1523,12 @@ fn paint_block(canvas: &mut Canvas, block: &BlockLayout, source: &milly_mermaid:
         }
     }
     for (index, edge) in block.edges.iter().enumerate() {
-        if let Some(&line) = source.edges.get(index) {
-            canvas.source_line(line, SourceKind::Edge, &edge.points);
-        }
-        paint_routed_edge(
+        source_edge(
             canvas,
+            source.edges.get(index).copied(),
             &edge.points,
-            quadrant_hue(edge.from_hue),
-            quadrant_hue(edge.to_hue),
+            edge.from_hue,
+            edge.to_hue,
             style::edge_width(if edge.thick {
                 style::BLOCK_EDGE * 1.6
             } else {
@@ -2492,22 +2494,13 @@ fn paint_pie(canvas: &mut Canvas, pie: &PieLayout, source: &milly_mermaid::Sourc
         let hue = quadrant_hue(slice.hue);
         if let Some(&line) = source.items.get(index) {
             let steps = (((slice.end - slice.start).abs() / 0.2).ceil() as usize).max(2);
-            let mut points = Vec::new();
-            for step in 0..=steps {
+            let point = |step: usize, radius: f64| {
                 let angle = slice.start + (slice.end - slice.start) * step as f64 / steps as f64;
-                points.push(masonry::kurbo::Point::new(
-                    cx + angle.cos() * pie.radius,
-                    cy + angle.sin() * pie.radius,
-                ));
-            }
+                masonry::kurbo::Point::new(cx + angle.cos() * radius, cy + angle.sin() * radius)
+            };
+            let mut points: Vec<masonry::kurbo::Point> = (0..=steps).map(|step| point(step, pie.radius)).collect();
             if pie.hole > 0.0 {
-                for step in (0..=steps).rev() {
-                    let angle = slice.start + (slice.end - slice.start) * step as f64 / steps as f64;
-                    points.push(masonry::kurbo::Point::new(
-                        cx + angle.cos() * pie.hole,
-                        cy + angle.sin() * pie.hole,
-                    ));
-                }
+                points.extend((0..=steps).rev().map(|step| point(step, pie.hole)));
             } else {
                 points.push(masonry::kurbo::Point::new(cx, cy));
             }
@@ -3775,15 +3768,13 @@ fn paint_event_modeling(canvas: &mut Canvas, model: &EventModelLayout, source: &
     }
     for card in &model.cards {
         let hue = event_kind_hue(card.kind);
-        let rect =
-            masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
-        if let Some(&line) = source.items.get(card.frame_index) {
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
-            );
-        }
+        let rect = box_rect(card.x, card.y, card.w, card.h);
+        canvas.source_box_at(
+            source.items.get(card.frame_index).copied(),
+            SourceKind::Node,
+            rect,
+            style::radius(style::NOTE_RADIUS),
+        );
         sheet_card(canvas, rect, hue, card.reset);
         let caption = format!("{} · {}", card.number, card.kind.short_label());
         let caption_w = (super::canvas::width(&caption, SMALL) + size::GAP_MD * 2.0).min(card.w - card.pad);
@@ -3918,18 +3909,12 @@ fn paint_quadrant(canvas: &mut Canvas, quadrant: &QuadrantLayout, source: &milly
     }
     for (index, point) in quadrant.points.iter().enumerate() {
         let hue = quadrant_hue(point.hue);
-        if let Some(&line) = source.items.get(index) {
-            let rect = masonry::kurbo::Rect::from_center_size(
-                masonry::kurbo::Point::new(point.x, point.y),
-                (point.radius * 2.0, point.radius * 2.0),
-            )
-            .inflate(size::GAP_XS, size::GAP_XS);
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
-            );
-        }
+        canvas.source_circle(
+            source.items.get(index).copied(),
+            SourceKind::Node,
+            masonry::kurbo::Point::new(point.x, point.y),
+            point.radius,
+        );
         let stroke_hue = quadrant_hue(point.stroke_hue.unwrap_or(point.hue));
         let stroke_width = if point.stroke_width > 0.0 {
             point.stroke_width
@@ -3995,25 +3980,15 @@ fn paint_packet(canvas: &mut Canvas, packet: &PacketLayout, source: &milly_merma
     }
     for cell in &packet.cells {
         let hue = super::hue(cell.hue);
-        let rect = masonry::kurbo::Rect::new(
-            cell.x,
-            cell.y,
-            cell.x + cell.w,
-            cell.y + cell.h,
-        );
-        let radius = style::radius(style::PACKET_CELL_RADIUS);
-        if let Some(&line) = source.items.get(cell.field_index) {
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            );
-        }
-        node_shadow(canvas, rect, radius);
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            Some(Tone::Role(hue, Look::Solid)),
-            None,
+        let rect = box_rect(cell.x, cell.y, cell.w, cell.h);
+        source_node_card(
+            canvas,
+            source.items.get(cell.field_index).copied(),
+            rect,
+            style::radius(style::PACKET_CELL_RADIUS),
+            hue,
+            Look::Solid,
+            false,
         );
         canvas.label(
             Label::new(
@@ -4056,22 +4031,13 @@ fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout, source: &milly
     }
     for (index, chip) in timeline.sections.iter().enumerate() {
         let hue = super::hue(chip.tone);
-        let rect = masonry::kurbo::Rect::new(
-            chip.x,
-            chip.y,
-            chip.x + chip.w,
-            chip.y + chip.h,
+        let rect = box_rect(chip.x, chip.y, chip.w, chip.h);
+        canvas.source_box_at(
+            source.sections.get(index).copied(),
+            SourceKind::Group,
+            rect,
+            style::radius(style::TIMELINE_CHIP_RADIUS),
         );
-        if let Some(&line) = source.sections.get(index) {
-            canvas.source_box(
-                line,
-                SourceKind::Group,
-                masonry::kurbo::RoundedRect::from_rect(
-                    rect,
-                    style::radius(style::TIMELINE_CHIP_RADIUS),
-                ),
-            );
-        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::TIMELINE_CHIP_RADIUS)),
             Some(Tone::Role(hue, Look::Chip)),
@@ -4106,19 +4072,14 @@ fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout, source: &milly
     for (index, card) in timeline.cards.iter().enumerate() {
         let hue = super::hue(card.tone);
         let rect = box_rect(card.x, card.y, card.w, card.h);
-        let radius = style::radius(style::TIMELINE_CARD_RADIUS);
-        if let Some(&line) = source.items.get(index) {
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            );
-        }
-        node_shadow(canvas, rect, radius);
-        canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(rect, radius),
-            Some(Tone::Role(hue, Look::Plate)),
-            Some(Pen::border(Tone::Ink(hue))),
+        source_node_card(
+            canvas,
+            source.items.get(index).copied(),
+            rect,
+            style::radius(style::TIMELINE_CARD_RADIUS),
+            hue,
+            Look::Plate,
+            true,
         );
         canvas.shape(
             masonry::kurbo::Circle::new(
@@ -4160,14 +4121,13 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout, source: &milly_mermaid::So
     }
     for card in &data.cards {
         let hue = super::hue(card.hue);
-        let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
-        if let Some(&line) = source.nodes.get(&card.path) {
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
-            );
-        }
+        let rect = box_rect(card.x, card.y, card.w, card.h);
+        canvas.source_box_at(
+            source.nodes.get(&card.path).copied(),
+            SourceKind::Node,
+            rect,
+            style::radius(style::NOTE_RADIUS),
+        );
         sheet_card(canvas, rect, hue, false);
         let header = masonry::kurbo::Rect::new(
             card.x,
@@ -4616,18 +4576,12 @@ fn paint_wardley(canvas: &mut Canvas, wardley: &WardleyLayout, source: &milly_me
 fn paint_venn(canvas: &mut Canvas, venn: &VennLayout, source: &milly_mermaid::SourceMap) {
     for circle in &venn.circles {
         let hue = super::hue(circle.hue);
-        if let Some(&line) = source.nodes.get(&circle.id) {
-            let rect = masonry::kurbo::Rect::from_center_size(
-                masonry::kurbo::Point::new(circle.x, circle.y),
-                (circle.r * 2.0, circle.r * 2.0),
-            )
-            .inflate(size::GAP_XS, size::GAP_XS);
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
-            );
-        }
+        canvas.source_circle(
+            source.nodes.get(&circle.id).copied(),
+            SourceKind::Node,
+            masonry::kurbo::Point::new(circle.x, circle.y),
+            circle.r,
+        );
         canvas.shape(
             masonry::kurbo::Circle::new(masonry::kurbo::Point::new(circle.x, circle.y), circle.r),
             Some(Tone::Faint(hue)),
@@ -4649,14 +4603,12 @@ fn paint_venn(canvas: &mut Canvas, venn: &VennLayout, source: &milly_mermaid::So
             VennItemKind::SetLabel | VennItemKind::UnionLabel => label.bold(),
             VennItemKind::SetText | VennItemKind::UnionText => label,
         };
-        if let Some(&line) = source.items.get(index) {
-            let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
-            );
-        }
+        canvas.source_label(
+            source.items.get(index).copied(),
+            SourceKind::Node,
+            &label,
+            style::radius(size::RADIUS_SM),
+        );
         canvas.label(label);
     }
 }
@@ -4677,14 +4629,8 @@ fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout, source: &milly
         let line = source.items.get(index).copied();
         match item.kind {
             FishboneKind::Event => {
-                let rect = masonry::kurbo::Rect::new(item.x, item.y, item.x + item.w, item.y + item.h);
-                if let Some(line) = line {
-                    canvas.source_box(
-                        line,
-                        SourceKind::Node,
-                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
-                    );
-                }
+                let rect = box_rect(item.x, item.y, item.w, item.h);
+                canvas.source_box_at(line, SourceKind::Node, rect, style::radius(style::NOTE_RADIUS));
                 warning_box(canvas, rect, &item.label, true);
             }
             FishboneKind::Category => {
@@ -4696,27 +4642,13 @@ fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout, source: &milly
                 )
                 .bold()
                 .start(0.0);
-                if let Some(line) = line {
-                    let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
-                    canvas.source_box(
-                        line,
-                        SourceKind::Node,
-                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
-                    );
-                }
+                canvas.source_label(line, SourceKind::Node, &label, style::radius(size::RADIUS_SM));
                 canvas.label(label);
             }
             FishboneKind::Cause => {
                 let brush = if item.level > 2 { SECONDARY } else { TEXT };
                 let label = Label::new(masonry::kurbo::Point::new(item.x, item.y), label_text(&item.label), BODY, brush).start(0.0);
-                if let Some(line) = line {
-                    let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
-                    canvas.source_box(
-                        line,
-                        SourceKind::Node,
-                        masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
-                    );
-                }
+                canvas.source_label(line, SourceKind::Node, &label, style::radius(size::RADIUS_SM));
                 canvas.label(label);
             }
         }
@@ -4737,19 +4669,18 @@ fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout, source: &milly_mermaid::So
     }
     for (index, item) in tree.items.iter().enumerate() {
         let mid = item.y + item.h / 2.0;
-        if let Some(&line) = source.items.get(index) {
-            let rect = masonry::kurbo::Rect::new(
-                item.x - size::GAP_LG,
-                item.y,
-                item.x + item.w + size::GAP_LG,
-                item.y + item.h,
-            );
-            canvas.source_box(
-                line,
-                SourceKind::Node,
-                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
-            );
-        }
+        let rect = masonry::kurbo::Rect::new(
+            item.x - size::GAP_LG,
+            item.y,
+            item.x + item.w + size::GAP_LG,
+            item.y + item.h,
+        );
+        canvas.source_box_at(
+            source.items.get(index).copied(),
+            SourceKind::Node,
+            rect,
+            style::radius(style::CHIP_RADIUS),
+        );
         if item.highlight {
             let rect = masonry::kurbo::Rect::new(
                 item.x - size::GAP_LG,
@@ -4892,12 +4823,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Mindmap(mindmap) => paint_mindmap(&mut canvas, mindmap, &source_map),
             FamilyLayout::Sequence(sequence) => paint_sequence(&mut canvas, sequence, &source_map),
         }
-        canvas.title(scene.title.as_deref(), Vec::new());
-        let mut drawing = canvas.finish(available, print, make)?;
-        if !drawing.source.is_empty() {
-            drawing.source_lines = source.lines().map(|line| line.trim().to_owned()).collect();
-        }
-        return Some(drawing);
+        return finish_diagram(canvas, &scene, source, available, print, make);
     }
     let lane_head = style::BODY + size::SIZE_10;
     let agentflow = scene.family == "agentflow";
@@ -5105,6 +5031,17 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
         paint_node_shape(&mut canvas, rect, placed.shape, hue, border);
         canvas.label(Label::new(rect.center(), label_text(&placed.label), BODY, ink(hue)).bold());
     }
+    finish_diagram(canvas, &scene, source, available, print, make)
+}
+
+fn finish_diagram(
+    mut canvas: Canvas,
+    scene: &milly_mermaid::Scene,
+    source: &str,
+    available: f64,
+    print: bool,
+    make: &mut dyn FnMut(&Spec) -> Layout<BrushIndex>,
+) -> Option<Drawing> {
     canvas.title(scene.title.as_deref(), Vec::new());
     let mut drawing = canvas.finish(available, print, make)?;
     if !drawing.source.is_empty() {

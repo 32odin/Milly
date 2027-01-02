@@ -305,12 +305,7 @@ impl Drawing {
                 if points.len() < 2 {
                     return;
                 }
-                let mut path = BezPath::new();
-                let first = at * points[0];
-                path.move_to(first);
-                for point in &points[1..] {
-                    path.line_to(at * *point);
-                }
+                let path = transformed_path(at, points, false);
                 let (halo, halo_width, outline, width) = if hovered {
                     (theme.border_focus_ring, size::SPACE_8, theme.border_accent, size::BORDER_2)
                 } else {
@@ -323,13 +318,7 @@ impl Drawing {
                 if points.len() < 3 {
                     return;
                 }
-                let mut path = BezPath::new();
-                let first = at * points[0];
-                path.move_to(first);
-                for point in &points[1..] {
-                    path.line_to(at * *point);
-                }
-                path.close_path();
+                let path = transformed_path(at, points, true);
                 let (fill, outline, halo) = if hovered {
                     (theme.selection_bg, theme.border_accent, Some(theme.border_focus_ring))
                 } else {
@@ -403,6 +392,18 @@ pub(super) fn link_hits(layout: &Layout<BrushIndex>, at: Point, links: &[(Range<
 
 fn dimmed<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, paint: impl FnOnce(&mut Painter<'_, S>)) {
     painter.with_group(GroupRef::new().with_composite(Composite::new(BlendMode::default(), 0.5)), paint);
+}
+
+fn transformed_path(at: Affine, points: &[Point], closed: bool) -> BezPath {
+    let mut path = BezPath::new();
+    path.move_to(at * points[0]);
+    for point in &points[1..] {
+        path.line_to(at * *point);
+    }
+    if closed {
+        path.close_path();
+    }
+    path
 }
 
 pub(super) fn paint_item<S: PaintSink + ?Sized>(painter: &mut Painter<'_, S>, item: &Item, at: Affine, palette: &[Brush], hover: Option<Rect>) {

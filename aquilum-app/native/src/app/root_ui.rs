@@ -54,8 +54,7 @@ impl App {
     pub(in crate::app) fn replace_root(&mut self, root: &mut RenderRoot) {
         if self.settings_only {
             let widget = self.build_ui();
-            root.set_default_properties(Arc::new(theme::default_properties()));
-            root.edit_widget_with_tag(ROOT_TAG, |mut slot| Slot::set_child(&mut slot, widget));
+            self.mount_root(root, widget);
             self.reload_settings(root);
             return;
         }
@@ -70,8 +69,7 @@ impl App {
         let plugin_tabs_closed = self.close_disabled_plugin_tabs();
         let spot = self.dictation_spot(root);
         let widget = self.build_ui();
-        root.set_default_properties(Arc::new(theme::default_properties()));
-        root.edit_widget_with_tag(ROOT_TAG, |mut slot| Slot::set_child(&mut slot, widget));
+        self.mount_root(root, widget);
         self.place_dictation(root, spot);
         self.render_panel(root);
         self.update.bar = None;
@@ -80,6 +78,11 @@ impl App {
         if reading || feed_closed || plugin_tabs_closed {
             self.show_active(root);
         }
+    }
+
+    fn mount_root(&self, root: &mut RenderRoot, widget: NewWidget<dyn Widget>) {
+        root.set_default_properties(Arc::new(theme::default_properties()));
+        root.edit_widget_with_tag(ROOT_TAG, |mut slot| Slot::set_child(&mut slot, widget));
     }
 
     pub(in crate::app) fn restyle(&mut self, root: &mut RenderRoot, fonts: bool, primary: Option<&str>) {

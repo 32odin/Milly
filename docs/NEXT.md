@@ -10,6 +10,15 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Green health gates and explicit DAG check (03.01.2027):** removed the
+  unused `VIEW_EXTENSIONS` constant (now enforced by `milly_content::media::view`)
+  and refactored all 17 copied-code findings in the preview mount path, root
+  mounting, window creation, source-shape drawing and Mermaid Next painting
+  helpers (`Canvas::source_box_at`/`source_circle`/`source_label`/`source_line_at`,
+  `source_group`, `source_node_card`, `source_edge`, `finish_diagram`).
+  `aquilum-health` now also checks the workspace dependency graph for cycles.
+  Tests: `aquilum-health` architecture 3, crutches 2, dead_code 2,
+  dependencies 1, duplicates 1, secrets 1; native Mermaid UI 66 green.
 - [x] **Share vault extensions, safe lock fallback and visible state errors (03.01.2027):**
   book/viewable extension lists now live in `milly_content::media` and are reused
   by the vault tree, book reader and previews; an unavailable `TEMP` falls back

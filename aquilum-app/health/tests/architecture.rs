@@ -152,6 +152,53 @@ fn workspace_dependencies_follow_the_architecture_layers() {
 }
 
 #[test]
+fn workspace_dependencies_are_acyclic() {
+    fn visit(
+        name: &str,
+        graph: &BTreeMap<String, BTreeSet<String>>,
+        visiting: &mut BTreeSet<String>,
+        visited: &mut BTreeSet<String>,
+        stack: &mut Vec<String>,
+        cycles: &mut BTreeSet<String>,
+    ) {
+        if visited.contains(name) {
+            return;
+        }
+        if !visiting.insert(name.to_owned()) {
+            if let Some(start) = stack.iter().position(|item| item == name) {
+                let mut cycle = stack[start..].to_vec();
+                cycle.push(name.to_owned());
+                cycles.insert(cycle.join(" -> "));
+            }
+            return;
+        }
+        stack.push(name.to_owned());
+        if let Some(deps) = graph.get(name) {
+            for dep in deps {
+                visit(dep, graph, visiting, visited, stack, cycles);
+            }
+        }
+        stack.pop();
+        visiting.remove(name);
+        visited.insert(name.to_owned());
+    }
+
+    let root = app_root();
+    let packages = workspace_members(&root);
+    let workspace: BTreeSet<String> = packages.keys().cloned().collect();
+    let graph: BTreeMap<String, BTreeSet<String>> = packages
+        .iter()
+        .map(|(name, member)| (name.clone(), internal_dependencies(&root, member, &workspace)))
+        .collect();
+    let (mut visiting, mut visited, mut stack, mut cycles) =
+        (BTreeSet::new(), BTreeSet::new(), Vec::new(), BTreeSet::new());
+    for name in graph.keys() {
+        visit(name, &graph, &mut visiting, &mut visited, &mut stack, &mut cycles);
+    }
+    verdict("циклы зависимостей", cycles.into_iter().collect());
+}
+
+#[test]
 fn pure_layers_do_not_reference_ui_or_host_crates() {
     let forbidden: &[(&str, &[&str])] = &[
         ("api/", &["aquilum_core", "milly_kernel", "milly_content", "milly_export", "aquilum_native", "masonry", "winit", "vello_cpu", "milly_plugin"]),

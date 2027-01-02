@@ -34,29 +34,16 @@ impl Host {
         }
         let window_id = format!("window-{}", self.next_window);
         self.next_window += 1;
-        let workspace = Workspace::attach(
-            Arc::clone(&self.core),
-            Arc::clone(&self.hub),
-            &self.data_dir,
-            root,
-            Arc::clone(&self.wake),
-            false,
-        );
+        let workspace = self.attach_workspace(root);
         let mut app = App::new_secondary(workspace, String::new(), window_id.clone());
         app.set_settings_delegate(true);
         app.attach_window_directory(Arc::clone(&self.directory));
         app.set_profile(self.args.profile.clone());
         let window_state = WindowState::load_keyed(&self.data_dir, self.args.size.is_none(), &window_id);
         let metrics = Metrics::new(self.args.threads, None);
-        let mut args = self.args.clone();
-        args.vault = None;
-        args.open = open;
-        args.text = String::new();
-        args.focus = false;
-        let mut host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
-        let id = host.create_window(event_loop);
-        self.windows.insert(id, host);
-        self.publish_windows();
+        let args = self.window_args(open);
+        let host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
+        self.open_host(event_loop, host, false);
     }
 
     /// Opens or focuses the standalone desktop Settings window for a request
@@ -86,33 +73,48 @@ impl Host {
         }
         self.settings_window = None;
         let window_id = "settings".to_owned();
-        let workspace = Workspace::attach(
-            Arc::clone(&self.core),
-            Arc::clone(&self.hub),
-            &self.data_dir,
-            root,
-            Arc::clone(&self.wake),
-            false,
-        );
+        let workspace = self.attach_workspace(root);
         let mut app = App::new_settings(workspace, request, window_id.clone());
         app.set_settings_delegate(false);
         app.attach_window_directory(Arc::clone(&self.directory));
         app.set_profile(self.args.profile.clone());
         let window_state = WindowState::load_keyed(&self.data_dir, true, &window_id);
         let metrics = Metrics::new(self.args.threads, None);
-        let mut args = self.args.clone();
-        args.vault = None;
-        args.open = Vec::new();
-        args.text = String::new();
-        args.focus = false;
+        let mut args = self.window_args(Vec::new());
         args.size = None;
         args.keep_position = true;
         args.restore = false;
-        let mut host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
+        let host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
+        self.open_host(event_loop, host, true);
+    }
+
+    fn open_host(&mut self, event_loop: &dyn ActiveEventLoop, mut host: WindowHost, settings: bool) {
         let id = host.create_window(event_loop);
         self.windows.insert(id, host);
-        self.settings_window = Some(id);
+        if settings {
+            self.settings_window = Some(id);
+        }
         self.publish_windows();
+    }
+
+    fn attach_workspace(&self, root: crate::workspace::Root) -> Workspace {
+        Workspace::attach(
+            Arc::clone(&self.core),
+            Arc::clone(&self.hub),
+            &self.data_dir,
+            root,
+            Arc::clone(&self.wake),
+            false,
+        )
+    }
+
+    fn window_args(&self, open: Vec<std::path::PathBuf>) -> Args {
+        let mut args = self.args.clone();
+        args.vault = None;
+        args.open = open;
+        args.text = String::new();
+        args.focus = false;
+        args
     }
 
     /// Feed the shared window list to every app after a window opens or closes.

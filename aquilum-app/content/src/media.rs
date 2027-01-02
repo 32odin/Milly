@@ -44,12 +44,13 @@ pub fn is_book(source: &str) -> bool {
 
 pub fn view(source: &str) -> Option<ViewKind> {
     let extension = extension(source)?;
+    if !VIEW_EXTENSIONS.iter().any(|known| extension.eq_ignore_ascii_case(known)) {
+        return None;
+    }
     if extension.eq_ignore_ascii_case("base") {
         Some(ViewKind::Base)
-    } else if extension.eq_ignore_ascii_case("canvas") {
-        Some(ViewKind::Canvas)
     } else {
-        None
+        Some(ViewKind::Canvas)
     }
 }
 

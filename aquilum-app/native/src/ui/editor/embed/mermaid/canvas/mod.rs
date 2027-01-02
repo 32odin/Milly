@@ -58,6 +58,37 @@ impl Canvas {
         self.source.push(SourceMark { line, kind, shape: SourceShape::Box(shape) });
     }
 
+    pub fn source_box_at(&mut self, line: Option<usize>, kind: SourceKind, rect: Rect, radius: f64) {
+        if let Some(line) = line {
+            self.source_box(line, kind, RoundedRect::from_rect(rect, radius));
+        }
+    }
+
+    pub fn source_circle(&mut self, line: Option<usize>, kind: SourceKind, center: Point, radius: f64) {
+        if let Some(line) = line {
+            let rect = Rect::from_center_size(center, (radius * 2.0, radius * 2.0))
+                .inflate(size::GAP_XS, size::GAP_XS);
+            self.source_box(
+                line,
+                kind,
+                RoundedRect::from_rect(rect, style::radius(size::RADIUS_FULL)),
+            );
+        }
+    }
+
+    pub fn source_label(&mut self, line: Option<usize>, kind: SourceKind, label: &Label, radius: f64) {
+        if let Some(line) = line {
+            let rect = label.rect().inflate(size::GAP_XS, size::GAP_XS);
+            self.source_box(line, kind, RoundedRect::from_rect(rect, radius));
+        }
+    }
+
+    pub fn source_line_at(&mut self, line: Option<usize>, kind: SourceKind, points: &[milly_mermaid::layout::Point]) {
+        if let Some(line) = line {
+            self.source_line(line, kind, points);
+        }
+    }
+
     pub fn source_line(&mut self, line: usize, kind: SourceKind, points: &[milly_mermaid::layout::Point]) {
         if points.len() < 2 {
             return;

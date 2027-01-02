@@ -129,13 +129,9 @@ impl App {
             Some(PreviewKind::Image | PreviewKind::Video)
         );
         let widget_id = widget.id();
-        let Some(chrome) = &self.chrome else {
+        if !self.mount_preview(root, widget, tab_id, path.to_path_buf()) {
             return false;
-        };
-        chrome
-            .preview_page
-            .edit(root, |mut slot| Slot::set_child(&mut slot, widget));
-        self.preview_shown = Some((tab_id, path.to_path_buf()));
+        }
         self.preview_focus = focusable.then_some(widget_id);
         self.tree.set_active(root, Some(path.to_path_buf()));
         if focusable {
@@ -157,6 +153,16 @@ impl App {
         let Some(widget) = self.preview_widget(&path) else {
             return false;
         };
+        self.mount_preview(root, widget, tab_id, path)
+    }
+
+    fn mount_preview(
+        &mut self,
+        root: &mut RenderRoot,
+        widget: NewWidget<dyn Widget>,
+        tab_id: Uuid,
+        path: PathBuf,
+    ) -> bool {
         let Some(chrome) = &self.chrome else {
             return false;
         };
