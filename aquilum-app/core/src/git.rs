@@ -169,6 +169,8 @@ fn run(root: &Path, args: &[&str], timeout: Duration) -> Result<String, String> 
         .arg(root)
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
+        // Callers match git's messages, so they must not be translated.
+        .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -591,6 +593,17 @@ mod tests {
         assert!(normalize_relative("../outside.md").is_err());
         assert!(normalize_relative("/tmp/x.md").is_err());
         assert!(normalize_relative("").is_err());
+    }
+
+    /// Fails on a system with a translated git when its messages are not forced
+    /// to English.
+    #[test]
+    fn history_of_a_repository_without_commits_is_empty() {
+        let Some(repo) = repo() else {
+            eprintln!("skipping: git is not available");
+            return;
+        };
+        assert_eq!(history(repo.path(), None, 10).unwrap(), Vec::new());
     }
 
     #[test]
