@@ -48,6 +48,11 @@ impl ItemButton {
         self
     }
 
+    #[cfg(test)]
+    pub fn is_active(&self) -> bool {
+        self.active
+    }
+
     pub fn set_active(this: &mut WidgetMut<'_, Self>, active: bool) {
         if this.widget.active != active {
             this.widget.active = active;

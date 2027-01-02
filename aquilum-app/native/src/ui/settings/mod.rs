@@ -61,6 +61,7 @@ pub struct SettingsDialog {
     pub close: WidgetId,
     pub close_sub: WidgetId,
     pub back: WidgetId,
+    pub(crate) back_slot: Handle<Slot>,
     pub title: Handle<Label>,
     pub panes: Handle<Panes>,
     pub list: Handle<ScrollArea<Flex>>,
@@ -108,7 +109,15 @@ impl SettingsDialog {
             }
         }
         self.screen = screen;
+        self.refresh_back(root, ctx.plugin_page.is_some());
         self.show_list(root, self.listing);
+    }
+
+    /// The pane header shows a back arrow when returning leads to a parent
+    /// page: either the compact navigation list or a plugin's list section.
+    pub fn refresh_back(&mut self, root: &mut RenderRoot, plugin_page: bool) {
+        let shown = self.screen.compact || plugin_page;
+        self.back_slot.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
     }
 
     pub fn is_close(&self, id: WidgetId) -> bool {
@@ -233,7 +242,7 @@ fn nav_column(
     ctx: &Context,
 ) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>, Vec<(WidgetId, String)>) {
     let height = nav_row_height(compact);
-    let plugin_page = ctx.plugin_page.as_deref();
+    let plugin_page = ctx.plugin_page.as_deref().filter(|_| !ctx.plugin_inline);
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
     let mut plugins = Vec::new();
@@ -339,22 +348,33 @@ fn card_with_mode(
     hits: &[Hit],
     windowed: bool,
 ) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
-    let close = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
+    let close = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.close")));
     let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
-    let title = NewWidget::new(text::heading(&section.label()));
+    let title = NewWidget::new(text::heading(&heading(
+        section,
+        ctx.plugin_scope,
+        ctx.plugin_page.as_deref(),
+        &ctx.installed_plugins,
+    )));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
-    let sub = header_with(title, Some(back), Some(close_sub));
+    let back_slot = Slot::shown(back, true);
+    let back_handle = Handle::of(&back_slot);
+    let sub = header_with(title, Some(back_slot), Some(close_sub));
     let top = header_with(
         NewWidget::new(text::heading(&t("settings.title"))),
-        None::<NewWidget<Flex>>,
         Some(close),
+        None::<NewWidget<Flex>>,
     );
-    let top: NewWidget<dyn Widget> = if windowed {
-        crate::ui::titlebar::DragArea::new(top).erased()
-    } else {
-        WindowDragArea::new(top).erased()
+    let draggable = |head: NewWidget<Flex>| -> NewWidget<dyn Widget> {
+        if windowed {
+            crate::ui::titlebar::DragArea::new(head).erased()
+        } else {
+            WindowDragArea::new(head).erased()
+        }
     };
+    let top = draggable(top);
+    let sub = draggable(sub);
 
     let ui_search::FilterBox { widget: filter, field: search_field, placeholder: search_placeholder, clear: search_clear, clear_slot: search_slot } =
         ui_search::filter_box(query, t("settings.search.placeholder"));
@@ -399,6 +419,7 @@ fn card_with_mode(
         close: close_id,
         close_sub: close_sub_id,
         back: back_id,
+        back_slot: back_handle,
         title: title_handle,
         panes: panes_handle,
         list: list_handle,
@@ -422,6 +443,25 @@ fn card_with_mode(
         confirm: None,
     };
     (NewWidget::new(card), finish)
+}
+
+/// Page heading for the detail pane header. Plugin list sections show the
+/// active plugin scope instead of the internal unified Plugins section name,
+/// and plugin pages show the plugin's own title.
+pub fn heading(section: Section, scope: schema::PluginScope, plugin_page: Option<&str>, plugins: &[crate::plugins::PluginInfo]) -> String {
+    if section == Section::Plugins {
+        if let Some(id) = plugin_page {
+            return plugins
+                .iter()
+                .find(|plugin| plugin.id == id)
+                .map_or_else(|| id.to_owned(), schema::plugin_title);
+        }
+        return match scope {
+            schema::PluginScope::Builtin => Section::BuiltinPlugins.label(),
+            schema::PluginScope::ThirdParty => Section::ThirdPartyPlugins.label(),
+        };
+    }
+    section.label()
 }
 
 /// Tab strips for a settings section: the third-party plugin list keeps its

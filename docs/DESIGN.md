@@ -166,6 +166,10 @@ widgets.
   that plugin's detail page with its overview, native
   intro and settings blocks (or registered settings) under breadcrumbs
   `Built-in › <plugin>`/`Available › <plugin>`. Global settings search skips
+  Pressing the Settings gear on a plugin row drills into that page inside the
+  current plugin-list section: the sidebar keeps the scope row active (the
+  plugin's sidebar card entry is not selected), the detail header gets a back
+  arrow, and breadcrumbs/back return to the list. Global settings search skips
   plugin-owned sections and the plugin-list rows; plugin pages keep their own
   settings search. The Built-in / Third-party scope is chosen only from the
   Settings navigation rows, so the Plugins pages do not render a duplicate
@@ -179,9 +183,13 @@ widgets.
   resizable OS window (filled by the settings card, no extra move-grip button
   in the header). Dragging the header moves the OS window anywhere, including
   outside the main Milly window and across monitors; resizing the window
-  reflows the two-column/compact panes live. The window header keeps the
-  title and one close button. The compact/full-page pane layout is reused
-  inside the same window. Reading view uses the Editor font,
+  reflows the two-column/compact panes live. In the wide two-column layout the
+  header is split on the shared header line: the sidebar header keeps
+  `Настройки` within the navigation column and the detail header shows the
+  active page title (plugin-scope list name on plugin lists, plugin name on
+  its page) with the close button within the detail column; both headers drag
+  the window. Compact mode keeps the back arrow, title and close button in the
+  detail header. Reading view uses the Editor font,
   line height and column width; the old Reading section is gone and the app has
   only the two shared font selectors (UI and Editor) plus the reader plugin's
   book font. Book progress is a Books plugin setting and the note progress
@@ -208,8 +216,8 @@ widgets.
   pane on compact screens). Each section page opens with the shared intro card
   (`schema::intro` + `layout::intro_widget`): a short localized description and
   up to two contextual quick actions bound like ordinary settings buttons.
-  Plugins use a `Built-in` / `Third-party` scope switch; third-party has
-  `Available` / `Advanced` tabs. `Built-in` lists user-facing built-in plugins
+  Plugin scope (`Built-in` / `Third-party`) is chosen from the Settings
+  navigation rows; third-party has `Available` / `Advanced` tabs. `Built-in` lists user-facing built-in plugins
   with state tags, an inline enable switch and a Settings button on enabled
   plugins that contribute settings. `Available` is one unified list of
   installed third-party and catalog plugins with state tags (enabled, disabled,

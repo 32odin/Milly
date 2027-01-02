@@ -1064,6 +1064,21 @@ fn builtin_daily_notes_settings_open_from_the_builtin_list() {
     });
     h.send(gear, crate::ui::widgets::Pressed);
     assert_eq!(h.app.plugin_page.as_deref(), Some("milly.daily-notes"));
+    assert!(h.app.plugin_inline, "the gear pushes the plugin page inside the built-in list section");
+    assert_eq!(h.section(), Some(Section::Plugins));
+    let is_active = |h: &Harness, id: masonry::core::WidgetId| {
+        h.root
+            .get_widget(id)
+            .and_then(|w| w.downcast::<crate::ui::widgets::ItemButton>())
+            .is_some_and(|w| w.inner().is_active())
+    };
+    assert!(is_active(&h, h.nav(Section::BuiltinPlugins)), "the Built-in plugins section stays selected");
+    let plugin_nav = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.plugin_nav.iter().find(|(_, id)| id == "milly.daily-notes").map(|(id, _)| *id),
+        _ => None,
+    }
+    .expect("daily notes entry in the sidebar plugin card");
+    assert!(!is_active(&h, plugin_nav), "the sidebar plugin card is not selected by the gear drill-in");
     let _ = h.root.redraw();
     let index = h
         .app

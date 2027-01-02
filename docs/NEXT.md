@@ -10,6 +10,19 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Settings header proportions and inline plugin drill-in (02.01.2027):**
+  in the wide Settings layout the header is split along the two panes: the
+  sidebar header carries `Настройки` within the navigation column while the
+  detail header shows the current page title (scope name for plugin lists,
+  plugin name for plugin pages) and the close button within the detail column;
+  both header parts drag the window. Pressing the gear on a plugin list row now
+  pushes the plugin page inside that list section: the sidebar stays on the
+  Built-in/Third-party plugins row (the plugin sidebar card entry is not
+  selected), the detail header gets a back arrow, the detail scroll resets to
+  the top, and back/breadcrumbs restore the list heading. Tests:
+  `builtin_daily_notes_settings_open_from_the_builtin_list`,
+  `wide_settings_keep_both_columns`, `dialogs::settings` 29, plugins 57,
+  `ui::lint` 5 green.
 - [x] **Remove duplicate plugin scope tabs (02.01.2027):** the Plugins pages no
   longer show the Built-in / Third-party segmented switch above content because
   the Settings navigation rows already choose the scope (`Setter::PluginScope`

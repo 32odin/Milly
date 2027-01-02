@@ -101,6 +101,11 @@ fn wide_settings_keep_both_columns() {
     assert_eq!((panes.x0, panes.y0, panes.x1, panes.y1), (50.0, 45.0, 950.0, 555.0), "карточка по центру, как раньше");
     assert_eq!((list.width(), content.x0), (size::SETTINGS_NAV_WIDTH, list.x1 + size::BORDER_1));
     assert_eq!(bounds(&h, h.nav(Section::Editor)).height(), size::SIZE_32);
+    let close = bounds(&h, d.close);
+    assert!(close.x0 >= list.x0 && close.x1 <= list.x1, "the sidebar header stays within the navigation column");
+    let detail_close = bounds(&h, d.close_sub);
+    assert!(detail_close.x0 >= content.x0 && detail_close.x1 <= content.x1, "the detail header close stays in the detail column");
+    assert!((close.center().y - detail_close.center().y).abs() <= 1.0, "both headers share one line");
     h.open_section(Section::Editor);
     assert_eq!((h.section(), shown(&h)), (Some(Section::Editor), BOTH));
     back(&mut h);

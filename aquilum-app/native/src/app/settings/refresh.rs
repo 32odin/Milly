@@ -76,6 +76,7 @@ impl App {
         self.shortcut_capture = None;
         self.shortcut_pending = None;
         self.plugin_page = None;
+        self.plugin_inline = false;
         self.plugin_scope = explicit_scope.unwrap_or_default();
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
@@ -90,10 +91,12 @@ impl App {
         for (nav, _) in &dialog.plugin_nav {
             root.edit_widget(*nav, |mut w| ItemButton::set_active(&mut w.downcast(), false));
         }
-        dialog.title.edit(root, |mut title| Label::set_text(&mut title, &target.label()));
+        let label = settings::heading(target, self.plugin_scope, None, &self.installed_plugins);
+        dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
         dialog.section = target;
         dialog.copied = None;
         dialog.trash_page = 0;
+        dialog.refresh_back(root, false);
         self.interface.set_settings_section(target.key());
         self.render_settings_section(root, dialog, target);
     }
@@ -133,10 +136,12 @@ impl App {
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(section, copied, page);
         let (content, bindings) = settings::content(&config, &ctx, section);
+        let plugin_page = self.plugin_page.is_some();
         let Some(Popup::Settings { dialog, .. }) = &mut self.popup else { return };
         let travel = travels(root, &dialog.bindings);
         dialog.bindings = bindings;
         dialog.content.edit(root, |mut area| ScrollArea::set_child(&mut area, content));
+        dialog.refresh_back(root, plugin_page);
         resume_travels(root, &dialog.bindings, &travel);
         self.refocus(root);
     }

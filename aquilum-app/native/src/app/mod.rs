@@ -311,6 +311,7 @@ pub struct App {
     /// Snapshot for Settings → Plugins, including disabled and broken packs.
     installed_plugins: Vec<crate::plugins::PluginInfo>,
     plugin_page: Option<String>,
+    plugin_inline: bool,
     plugin_scope: crate::ui::settings::schema::PluginScope,
     plugin_tab: crate::ui::settings::schema::PluginTab,
     plugin_search: String,

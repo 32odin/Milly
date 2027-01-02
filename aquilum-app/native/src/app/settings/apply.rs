@@ -316,20 +316,34 @@ impl App {
                 Effect::Content
             }
             Action::PluginOpen(id) => {
-                let name = self.installed_plugins.iter().find(|plugin| plugin.id == id).map_or_else(|| id.clone(), |plugin| schema::plugin_title(plugin));
+                let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == id).cloned();
+                let name = plugin.map_or_else(|| id.clone(), |plugin| schema::plugin_title(&plugin));
                 self.plugin_page = Some(id);
+                self.plugin_inline = true;
                 self.plugin_search.clear();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
+                Self::mark_plugin_scope_nav(root, dialog, None, self.plugin_scope);
                 dialog.show_list(root, false);
+                dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
+                dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
                 Effect::Content
             }
             Action::PluginBack => {
                 self.plugin_page = None;
+                self.plugin_inline = false;
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
-                let label = dialog.section.label();
+                let label = crate::ui::settings::heading(
+                    dialog.section,
+                    self.plugin_scope,
+                    None,
+                    &self.installed_plugins,
+                );
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
+                Self::mark_plugin_scope_nav(root, dialog, None, self.plugin_scope);
                 dialog.show_list(root, false);
+                dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
+                dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
                 Effect::Content
             }
             Action::PluginSecretSave(index) => {
@@ -574,6 +588,7 @@ impl App {
                 }
                 self.plugin_tab = tab;
                 self.plugin_page = None;
+                self.plugin_inline = false;
                 self.plugin_search.clear();
                 Effect::Content
             }

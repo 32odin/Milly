@@ -29,7 +29,7 @@ impl Pane {
 
     fn shown(self) -> [bool; 5] {
         match self {
-            Pane::Both => [true, false, true, true, true],
+            Pane::Both => [true, true, true, true, true],
             Pane::List => [true, false, true, false, false],
             Pane::Detail => [false, true, false, false, true],
         }
@@ -86,20 +86,41 @@ impl Widget for Panes {
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {
         let room = inside(size, if self.pane == Pane::Both { Insets::ZERO } else { self.insets });
         let [top, sub, list, rule, detail] = &mut self.pods;
-        let head = if self.pane == Pane::Detail { sub } else { top };
-        let height = ctx.compute_length(head, LenReq::MaxContent.into(), room.size().into(), Axis::Vertical, Some(Length::px(room.width()))).get();
-        let line = (room.y0 + height).min(room.y1);
-        place(ctx, head, Rect { y1: line, ..room });
-        let body = Rect { y0: line, ..room };
         match self.pane {
             Pane::Both => {
-                let edge = body.x0 + size::SETTINGS_NAV_WIDTH;
+                let edge = room.x0 + size::SETTINGS_NAV_WIDTH;
+                let left = Rect { x1: edge, ..room };
+                let right = Rect { x0: edge + size::BORDER_1, ..room };
+                let top_h = ctx
+                    .compute_length(top, LenReq::MaxContent.into(), left.size().into(), Axis::Vertical, Some(Length::px(left.width())))
+                    .get();
+                let sub_h = ctx
+                    .compute_length(sub, LenReq::MaxContent.into(), right.size().into(), Axis::Vertical, Some(Length::px(right.width())))
+                    .get();
+                let line = (room.y0 + top_h.max(sub_h)).min(room.y1);
+                place(ctx, top, Rect { y1: line, ..left });
+                place(ctx, sub, Rect { y1: line, ..right });
+                let body = Rect { y0: line, ..room };
                 place(ctx, list, Rect { x1: edge, ..body });
                 place(ctx, rule, Rect { x0: edge, x1: edge + size::BORDER_1, ..body });
                 place(ctx, detail, Rect { x0: edge + size::BORDER_1, ..body });
             }
-            Pane::List => place(ctx, list, body),
-            Pane::Detail => place(ctx, detail, body),
+            Pane::List => {
+                let height = ctx
+                    .compute_length(top, LenReq::MaxContent.into(), room.size().into(), Axis::Vertical, Some(Length::px(room.width())))
+                    .get();
+                let line = (room.y0 + height).min(room.y1);
+                place(ctx, top, Rect { y1: line, ..room });
+                place(ctx, list, Rect { y0: line, ..room });
+            }
+            Pane::Detail => {
+                let height = ctx
+                    .compute_length(sub, LenReq::MaxContent.into(), room.size().into(), Axis::Vertical, Some(Length::px(room.width())))
+                    .get();
+                let line = (room.y0 + height).min(room.y1);
+                place(ctx, sub, Rect { y1: line, ..room });
+                place(ctx, detail, Rect { y0: line, ..room });
+            }
         }
     }
 

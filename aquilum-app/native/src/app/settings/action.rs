@@ -6,7 +6,7 @@ use super::bindings::same_setter;
 use super::{App, Effect, OpenMenu, Outcome, Popup};
 use crate::ui::dialog::DialogAnswer;
 use crate::ui::menu::{Menu, MenuChoice};
-use crate::ui::settings::Binding;
+use crate::ui::settings::{Binding, SettingsDialog};
 use crate::ui::settings::controls::{Changed, DropdownButton, Picked};
 use crate::ui::settings::schema::{Action, ConfirmKind, Value};
 use crate::ui::widgets::Pressed;
@@ -24,6 +24,28 @@ impl App {
         self.shortcut_capture = None;
         self.shortcut_pending = None;
         self.dictation.watch(false);
+    }
+
+    pub(super) fn mark_plugin_scope_nav(
+        root: &mut RenderRoot,
+        dialog: &SettingsDialog,
+        plugin_page: Option<&str>,
+        scope: crate::ui::settings::schema::PluginScope,
+    ) {
+        use crate::ui::settings::schema::PluginScope;
+        for &(nav, item) in &dialog.nav {
+            let active = match item {
+                crate::ui::settings::schema::Section::BuiltinPlugins => scope == PluginScope::Builtin,
+                crate::ui::settings::schema::Section::ThirdPartyPlugins => scope == PluginScope::ThirdParty,
+                _ => false,
+            };
+            root.edit_widget(nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), active));
+        }
+        for (nav, candidate) in &dialog.plugin_nav {
+            root.edit_widget(*nav, |mut w| {
+                crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), plugin_page == Some(candidate.as_str()))
+            });
+        }
     }
 
     pub(in crate::app) fn on_settings_action(&mut self, root: &mut RenderRoot, id: WidgetId, action: &ErasedAction) -> Outcome {
@@ -253,20 +275,18 @@ impl App {
                 }
                 let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == plugin_id).cloned();
                 let builtin = plugin.as_ref().is_some_and(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn);
-                self.plugin_scope = if builtin { crate::ui::settings::schema::PluginScope::Builtin } else { crate::ui::settings::schema::PluginScope::ThirdParty };
+                let scope = if builtin { crate::ui::settings::schema::PluginScope::Builtin } else { crate::ui::settings::schema::PluginScope::ThirdParty };
+                self.plugin_scope = scope;
                 self.plugin_page = Some(plugin_id.clone());
+                self.plugin_inline = false;
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
                 let name = plugin.map_or_else(|| plugin_id.clone(), |plugin| crate::ui::settings::schema::plugin_title(&plugin));
-                for &(nav, item) in &dialog.nav {
-                    root.edit_widget(nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), item == crate::ui::settings::schema::Section::Plugins));
-                }
-                for (nav, candidate) in &dialog.plugin_nav {
-                    root.edit_widget(*nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), candidate == &plugin_id));
-                }
                 dialog.section = crate::ui::settings::schema::Section::Plugins;
                 dialog.title.edit(root, |mut title| crate::ui::widgets::Label::set_text(&mut title, &name));
+                Self::mark_plugin_scope_nav(root, &dialog, Some(&plugin_id), scope);
                 dialog.show_list(root, false);
+                dialog.refresh_back(root, true);
                 self.render_settings_section(root, &mut dialog, crate::ui::settings::schema::Section::Plugins);
                 self.popup = Some(Popup::Settings { dialog, menu: None });
                 return Outcome::default();
