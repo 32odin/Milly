@@ -4623,7 +4623,7 @@ fn paint_fishbone(canvas: &mut Canvas, fishbone: &FishboneLayout, source: &milly
     }
 }
 
-fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
+fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout, source: &milly_mermaid::SourceMap) {
     for link in &tree.links {
         if link.points.len() < 2 {
             continue;
@@ -4635,8 +4635,21 @@ fn paint_tree(canvas: &mut Canvas, tree: &TreeLayout) {
             Some(Pen::new(Tone::Border, tree.line_thickness).softened()),
         );
     }
-    for item in &tree.items {
+    for (index, item) in tree.items.iter().enumerate() {
         let mid = item.y + item.h / 2.0;
+        if let Some(&line) = source.items.get(index) {
+            let rect = masonry::kurbo::Rect::new(
+                item.x - size::GAP_LG,
+                item.y,
+                item.x + item.w + size::GAP_LG,
+                item.y + item.h,
+            );
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::CHIP_RADIUS)),
+            );
+        }
         if item.highlight {
             let rect = masonry::kurbo::Rect::new(
                 item.x - size::GAP_LG,
@@ -4752,7 +4765,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     let mut canvas = Canvas::new(available - super::super::panel::PAD * 2.0);
     if let Some(model) = &laid.model {
         match model {
-            FamilyLayout::Tree(tree) => paint_tree(&mut canvas, tree),
+            FamilyLayout::Tree(tree) => paint_tree(&mut canvas, tree, &source_map),
             FamilyLayout::Fishbone(fishbone) => paint_fishbone(&mut canvas, fishbone, &source_map),
             FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn, &source_map),
             FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley, &source_map),

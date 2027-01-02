@@ -1389,6 +1389,9 @@ pub struct SourceMap {
 /// line tracking return an empty map.
 pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     let mut map = SourceMap::default();
+    if let Some(scene) = parse_tree_view_map(source, Some(&mut map)) {
+        return Some((scene, map));
+    }
     if let Some(scene) = parse_flowchart(source, &mut map) {
         return Some((scene, map));
     }
@@ -1750,6 +1753,10 @@ fn parse_flowchart(source: &str, map: &mut SourceMap) -> Option<Scene> {
 }
 
 fn parse_tree_view(source: &str) -> Option<Scene> {
+    parse_tree_view_map(source, None)
+}
+
+fn parse_tree_view_map(source: &str, mut source_map: Option<&mut SourceMap>) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut config = TreeConfig::default();
@@ -1786,9 +1793,10 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
             .get("showIcons")
             .is_some_and(|value| value.eq_ignore_ascii_case("true"));
     let mut directives = Vec::new();
-    let mut raw_rows: Vec<String> = Vec::new();
+    let mut raw_rows: Vec<(usize, String)> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let expanded = line.replace('\t', "    ");
         let trimmed = expanded.trim();
         if trimmed.is_empty() {
@@ -1824,16 +1832,16 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
             }
             continue;
         }
-        raw_rows.push(expanded.trim_end().to_owned());
+        raw_rows.push((line_no, expanded.trim_end().to_owned()));
     }
     let boxed = raw_rows
         .iter()
-        .any(|line| line.chars().any(|ch| matches!(ch, '├' | '└' | '┣' | '┗')));
-    let mut rows: Vec<(usize, String)> = Vec::new();
+        .any(|(_, line)| line.chars().any(|ch| matches!(ch, '├' | '└' | '┣' | '┗')));
+    let mut rows: Vec<(usize, String, usize)> = Vec::new();
     if boxed {
         let prefixes: Vec<usize> = raw_rows
             .iter()
-            .filter_map(|line| {
+            .filter_map(|(_, line)| {
                 line.char_indices()
                     .find(|(_, ch)| matches!(ch, '├' | '└' | '┣' | '┗'))
                     .map(|(at, _)| line[..at].chars().count())
@@ -1845,7 +1853,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
             .filter(|&prefix| prefix > 0)
             .fold(0usize, gcd)
             .max(1);
-        for line in &raw_rows {
+        for (line_no, line) in &raw_rows {
             let Some((at, _)) = line
                 .char_indices()
                 .find(|(_, ch)| matches!(ch, '├' | '└' | '┣' | '┗'))
@@ -1857,12 +1865,12 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
                 .trim_start_matches(['├', '└', '┣', '┗'])
                 .trim_start_matches(['─', '━'])
                 .trim_start();
-            rows.push((depth, rest.to_owned()));
+            rows.push((depth, rest.to_owned(), *line_no));
         }
     } else {
         let indents: Vec<usize> = raw_rows
             .iter()
-            .map(|line| line.chars().take_while(|ch| *ch == ' ').count())
+            .map(|(_, line)| line.chars().take_while(|ch| *ch == ' ').count())
             .collect();
         let base = indents.iter().copied().min().unwrap_or(0);
         let unit = indents
@@ -1871,17 +1879,19 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
             .filter(|&diff| diff > 0)
             .fold(0usize, gcd)
             .max(1);
-        for (line, indent) in raw_rows.iter().zip(indents) {
+        for ((line_no, line), indent) in raw_rows.iter().zip(indents) {
             let depth = (indent.saturating_sub(base) + unit / 2) / unit;
-            rows.push((depth, line.trim_start().to_owned()));
+            rows.push((depth, line.trim_start().to_owned(), *line_no));
         }
     }
     let mut items = Vec::new();
-    for (depth, content) in rows {
+    let mut item_lines = Vec::new();
+    for (depth, content, line_no) in rows {
         let (label, description, raw_icon, classes) = parse_tree_annotations(&content);
         if label.is_empty() {
             continue;
         }
+        item_lines.push(line_no);
         let directory = label.ends_with('/');
         let icon = match raw_icon.as_deref() {
             Some(name) if name.is_empty() || name.eq_ignore_ascii_case("none") => None,
@@ -1905,6 +1915,9 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
             classes,
             directory,
         });
+    }
+    if let Some(map) = source_map {
+        map.items = item_lines;
     }
     Some(Scene {
         family: "treeview".to_owned(),
@@ -3512,6 +3525,14 @@ mod tests {
         assert_eq!(map.nodes.get("a"), Some(&3));
         assert_eq!(map.nodes.get("b"), Some(&3));
         assert_eq!(map.edges, vec![5]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_treeview_lines() {
+        let (tree, map) =
+            parse_with_source("treeview-beta\n    src/\n        main.rs\n").expect("treeview");
+        assert_eq!(tree.family, "treeview");
+        assert_eq!(map.items, vec![1, 2]);
     }
 
     #[test]
