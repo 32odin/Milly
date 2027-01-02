@@ -12,7 +12,7 @@ pub fn is_keyword(word: &str) -> bool {
 }
 
 pub fn expression(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
-    or_level(cursor)
+    cursor.nested(or_level)
 }
 
 fn or_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
@@ -21,6 +21,7 @@ fn or_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
         if !cursor.take_symbol(Symbol::PipePipe) && !cursor.take_word("or") {
             return Ok(left);
         }
+        cursor.operator()?;
         left = binary(BinaryOp::Or, left, and_level(cursor)?);
     }
 }
@@ -31,6 +32,7 @@ fn and_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
         if !cursor.take_symbol(Symbol::AmpAmp) && !cursor.take_word("and") {
             return Ok(left);
         }
+        cursor.operator()?;
         left = binary(BinaryOp::And, left, compare_level(cursor)?);
     }
 }
@@ -65,6 +67,7 @@ fn additive_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
         } else {
             return Ok(left);
         };
+        cursor.operator()?;
         left = binary(operator, left, multiplicative_level(cursor)?);
     }
 }
@@ -81,16 +84,17 @@ fn multiplicative_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
         } else {
             return Ok(left);
         };
+        cursor.operator()?;
         left = binary(operator, left, unary_level(cursor)?);
     }
 }
 
 fn unary_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
     if cursor.take_symbol(Symbol::Bang) || cursor.take_word("not") {
-        return Ok(unary(UnaryOp::Not, unary_level(cursor)?));
+        return Ok(unary(UnaryOp::Not, cursor.nested(unary_level)?));
     }
     if cursor.take_symbol(Symbol::Minus) {
-        return Ok(unary(UnaryOp::Negate, unary_level(cursor)?));
+        return Ok(unary(UnaryOp::Negate, cursor.nested(unary_level)?));
     }
     postfix_level(cursor)
 }
@@ -103,6 +107,7 @@ fn postfix_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
                 Some(Piece::Word(name)) => name.clone(),
                 _ => return Err("После точки ожидается имя поля".to_owned()),
             };
+            cursor.operator()?;
             base = Expr::Property {
                 base: Box::new(base),
                 name,
@@ -112,6 +117,7 @@ fn postfix_level(cursor: &mut Cursor<'_>) -> Result<Expr, String> {
         if cursor.take_symbol(Symbol::OpenBracket) {
             let index = expression(cursor)?;
             cursor.expect_symbol(Symbol::CloseBracket, "закрывающая «]»")?;
+            cursor.operator()?;
             base = Expr::Index {
                 base: Box::new(base),
                 index: Box::new(index),

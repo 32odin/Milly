@@ -19,10 +19,18 @@ pub fn parse(text: &str) -> Result<Query, String> {
     Ok(parsed)
 }
 
+/// Brackets, negations and lambdas inside each other. Every level is a few
+/// stack frames, so a longer chain could overflow the stack.
+const MAX_NESTING: usize = 64;
+/// Operators in one query: a chain of them is a tree of the same depth.
+const MAX_OPERATORS: usize = 500;
+
 pub struct Cursor<'a> {
     text: &'a str,
     tokens: &'a [Token],
     position: usize,
+    nesting: usize,
+    operators: usize,
 }
 
 impl<'a> Cursor<'a> {
@@ -31,7 +39,29 @@ impl<'a> Cursor<'a> {
             text,
             tokens,
             position: 0,
+            nesting: 0,
+            operators: 0,
         }
+    }
+
+    /// Parse one more level of nesting, or fail when the query is too deep.
+    pub fn nested<T>(&mut self, parse: impl FnOnce(&mut Self) -> Result<T, String>) -> Result<T, String> {
+        if self.nesting == MAX_NESTING {
+            return Err("Слишком глубокая вложенность в запросе".to_owned());
+        }
+        self.nesting += 1;
+        let parsed = parse(self);
+        self.nesting -= 1;
+        parsed
+    }
+
+    /// Count an operator that makes the parsed tree one level deeper.
+    pub fn operator(&mut self) -> Result<(), String> {
+        self.operators += 1;
+        if self.operators > MAX_OPERATORS {
+            return Err("Слишком много операторов в запросе".to_owned());
+        }
+        Ok(())
     }
 
     pub fn mark(&self) -> usize {

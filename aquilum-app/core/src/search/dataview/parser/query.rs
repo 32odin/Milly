@@ -220,6 +220,7 @@ fn source_expression(cursor: &mut Cursor<'_>) -> Result<Source, String> {
         if !cursor.take_word("or") && !cursor.take_symbol(Symbol::PipePipe) {
             return Ok(left);
         }
+        cursor.operator()?;
         left = Source::Or(Box::new(left), Box::new(source_and(cursor)?));
     }
 }
@@ -230,6 +231,7 @@ fn source_and(cursor: &mut Cursor<'_>) -> Result<Source, String> {
         if !cursor.take_word("and") && !cursor.take_symbol(Symbol::AmpAmp) {
             return Ok(left);
         }
+        cursor.operator()?;
         left = Source::And(Box::new(left), Box::new(source_atom(cursor)?));
     }
 }
@@ -239,10 +241,10 @@ fn source_atom(cursor: &mut Cursor<'_>) -> Result<Source, String> {
         || cursor.take_symbol(Symbol::Minus)
         || cursor.take_word("not")
     {
-        return Ok(Source::Not(Box::new(source_atom(cursor)?)));
+        return Ok(Source::Not(Box::new(cursor.nested(source_atom)?)));
     }
     if cursor.take_symbol(Symbol::OpenParen) {
-        let inner = source_expression(cursor)?;
+        let inner = cursor.nested(source_expression)?;
         cursor.expect_symbol(Symbol::CloseParen, "закрывающая «)»")?;
         return Ok(inner);
     }
@@ -279,6 +281,24 @@ mod tests {
 link(file.link, title) AS "Ссылающиеся заметки"
 FROM [[📖 5 пороков команды]]
 SORT file.ctime DESC"#;
+
+    #[test]
+    fn an_endlessly_nested_query_is_an_error_not_a_crash() {
+        let many = 100_000;
+        for query in [
+            format!("LIST WHERE {}1{}", "(".repeat(many), ")".repeat(many)),
+            format!("LIST WHERE {}true", "!".repeat(many)),
+            format!("LIST WHERE 1{}", "+1".repeat(many)),
+            format!("LIST WHERE a{}", ".b".repeat(many)),
+            format!("LIST WHERE {}1", "x => ".repeat(many)),
+            format!("LIST FROM {}#a", "-".repeat(many)),
+            format!("LIST FROM {}#a", "(".repeat(many)),
+            format!("LIST FROM #a{}", " or #a".repeat(many)),
+        ] {
+            assert!(parse(&query).is_err(), "{}", &query[..24]);
+        }
+        assert!(parse(&format!("LIST WHERE {}1{}", "(".repeat(20), ")".repeat(20))).is_ok());
+    }
 
     #[test]
     fn reads_the_backlinks_query_whole() {

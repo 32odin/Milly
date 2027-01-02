@@ -761,7 +761,7 @@ pub(crate) fn parse(source: &str) -> Option<Filter> {
 
 pub(crate) fn parse_expr(source: &str) -> Option<Expr> {
     let tokens = tokens(source)?;
-    let mut parser = Parser { tokens, at: 0 };
+    let mut parser = Parser { tokens, at: 0, nesting: 0, operators: 0 };
     let expr = parser.or()?;
     (parser.at == parser.tokens.len()).then_some(expr)
 }
@@ -872,9 +872,17 @@ fn number(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, first: char) -> 
     text.parse().ok()
 }
 
+/// Brackets and negations inside each other; a longer chain could overflow the
+/// stack.
+const MAX_NESTING: usize = 64;
+/// Operators in one expression: a chain of them is a tree of the same depth.
+const MAX_OPERATORS: usize = 500;
+
 struct Parser {
     tokens: Vec<Token>,
     at: usize,
+    nesting: usize,
+    operators: usize,
 }
 
 impl Parser {
@@ -888,10 +896,27 @@ impl Parser {
         token
     }
 
+    fn nested(&mut self, parse: impl FnOnce(&mut Self) -> Option<Expr>) -> Option<Expr> {
+        if self.nesting == MAX_NESTING {
+            return None;
+        }
+        self.nesting += 1;
+        let parsed = parse(self);
+        self.nesting -= 1;
+        parsed
+    }
+
+    /// Count an operator that makes the parsed tree one level deeper.
+    fn operator(&mut self) -> Option<()> {
+        self.operators += 1;
+        (self.operators <= MAX_OPERATORS).then_some(())
+    }
+
     fn or(&mut self) -> Option<Expr> {
         let mut left = self.and()?;
         while matches!(self.peek(), Some(Token::Or)) {
             self.next();
+            self.operator()?;
             left = Expr::Or(Box::new(left), Box::new(self.and()?));
         }
         Some(left)
@@ -901,6 +926,7 @@ impl Parser {
         let mut left = self.not()?;
         while matches!(self.peek(), Some(Token::And)) {
             self.next();
+            self.operator()?;
             left = Expr::And(Box::new(left), Box::new(self.not()?));
         }
         Some(left)
@@ -909,7 +935,7 @@ impl Parser {
     fn not(&mut self) -> Option<Expr> {
         if matches!(self.peek(), Some(Token::Not)) {
             self.next();
-            return Some(Expr::Not(Box::new(self.not()?)));
+            return Some(Expr::Not(Box::new(self.nested(Self::not)?)));
         }
         self.comparison()
     }
@@ -938,6 +964,7 @@ impl Parser {
                 _ => break,
             };
             self.next();
+            self.operator()?;
             left = Expr::Arith(Box::new(left), op, Box::new(self.multiplicative()?));
         }
         Some(left)
@@ -953,6 +980,7 @@ impl Parser {
                 _ => break,
             };
             self.next();
+            self.operator()?;
             left = Expr::Arith(Box::new(left), op, Box::new(self.unary()?));
         }
         Some(left)
@@ -961,11 +989,11 @@ impl Parser {
     fn unary(&mut self) -> Option<Expr> {
         if matches!(self.peek(), Some(Token::Minus)) {
             self.next();
-            return Some(Expr::Neg(Box::new(self.unary()?)));
+            return Some(Expr::Neg(Box::new(self.nested(Self::unary)?)));
         }
         if matches!(self.peek(), Some(Token::Plus)) {
             self.next();
-            return self.unary();
+            return self.nested(Self::unary);
         }
         self.primary().map(Expr::Value)
     }
@@ -981,7 +1009,7 @@ impl Parser {
                     let mut args = Vec::new();
                     if !matches!(self.peek(), Some(Token::RParen)) {
                         loop {
-                            args.push(self.or()?);
+                            args.push(self.nested(Self::or)?);
                             if matches!(self.peek(), Some(Token::Comma)) {
                                 self.next();
                             } else {
@@ -995,7 +1023,7 @@ impl Parser {
                 }
             }
             Token::LParen => {
-                let expr = self.or()?;
+                let expr = self.nested(Self::or)?;
                 (self.next() == Some(Token::RParen)).then(|| ValueExpr::Expr(Box::new(expr)))
             }
             _ => None,
@@ -1007,6 +1035,23 @@ impl Parser {
 mod tests {
     use super::*;
     use milly_api::{FieldValue, NoteField};
+
+    #[test]
+    fn an_endlessly_nested_expression_is_rejected_not_a_crash() {
+        let many = 100_000;
+        for source in [
+            format!("{}1{}", "(".repeat(many), ")".repeat(many)),
+            format!("{}1", "-".repeat(many)),
+            format!("{}1", "+".repeat(many)),
+            format!("1{}", "+1".repeat(many)),
+            format!("{}true", "!".repeat(many)),
+            format!("true{}", " && true".repeat(many)),
+            format!("{}1{}", "f(".repeat(many), ")".repeat(many)),
+        ] {
+            assert!(parse_expr(&source).is_none(), "{}", &source[..8]);
+        }
+        assert!(parse_expr(&format!("{}1{}", "(".repeat(20), ")".repeat(20))).is_some());
+    }
 
     fn note(fields: Vec<(&str, FieldValue)>) -> NoteEntry {
         NoteEntry {

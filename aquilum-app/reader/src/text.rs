@@ -95,7 +95,26 @@ pub fn parse_xml(text: &str) -> Option<roxmltree::Document<'_>> {
         allow_dtd: true,
         ..roxmltree::ParsingOptions::default()
     };
-    roxmltree::Document::parse_with_options(text, options).ok()
+    roxmltree::Document::parse_with_options(text, options)
+        .ok()
+        .filter(|document| !too_deep(document))
+}
+
+/// Elements inside each other. The readers walk the tree recursively, and a
+/// damaged or hostile book could overflow the stack.
+const MAX_DEPTH: u16 = 256;
+
+fn too_deep(document: &roxmltree::Document<'_>) -> bool {
+    let mut depths: Vec<u16> = Vec::new();
+    for node in document.descendants() {
+        let depth = node.parent().map_or(0, |parent| depths[parent.id().get_usize()] + 1);
+        if depth > MAX_DEPTH {
+            return true;
+        }
+        depths.resize(node.id().get_usize() + 1, 0);
+        depths[node.id().get_usize()] = depth;
+    }
+    false
 }
 
 pub fn numeric_entities(text: &str) -> String {
@@ -104,4 +123,16 @@ pub fn numeric_entities(text: &str) -> String {
         out = out.replace(&format!("&{name};"), &format!("&#{code};"));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_book_with_endless_nesting_is_refused() {
+        let nested = |levels: usize| format!("{}x{}", "<b>".repeat(levels), "</b>".repeat(levels));
+        assert!(parse_xml(&nested(100)).is_some());
+        assert!(parse_xml(&nested(50_000)).is_none());
+    }
 }

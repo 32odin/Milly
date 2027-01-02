@@ -894,6 +894,11 @@ fn placement_of(placement: Option<&str>) -> mlua::Result<Placement> {
 }
 
 fn view_body(table: &Table) -> mlua::Result<ViewBody> {
+    nested_body(table, 0)
+}
+
+fn nested_body(table: &Table, depth: usize) -> mlua::Result<ViewBody> {
+    check_nesting(depth)?;
     if let Some(text) = table.get::<Option<String>>("text")? {
         return Ok(ViewBody::Text(text));
     }
@@ -906,7 +911,7 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
     if let Some(row) = table.get::<Option<Table>>("row")? {
         let mut items = Vec::new();
         for item in row.sequence_values::<Table>() {
-            items.push(view_body(&item?)?);
+            items.push(nested_body(&item?, depth + 1)?);
         }
         return Ok(ViewBody::Row(items));
     }
@@ -919,7 +924,7 @@ fn view_body(table: &Table) -> mlua::Result<ViewBody> {
 /// `{ { rect = { x, y, w, h, radius, fill, stroke, stroke_width } }, ... }`.
 fn scene_from_table(table: &Table, pack: &Path) -> mlua::Result<Scene> {
     let mut scene = Scene::new();
-    scene.items = scene_items(table, pack)?;
+    scene.items = scene_items(table, pack, 0)?;
     if let Some(hits) = table.get::<Option<Table>>("hits")? {
         for hit in hits.sequence_values::<Table>() {
             let hit = hit?;
@@ -937,7 +942,19 @@ fn scene_from_table(table: &Table, pack: &Path) -> mlua::Result<Scene> {
     Ok(scene)
 }
 
-fn scene_items(table: &Table, pack: &Path) -> mlua::Result<Vec<SceneItem>> {
+/// Groups and rows inside each other. A table may contain itself, which would
+/// otherwise never end.
+const MAX_NESTING: usize = 32;
+
+fn check_nesting(depth: usize) -> mlua::Result<()> {
+    if depth > MAX_NESTING {
+        return Err(mlua::Error::runtime("items are nested too deeply"));
+    }
+    Ok(())
+}
+
+fn scene_items(table: &Table, pack: &Path, depth: usize) -> mlua::Result<Vec<SceneItem>> {
+    check_nesting(depth)?;
     let mut items = Vec::new();
     for item in table.sequence_values::<Table>() {
         let item = item?;
@@ -968,7 +985,7 @@ fn scene_items(table: &Table, pack: &Path) -> mlua::Result<Vec<SceneItem>> {
             let Some(items_table) = group.get::<Option<Table>>("items")? else {
                 return Err(mlua::Error::runtime("group needs `items`"));
             };
-            items.push(SceneItem::Group { transform, clip, items: scene_items(&items_table, pack)? });
+            items.push(SceneItem::Group { transform, clip, items: scene_items(&items_table, pack, depth + 1)? });
             continue;
         }
         if let Some(rect) = item.get::<Option<Table>>("rect")? {
@@ -2346,6 +2363,18 @@ mod tests {
             item,
             SceneItem::Text { spans, .. } if spans.iter().any(|span| span.text == "Books|a|true")
         )));
+    }
+
+    #[test]
+    fn a_table_that_contains_itself_is_an_error() {
+        let lua = Lua::new();
+        let scene: Table = lua
+            .load("local items = {} items[1] = { group = { items = items } } return items")
+            .eval()
+            .unwrap();
+        assert!(scene_items(&scene, Path::new("."), 0).is_err());
+        let body: Table = lua.load("local body = { row = {} } body.row[1] = body return body").eval().unwrap();
+        assert!(view_body(&body).is_err());
     }
 
     #[test]
