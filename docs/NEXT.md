@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Complete the visible vault file whitelist (03.01.2027):** the file tree
+  now recognizes the `.markdown` alias as a note (displayed without the
+  extension) and lists the book formats `azw`/`prc` alongside `pdf`, `epub`,
+  `mobi`, `azw3`, `fb2`, `txt`, media, `.base` and `.canvas`. Hidden/service
+  folders such as `.milly` stay hidden. Tests:
+  `workspace_filters_and_sorts_entries`,
+  `base_and_canvas_files_are_listed_in_the_tree_and_open_as_previews`.
 - [x] **Show `.base` and `.canvas` files in the file tree (03.01.2027):**
   `read_directory_impl` now lists plugin-rendered vault formats alongside
   Markdown notes and attachments, so `Bases/`, `Canvas/` and

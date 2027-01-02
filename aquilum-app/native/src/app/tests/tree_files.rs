@@ -57,13 +57,15 @@ fn base_and_canvas_files_are_listed_in_the_tree_and_open_as_previews() {
     let mut h = Harness::new();
     let base = h.vault.path().join("Projects.base");
     let canvas = h.vault.path().join("Board.canvas");
+    let guide = h.vault.path().join("Guide.markdown");
+    std::fs::write(&guide, "# Guide\n").unwrap();
     std::fs::write(&base, "filters: 'file.hasTag(\"project\")'\nviews:\n  - type: table\n").unwrap();
     std::fs::write(
         &canvas,
         r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":120,"height":60,"text":"Milly"}],"edges":[]}"#,
     )
     .unwrap();
-    h.app.tree.paths_changed(&mut h.root, &[base.clone(), canvas.clone()]);
+    h.app.tree.paths_changed(&mut h.root, &[base.clone(), canvas.clone(), guide.clone()]);
     let _ = h.root.redraw();
     let open_row = |h: &mut Harness, name: &str, path: &std::path::Path| {
         h.app.tree.reveal(&mut h.root, path);
@@ -80,6 +82,9 @@ fn base_and_canvas_files_are_listed_in_the_tree_and_open_as_previews() {
     assert!(h.app.popup.is_none(), "a canvas opens in the editor area, not in a modal");
     assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
     assert_eq!(h.app.page(), crate::ui::Page::Preview);
+    open_row(&mut h, "Guide", &guide);
+    assert_eq!(h.app.tabs.active().path(), Some(guide.as_path()), "the .markdown alias is a note in the tree");
+    assert_eq!(h.app.page(), crate::ui::Page::Note);
 }
 
 #[test]

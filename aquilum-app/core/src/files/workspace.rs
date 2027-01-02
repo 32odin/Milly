@@ -6,7 +6,7 @@ use crate::text::collate;
 use std::fs;
 use std::path::Path;
 
-const DOCUMENT_EXTENSIONS: &[&str] = &["pdf", "epub", "mobi", "azw3", "fb2", "txt"];
+const DOCUMENT_EXTENSIONS: &[&str] = &["pdf", "epub", "mobi", "azw3", "azw", "prc", "fb2", "txt"];
 /// Vault files rendered by built-in plugins as interactive preview tabs.
 const VIEW_EXTENSIONS: &[&str] = &["base", "canvas"];
 
@@ -55,12 +55,12 @@ pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandErro
             continue;
         };
 
-        let is_markdown = extension == "md";
-        if !is_markdown && !is_attachment(extension.as_str()) && !VIEW_EXTENSIONS.contains(&extension.as_str()) {
+        let markdown = crate::search::paths::is_markdown(&path);
+        if !markdown && !is_attachment(extension.as_str()) && !VIEW_EXTENSIONS.contains(&extension.as_str()) {
             continue;
         }
 
-        let display_name = if is_markdown {
+        let display_name = if markdown {
             path.file_stem()
                 .map(|value| value.to_string_lossy().into_owned())
                 .unwrap_or(name)

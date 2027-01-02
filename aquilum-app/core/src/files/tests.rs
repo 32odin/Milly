@@ -115,6 +115,9 @@ fn workspace_filters_and_sorts_entries() {
     fs::write(directory.path().join("notes.txt"), "").expect("text fixture");
     fs::write(directory.path().join("Board.CANVAS"), "{}").expect("canvas fixture");
     fs::write(directory.path().join("Projects.base"), "").expect("base fixture");
+    fs::write(directory.path().join("Guide.markdown"), "").expect("markdown-extension fixture");
+    fs::write(directory.path().join("Book.azw"), "").expect("azw fixture");
+    fs::write(directory.path().join("Book.prc"), "").expect("prc fixture");
     fs::write(directory.path().join("._alpha.md"), "").expect("macOS fixture");
     fs::create_dir(directory.path().join(".Архив")).expect("dot folder fixture");
     fs::create_dir(directory.path().join(".git")).expect("git fixture");
@@ -130,8 +133,11 @@ fn workspace_filters_and_sorts_entries() {
             "alpha",
             "Beta",
             "Board.CANVAS",
+            "Book.azw",
+            "Book.prc",
             "doc.pdf",
             "Gamma",
+            "Guide",
             "notes.txt",
             "novel.epub",
             "photo.png",
