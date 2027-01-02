@@ -130,6 +130,35 @@ fn a_lua_pack_from_the_vault_registers_its_commands() {
 }
 
 #[test]
+fn a_canvas_node_id_cannot_run_a_plugin_command() {
+    let mut h = Harness::new();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n[permissions]\nvault_write = true\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        r#"milly.command("demo.insert", "Demo: insert", function() return { insert = "ran " } end)"#,
+    )
+    .unwrap();
+    h.app.install_plugins();
+    h.open(h.write_note("canvas-hit.md", "body"));
+
+    // The hit of a node whose id is `x|command:demo.insert`.
+    for hit in ["canvas:x|command:demo.insert|select", "canvas:x|command:demo.insert"] {
+        h.app.open_plugin_hit(&mut h.root, hit, None);
+        h.settle();
+        assert_eq!(h.body_text(), "body", "{hit}");
+    }
+    h.app.open_plugin_hit(&mut h.root, "command:demo.insert", None);
+    h.settle();
+    assert_eq!(h.body_text(), "ran body", "a hit of a plugin scene still works");
+}
+
+#[test]
 fn a_scene_command_hit_passes_its_argument_to_the_plugin() {
     let mut h = Harness::new();
     let folder = h.vault.path().join(".milly/plugins/demo");

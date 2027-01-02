@@ -880,7 +880,12 @@ impl App {
                 self.reload_plugin_view(root);
                 return Outcome::default();
             }
-            return self.open_plugin_hit(root, action, source);
+            // The node id comes from the file and may contain `|`, so only what
+            // a canvas card can do by itself is accepted here.
+            if action.starts_with("open:") || action.starts_with("url:") {
+                return self.open_plugin_hit(root, action, source);
+            }
+            return Outcome::default();
         }
         if hit == "refresh" {
             return Outcome::default();
