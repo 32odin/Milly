@@ -1,5 +1,6 @@
 mod adaptive;
 mod vault_safety;
+mod vault_trust;
 mod damage;
 mod dataview_scroll;
 mod dialogs;

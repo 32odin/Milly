@@ -93,5 +93,6 @@ impl App {
         self.refresh_home();
         self.cleanup_retention();
         self.replace_root(root);
+        self.present_vault_trust(root);
     }
 }

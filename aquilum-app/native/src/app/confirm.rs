@@ -74,6 +74,7 @@ pub(in crate::app) enum Confirmed {
     },
     McpConfirmation(crate::ui::dialog::McpReview),
     CatalogInstall(String),
+    TrustVault(PathBuf),
 }
 
 impl App {
@@ -121,6 +122,7 @@ impl App {
                     self.cancel_catalog_install(&id);
                 }
             }
+            Confirmed::TrustVault(vault) => self.answer_vault_trust(&vault, answer == DialogAnswer::Confirm),
             other if answer == DialogAnswer::Confirm => self.finish_dialog(root, other),
             _ => {}
         }
@@ -174,6 +176,7 @@ impl App {
             Confirmed::CatalogInstall(id) => {
                 let _ = self.confirm_catalog_install(&id);
             }
+            Confirmed::TrustVault(vault) => self.answer_vault_trust(&vault, true),
         }
     }
 

@@ -708,6 +708,8 @@ pub fn plugin_title(plugin: &PluginInfo) -> String {
 fn plugin_state(plugin: &PluginInfo) -> (String, Tone) {
     if plugin.error.is_some() {
         (t("settings.plugins.state.error"), Tone::Danger)
+    } else if plugin.awaiting_trust {
+        (t("settings.plugins.state.needsTrust"), Tone::Danger)
     } else if !plugin.missing_permissions.is_empty() && plugin.enabled {
         (t("settings.plugins.state.needsPermissions"), Tone::Danger)
     } else if plugin.enabled {

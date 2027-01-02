@@ -51,6 +51,7 @@ mod templates;
 mod widths;
 mod update;
 mod vim;
+mod vault_trust;
 mod whats_new;
 mod windows;
 mod workspaces;
@@ -295,6 +296,8 @@ pub struct App {
     modes: HashMap<Uuid, crate::ui::editor::Mode>,
     default_mode: crate::ui::editor::Mode,
     vault_profile: crate::vault_profile::VaultProfile,
+    /// The trust answer the running plugins were built with.
+    vault_trusted: bool,
     vault_theme: Option<crate::vault_theme::VaultTheme>,
     vault_snippets: crate::vault_theme::Colors,
     shortcut_capture: Option<String>,

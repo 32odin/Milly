@@ -22,6 +22,9 @@ pub(super) struct GitPanelState {
 impl App {
     pub(in crate::app) fn load_git_panel(&mut self) {
         let root = self.tree.root().map(Path::to_path_buf);
+        // Git runs commands from the vault's own config, so it needs the plugin,
+        // which stays off until the vault is trusted.
+        let root = root.filter(|_| self.plugin_enabled("milly.git"));
         let Some(root_path) = root.clone() else {
             self.git_panel = Some(GitPanelState {
                 root: None,

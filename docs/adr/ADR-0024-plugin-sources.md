@@ -95,6 +95,24 @@ sha256 = "..."
 - Obsidian `.obsidian/plugins` is recognized as read-only compatibility input; JS
   plugins are not executed.
 
+### Trust in a vault
+
+- A vault arrives from other people, and its own files choose the active packs,
+  their grants and `safe_mode`. They cannot decide whether this device runs
+  them, so the answer is stored per device in `<app data>/vault-trust.json`,
+  keyed by the canonical vault path, and never read from the vault.
+- Until the vault is trusted, packs from `.milly/plugins` do not run, and
+  neither does any plugin with the `git` permission, the built-in one included:
+  git executes commands from the vault's `.git/config`. Notes, built-ins
+  without `git` and developer packs without `git` work as usual.
+- The app asks once, on opening, and only when an enabled plugin is waiting.
+  After a refusal, turning a plugin on in Settings asks again. A missing or
+  broken answers file means no trust.
+- A vault created in the app is trusted from the start. Existing vaults with
+  packs or git enabled ask once after the update.
+- Trust covers the vault, not a version of its content: a pack that appears
+  later in a trusted vault runs under the usual profile rules.
+
 ## Consequences
 
 - The default install is useful without browsing a store.

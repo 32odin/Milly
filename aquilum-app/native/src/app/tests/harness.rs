@@ -49,6 +49,7 @@ impl Harness {
 
     fn assemble(vault: tempfile::TempDir, data: tempfile::TempDir, theme: std::sync::MutexGuard<'static, ()>, real_vault: Option<&std::path::Path>, scale: f64, system_fonts: bool) -> Self {
         let workspace = Workspace::open(data.path(), Some(real_vault.unwrap_or(vault.path())), None, Arc::new(|| {})).unwrap();
+        milly_plugin_system::vault_trust::remember(data.path(), real_vault.unwrap_or(vault.path()), true).unwrap();
         let mut app = App::new(workspace, String::new(), crate::session::DEFAULT_WINDOW_ID);
         let signals: Rc<RefCell<Vec<RenderRootSignal>>> = Rc::default();
         let sink = signals.clone();

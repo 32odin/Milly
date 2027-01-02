@@ -227,6 +227,7 @@ pub fn build_runtime(
     vault_scope: Option<&Path>,
     fallback_scope: PathBuf,
     profile: &crate::vault_profile::Plugins,
+    trusted: bool,
     secrets: &std::collections::BTreeMap<String, String>,
     dev_folder: Option<&Path>,
 ) -> (PluginRuntime, Vec<String>) {
@@ -236,6 +237,7 @@ pub fn build_runtime(
             vault_scope,
             fallback_scope,
             profile,
+            trusted,
             secrets,
             dev_folder,
             builtins: builtin_manifests(),
