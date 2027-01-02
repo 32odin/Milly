@@ -1366,6 +1366,8 @@
   },
   "confirm": {
     "notesTitle": "Delete the notes?",
+    "launchTitle": "Open this file in another app?",
+    "launchDescription": "{{path}}\n\nIf it is a program or a script, it will run. Open it only if you know what it is.",
     "noteTitle": "Delete the note?",
     "folderTitle": "Delete the folder?",
     "fileTitle": "Delete the file?",

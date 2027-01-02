@@ -38,6 +38,7 @@ impl App {
                 let sharp = path.and_then(|p| std::fs::read(p).ok()).and_then(|bytes| crate::images::decode(&bytes));
                 self.open_viewer(root, Viewer::image(sharp.unwrap_or(image)));
             }
+            Request::Launch(file) => self.launch_file(root, &file),
             Request::Watch { video, editor } => {
                 if super::preview::preview_kind(&video) == Some(super::preview::PreviewKind::Video)
                     && self.open_at(root, video.clone(), true, None)

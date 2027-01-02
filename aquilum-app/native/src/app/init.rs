@@ -100,6 +100,8 @@ impl App {
             modes: HashMap::new(),
             default_mode,
             vault_profile,
+            #[cfg(test)]
+            launched: Vec::new(),
             vault_theme,
             vault_snippets,
             shortcut_capture: None,
