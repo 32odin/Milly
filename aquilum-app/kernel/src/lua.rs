@@ -32,7 +32,10 @@ const ACTIVATION_BUDGET: Duration = Duration::from_millis(250);
 /// A single command callback may take this long.
 const COMMAND_BUDGET: Duration = Duration::from_millis(150);
 /// How often the hook checks the wall clock. Low values cost more overhead.
-const INSTRUCTION_STEP: u32 = 100_000;
+const INSTRUCTION_STEP: u32 = 10_000;
+/// Keeps the time limit in force where a pack catches errors or Lua runs its
+/// code with hooks disabled.
+const GUARD: &str = include_str!("lua_guard.lua");
 /// Per-pack Lua heap cap; a failure to install it is an activation error.
 const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
 
@@ -144,15 +147,11 @@ impl LuaPlugin {
         lua.set_memory_limit(MEMORY_LIMIT).map_err(script)?;
         let budget = Arc::new(Mutex::new(None));
         let hook_budget = Arc::clone(&budget);
-        lua.set_hook(
+        // Global, so coroutines are limited too.
+        lua.set_global_hook(
             HookTriggers::new().every_nth_instruction(INSTRUCTION_STEP),
             move |_, _| {
-                if hook_budget
-                    .lock()
-                    .ok()
-                    .and_then(|slot| *slot)
-                    .is_some_and(|deadline| Instant::now() >= deadline)
-                {
+                if expired(&hook_budget) {
                     return Err(mlua::Error::runtime("Lua execution budget exceeded"));
                 }
                 Ok(VmState::Continue)
@@ -376,6 +375,10 @@ impl LuaPlugin {
         for name in ["dofile", "loadfile", "require", "package", "os", "io", "debug"] {
             lua.globals().set(name, Value::Nil).map_err(script)?;
         }
+
+        let guard_budget = Arc::clone(&budget);
+        let expired = lua.create_function(move |_, ()| Ok(expired(&guard_budget))).map_err(script)?;
+        lua.load(GUARD).set_name("guard").call::<()>(expired).map_err(script)?;
 
         with_budget(&budget, ACTIVATION_BUDGET, || {
             lua.load(&source)
@@ -1381,6 +1384,15 @@ fn base_scene(value: Option<Table>, request: &BaseViewRequest<'_>, pack: &Path) 
     Some(scene)
 }
 
+/// Whether the running call has used up its time.
+fn expired(budget: &Mutex<Option<Instant>>) -> bool {
+    budget
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .is_some_and(|deadline| Instant::now() >= deadline)
+}
+
 fn with_budget<T>(
     budget: &Arc<Mutex<Option<Instant>>>,
     limit: Duration,
@@ -2363,6 +2375,65 @@ mod tests {
 
         let result = host.run("demo.loop").expect("registered");
         assert!(result.is_err(), "the watchdog must stop the loop");
+    }
+
+    /// Runs `body` as a command on another thread: a missing limit fails the
+    /// test instead of hanging it.
+    fn run_limited(body: &str) -> Result<Option<String>, String> {
+        let directory = pack(&format!("milly.command('demo.run', 'Run', function()\n{body}\nend)"));
+        let (done, result) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut plugin = LuaPlugin::load(directory.path()).unwrap();
+            let mut host = KernelHost::default();
+            plugin.activate(&mut host).unwrap();
+            let run = host.run("demo.run").expect("registered");
+            let _ = done.send(run.map(|done| done.message).map_err(|error| error.to_string()));
+        });
+        result.recv_timeout(std::time::Duration::from_secs(10)).unwrap_or_else(|_| panic!("outlived its time limit: {body}"))
+    }
+
+    #[test]
+    fn a_pack_cannot_outlive_its_time_limit() {
+        for body in [
+            "coroutine.resume(coroutine.create(function() while true do end end))",
+            "coroutine.wrap(function() while true do end end)()",
+            "while true do pcall(function() while true do end end) end",
+            "while true do coroutine.resume(coroutine.create(function() while true do end end)) end",
+            "xpcall(function() while true do end end, function() while true do end end)",
+            "setmetatable({}, { __gc = function() while true do end end }) collectgarbage()",
+        ] {
+            assert!(run_limited(body).is_err(), "{body}");
+        }
+    }
+
+    #[test]
+    fn guarded_functions_keep_their_meaning() {
+        let message = run_limited(
+            r#"
+            local out = {}
+            local function add(...) for _, v in ipairs({ ... }) do out[#out + 1] = tostring(v) end end
+            add(pcall(function(a, b) return a + b, "two" end, 1, 2))
+            add(pcall(function() error({ code = 7 }) end))
+            out[#out] = select(2, pcall(function() error({ code = 7 }) end)).code
+            add(xpcall(function(a) error("bad" .. a, 0) end, function(e) return e .. "!" end, 1))
+            add(xpcall(function(a) return a end, print, 5))
+            local co = coroutine.create(function(a)
+              local ok, b = pcall(function() return coroutine.yield(a + 1) end)
+              return b * 2
+            end)
+            add(coroutine.resume(co, 1))
+            add(coroutine.resume(co, 10))
+            add(coroutine.status(co), coroutine.close(co))
+            local step = coroutine.wrap(function() coroutine.yield("x") return "y" end)
+            add(step(), step())
+            add(setmetatable({}, { __index = function(_, key) return key end }).field)
+            return { message = table.concat(out, ",") }
+            "#,
+        );
+        assert_eq!(
+            message.unwrap().as_deref(),
+            Some("true,3,two,false,7,false,bad1!,true,5,true,2,true,20,dead,true,x,y,field")
+        );
     }
 
     #[test]
