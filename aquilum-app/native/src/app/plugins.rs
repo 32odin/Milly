@@ -302,14 +302,15 @@ impl App {
         if !setting.secret {
             return Err(format!("{} is not a secret setting", setting.key));
         }
+        let name = milly_kernel::secret_name(&setting.plugin, &setting.key);
         match value.filter(|secret| !secret.is_empty()) {
             Some(secret) => {
-                self.secrets.set(&setting.key, secret)?;
-                self.plugin_host.set_secret(&setting.key, Some(secret));
+                self.secrets.set(&name, secret)?;
+                self.plugin_host.set_secret(&name, Some(secret));
             }
             None => {
-                self.secrets.remove(&setting.key)?;
-                self.plugin_host.set_secret(&setting.key, None);
+                self.secrets.remove(&name)?;
+                self.plugin_host.set_secret(&name, None);
             }
         }
         self.plugin_host.mark_settings_changed();
