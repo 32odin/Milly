@@ -1,0 +1,329 @@
+{
+  "nodes": [
+    {
+      "id": "group-content",
+      "type": "group",
+      "x": -20,
+      "y": -20,
+      "width": 700,
+      "height": 430,
+      "label": "Контент и разметка",
+      "color": "5"
+    },
+    {
+      "id": "tech-markdown",
+      "type": "file",
+      "x": 20,
+      "y": 50,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/markdown.md",
+      "color": "5"
+    },
+    {
+      "id": "tech-math",
+      "type": "file",
+      "x": 360,
+      "y": 50,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/math.md",
+      "color": "5"
+    },
+    {
+      "id": "tech-mermaid",
+      "type": "file",
+      "x": 20,
+      "y": 200,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/mermaid.md",
+      "color": "5"
+    },
+    {
+      "id": "text-content",
+      "type": "text",
+      "x": 360,
+      "y": 200,
+      "width": 300,
+      "height": 160,
+      "text": "Markdown-файлы — источник истины. Live Preview, поиск, backlinks и граф строятся поверх файлов; формулы и диаграммы вставляются обычными fenced-блоками."
+    },
+    {
+      "id": "group-data",
+      "type": "group",
+      "x": 740,
+      "y": -20,
+      "width": 700,
+      "height": 430,
+      "label": "Данные и доски",
+      "color": "4"
+    },
+    {
+      "id": "tech-bases",
+      "type": "file",
+      "x": 780,
+      "y": 50,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/bases.md",
+      "color": "4"
+    },
+    {
+      "id": "tech-dataview",
+      "type": "file",
+      "x": 1120,
+      "y": 50,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/dataview.md",
+      "color": "4"
+    },
+    {
+      "id": "tech-canvas",
+      "type": "file",
+      "x": 780,
+      "y": 200,
+      "width": 300,
+      "height": 110,
+      "file": "Architecture/Technologies/canvas.md",
+      "color": "4"
+    },
+    {
+      "id": "text-data",
+      "type": "text",
+      "x": 1120,
+      "y": 200,
+      "width": 300,
+      "height": 160,
+      "text": "Bases читают frontmatter и дают таблицы/списки/плагинные виды. Dataview даёт живые TABLE/LIST/TASK-запросы. Canvas — JSON Canvas 1.0 с узлами и связями."
+    },
+    {
+      "id": "group-plugins",
+      "type": "group",
+      "x": 1500,
+      "y": -20,
+      "width": 620,
+      "height": 430,
+      "label": "Плагины и автоматизация",
+      "color": "3"
+    },
+    {
+      "id": "tech-plugins",
+      "type": "file",
+      "x": 1540,
+      "y": 50,
+      "width": 270,
+      "height": 110,
+      "file": "Architecture/Technologies/plugins.md",
+      "color": "3"
+    },
+    {
+      "id": "tech-templates",
+      "type": "file",
+      "x": 1830,
+      "y": 50,
+      "width": 270,
+      "height": 110,
+      "file": "Architecture/Technologies/templates-daily.md",
+      "color": "3"
+    },
+    {
+      "id": "note-git",
+      "type": "file",
+      "x": 1540,
+      "y": 200,
+      "width": 270,
+      "height": 110,
+      "file": "Notes/Плагин Git.md",
+      "color": "3"
+    },
+    {
+      "id": "note-vim",
+      "type": "file",
+      "x": 1830,
+      "y": 200,
+      "width": 270,
+      "height": 110,
+      "file": "Notes/Vim режим.md",
+      "color": "3"
+    },
+    {
+      "id": "group-system",
+      "type": "group",
+      "x": -20,
+      "y": 460,
+      "width": 900,
+      "height": 420,
+      "label": "Интерфейс, хранение и вывод",
+      "color": "6"
+    },
+    {
+      "id": "tech-interface",
+      "type": "file",
+      "x": 20,
+      "y": 530,
+      "width": 280,
+      "height": 110,
+      "file": "Architecture/Technologies/interface.md",
+      "color": "6"
+    },
+    {
+      "id": "tech-sync",
+      "type": "file",
+      "x": 330,
+      "y": 530,
+      "width": 260,
+      "height": 110,
+      "file": "Architecture/Technologies/sync.md",
+      "color": "6"
+    },
+    {
+      "id": "tech-export",
+      "type": "file",
+      "x": 620,
+      "y": 530,
+      "width": 260,
+      "height": 110,
+      "file": "Architecture/Technologies/export.md",
+      "color": "6"
+    },
+    {
+      "id": "text-system",
+      "type": "text",
+      "x": 20,
+      "y": 690,
+      "width": 860,
+      "height": 160,
+      "text": "Vault-папка портативна (Markdown, .base, .canvas, .milly), а settings/index/secrets живут в app data на устройстве. Экспорт HTML/DOCX/PDF и CLI работают без UI; темы и превью используют нативные Masonry + vello."
+    },
+    {
+      "id": "text-hub-tech",
+      "type": "text",
+      "x": 940,
+      "y": 530,
+      "width": 500,
+      "height": 150,
+      "text": "Открой Architecture/Технологии Milly.md — там собраны все карточки, примеры Mermaid/Math, Dataview, Base и чек-лист эксперимента."
+    },
+    {
+      "id": "text-hub-arch",
+      "type": "text",
+      "x": 940,
+      "y": 710,
+      "width": 500,
+      "height": 140,
+      "text": "Архитектура и слои: Architecture/Архитектура Milly.md и Architecture/Карта системы.canvas."
+    },
+    {
+      "id": "link-github",
+      "type": "link",
+      "x": 1500,
+      "y": 530,
+      "width": 300,
+      "height": 80,
+      "url": "https://github.com/32odin/Milly"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-markdown-math",
+      "fromNode": "tech-markdown",
+      "fromSide": "right",
+      "toNode": "tech-math",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "формулы в тексте"
+    },
+    {
+      "id": "edge-markdown-mermaid",
+      "fromNode": "tech-markdown",
+      "fromSide": "bottom",
+      "toNode": "tech-mermaid",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "fenced-блоки"
+    },
+    {
+      "id": "edge-markdown-dataview",
+      "fromNode": "tech-markdown",
+      "fromSide": "right",
+      "toNode": "tech-dataview",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "frontmatter и поля"
+    },
+    {
+      "id": "edge-markdown-bases",
+      "fromNode": "tech-markdown",
+      "fromSide": "top",
+      "toNode": "tech-bases",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "свойства заметок"
+    },
+    {
+      "id": "edge-canvas-json",
+      "fromNode": "tech-canvas",
+      "fromSide": "right",
+      "toNode": "text-data",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "узлы и связи"
+    },
+    {
+      "id": "edge-plugins-templates",
+      "fromNode": "tech-plugins",
+      "fromSide": "right",
+      "toNode": "tech-templates",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "плагин daily-notes"
+    },
+    {
+      "id": "edge-plugins-git",
+      "fromNode": "tech-plugins",
+      "fromSide": "bottom",
+      "toNode": "note-git",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "опционально"
+    },
+    {
+      "id": "edge-plugins-vim",
+      "fromNode": "tech-plugins",
+      "fromSide": "bottom",
+      "toNode": "note-vim",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "опционально"
+    },
+    {
+      "id": "edge-interface-export",
+      "fromNode": "tech-interface",
+      "fromSide": "right",
+      "toNode": "tech-export",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "нативный рендер"
+    },
+    {
+      "id": "edge-sync-vault",
+      "fromNode": "tech-sync",
+      "fromSide": "bottom",
+      "toNode": "text-system",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "vault vs app data"
+    },
+    {
+      "id": "edge-bases-arch",
+      "fromNode": "tech-bases",
+      "fromSide": "bottom",
+      "toNode": "text-hub-arch",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "каталоги компонентов"
+    }
+  ]
+}

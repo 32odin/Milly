@@ -1,0 +1,30 @@
+# Каталог архитектурных компонентов Milly.
+# Карточки живут в Architecture/Components/*.md; Base читает их frontmatter.
+# Table показывает группировку по слоям и число зависимостей, List — компактный список.
+filters: 'file.inFolder("Architecture/Components")'
+formulas:
+  deps: 'length(depends_on)'
+  layer_ru: 'if(layer == "contract", "1 · Контракт", if(layer == "runtime", "2 · Рантайм", if(layer == "plugins", "3 · Плагины", if(layer == "engine", "4 · Движки", if(layer == "ui", "5 · Интерфейс", if(layer == "format", "6 · Форматы", "7 · Платформы"))))))'
+properties:
+  file.name: {}
+  crate: {}
+  kind: {}
+  status: {}
+  formula.deps: {}
+  role: {}
+views:
+  - type: table
+    order: [file.name, crate, kind, status, formula.deps, role]
+    sort:
+      - property: file.name
+        direction: asc
+    groupBy:
+      property: formula.layer_ru
+      direction: asc
+    summaries:
+      file.name: Count
+  - type: list
+    order: [file.name, formula.layer_ru, role]
+    sort:
+      - property: file.name
+        direction: asc

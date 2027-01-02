@@ -38,6 +38,11 @@
 | `Daily notes/` | ежедневные заметки и лента Daily notes |
 | `Templates/` | шаблоны с `{{date}}` / `{{time}}` |
 | `Projects/` | 6 заметок-проектов с frontmatter для Bases/Kanban/графика связей |
+| `Architecture/Архитектура Milly.md` | устройство Milly: слои, зависимости, плагины, данные, Mermaid/C4/ER/state/mindmap, Math, Dataview и fenced `base` |
+| `Architecture/Components/` | карточки компонентов (`api`, `kernel`, `plugin-system`, `core`, `editor`, `native`, форматы и платформы) для Base, Dataview, Canvas и графа |
+| `Architecture/Компоненты.base` | Base-каталог компонентов: формулы, группировка по слоям, summaries, table/list |
+| `Architecture/Карта системы.canvas` | JSON Canvas: слои и зависимости компонентов, инварианты и хранилище |
+| `Architecture/Технологии Milly.md`, `Architecture/Технологии.base`, `Architecture/Карта технологий.canvas` | гид по технологиям vault: Markdown, Math, Mermaid Next, Bases, Dataview, Canvas, плагины, sync, экспорт |
 
 ## Плагины
 

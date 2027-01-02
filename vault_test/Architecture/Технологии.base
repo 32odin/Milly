@@ -1,0 +1,30 @@
+# Каталог технологий и форматов Milly.
+# Карточки — Architecture/Technologies/*.md, поля frontmatter читает Bases.
+# Table группирует по семейству, List даёт компактный обзор.
+filters: 'file.inFolder("Architecture/Technologies")'
+formulas:
+  mode: 'if(interactive, "интерактивно", "просмотр")'
+  plugin_ru: 'if(plugin == "milly.core", "ядро Milly", if(plugin == "aquilum-core", "Core", plugin))'
+  family_ru: 'if(family == "content", "1 · Контент", if(family == "diagrams", "2 · Диаграммы", if(family == "data", "3 · Данные", if(family == "canvas", "4 · Canvas", if(family == "plugins", "5 · Плагины", if(family == "ui", "6 · Интерфейс", "7 · Система"))))))'
+properties:
+  file.name: {}
+  format: {}
+  plugin: {}
+  formula.mode: {}
+  summary: {}
+views:
+  - type: table
+    order: [file.name, format, plugin, formula.mode, summary]
+    sort:
+      - property: file.name
+        direction: asc
+    groupBy:
+      property: formula.family_ru
+      direction: asc
+    summaries:
+      file.name: Count
+  - type: list
+    order: [file.name, formula.family_ru, summary]
+    sort:
+      - property: file.name
+        direction: asc
