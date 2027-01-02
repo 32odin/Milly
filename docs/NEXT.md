@@ -10,6 +10,16 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Non-Markdown files open in editor-area preview tabs (02.01.2027):**
+  images/videos, `.base` queries and `.canvas` boards now open as regular tabs
+  in the editor area (`Content::Preview`, new `Page::Preview` slot) instead of
+  full-window Viewer/PluginView modal layers. The embedded `Viewer` renders on
+  the editor background without close-on-click; embedded `PluginView` keeps
+  canvas/base hit routing and live reload. Sidebar/tabs stay visible and the
+  next vault file can be selected right after previewing, replacing the tab
+  (or opening a new one with modifier). Escape/Back closes preview tabs.
+  Tests: native `tree_files` 8, `plugins` 56, `tabs::tests` 12, `notes::videos`
+  2, `ui::lint` 5 green.
 - [x] **Desktop Settings separate window (02.01.2027):** Settings now opens as
   its own resizable OS window filled by the settings card (`CardSize::Fill`),
   with header dragging handled natively (`DragArea` → `WindowCommand::Drag`)

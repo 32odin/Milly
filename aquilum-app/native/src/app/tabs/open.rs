@@ -33,6 +33,7 @@ impl App {
             Content::Book(_) => self.reads(tab),
             Content::Feed => self.feed_active(),
             Content::PluginTab(_) => true,
+            Content::Preview(path) => path.is_file(),
         };
         if !self.show_tab(root) {
             self.refresh_tabs(root);
@@ -64,6 +65,7 @@ impl App {
             Content::Book(_) => Page::Reader,
             Content::Feed => Page::Feed,
             Content::PluginTab(_) => Page::PluginTab,
+            Content::Preview(_) => Page::Preview,
         }
     }
 
@@ -106,6 +108,19 @@ impl App {
                     return self.show_tab(root);
                 }
             }
+            Content::Preview(path) => {
+                let already = self.preview_shown.as_ref().is_some_and(|(id, shown)| {
+                    *id == tab.id && same_path(shown, &path)
+                });
+                if !already {
+                    self.leave_page(root);
+                    if !self.show_preview(root, tab.id, &path) {
+                        self.tabs.close(tab.id);
+                        return self.show_tab(root);
+                    }
+                }
+                self.tree.set_active(root, Some(path));
+            }
             _ => self.leave_page(root),
         }
         self.finish_pending_mention(root);
@@ -120,6 +135,9 @@ impl App {
         } else {
             self.clear_plugin_tab_page(root);
         }
+        if page != Page::Preview {
+            self.drop_preview_page(root);
+        }
         self.show_page(root, page);
         true
     }
@@ -127,6 +145,7 @@ impl App {
     fn leave_page(&mut self, root: &mut RenderRoot) {
         self.leave_note(root);
         self.drop_note_page(root);
+        self.drop_preview_page(root);
         self.tree.set_active(root, None);
     }
 
@@ -194,17 +213,15 @@ impl App {
     }
 
     pub(in crate::app) fn open_at(&mut self, root: &mut RenderRoot, path: PathBuf, new_tab: bool, reveal: Option<Reveal>) -> bool {
-        if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("base")) {
-            return self.open_base(root, &path);
-        }
-        if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("canvas")) {
-            return self.open_canvas(root, &path);
-        }
         let book = super::super::book::is_book(&path);
         if book && !self.plugin_enabled("milly.books") {
             return false;
         }
-        if !book && !is_markdown(&path) && !is_plain_text(&path) {
+        let preview = !book
+            && !is_markdown(&path)
+            && !is_plain_text(&path)
+            && super::super::preview::preview_kind(&path).is_some();
+        if !book && !preview && !is_markdown(&path) && !is_plain_text(&path) {
             return self.open_attachment_preview(root, &path);
         }
         if !self.holds(&path)
@@ -215,10 +232,15 @@ impl App {
                 return false;
             }
         }
+        if preview && !self.preview_supported(&path) {
+            return false;
+        }
         let current = self.note.as_ref().map(|n| n.path.clone());
         self.pending_reveal = reveal.map(|reveal| (path.clone(), reveal));
         if book {
             self.read_file(path.clone(), new_tab);
+        } else if preview {
+            self.tabs.open_preview(path.clone(), new_tab);
         } else if new_tab {
             self.tabs.open_new(path.clone());
         } else {
@@ -249,17 +271,24 @@ impl App {
             report!("файл {} не прочитан", path.display());
             return false;
         };
-        let scene = self.render_file_scene("base", &body);
-        match scene {
-            Some(scene) => {
-                self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
-                true
-            }
-            None => {
-                report!("файл {} не отрисован плагином Bases", path.display());
-                false
-            }
+        if self.render_file_scene("base", &body).is_none() {
+            report!("файл {} не отрисован плагином Bases", path.display());
+            return false;
         }
+        self.open_preview_from_plugin(root, path)
+    }
+
+    fn open_preview_from_plugin(&mut self, root: &mut RenderRoot, path: &Path) -> bool {
+        if self
+            .preview_shown
+            .as_ref()
+            .is_some_and(|(_, shown)| same_path(shown, path))
+        {
+            return self.refresh_preview(root);
+        }
+        self.tabs.open_preview(path.to_path_buf(), false);
+        self.show_active(root);
+        self.tabs.active().preview_path().is_some_and(|open| same_path(open, path))
     }
 
     /// `.canvas` files are JSON Canvas boards rendered and edited through the
@@ -280,31 +309,14 @@ impl App {
             );
             return false;
         };
-        let Some(mut scene) = self.render_file_scene("canvas", &body) else {
+        if self.render_file_scene("canvas", &body).is_none() {
             report!("файл {} не отрисован плагином Canvas", path.display());
             return false;
-        };
-        self.resolve_scene_images(&mut scene, path);
-        let same_open = self
-            .plugin_view_file
-            .as_deref()
-            .is_some_and(|open| same_path(open, path));
-        if !same_open {
-            self.canvas_selection = None;
-            self.canvas_undo.clear();
-            self.canvas_redo.clear();
         }
-        if let Some(crate::app::Popup::PluginView { layer }) = self.popup.take() {
-            root.remove_layer(layer);
-        }
-        if let Some(selected) = self.canvas_selection.clone() {
-            self.highlight_canvas_selection(&mut scene, &body, &selected);
-        }
-        self.open_plugin_scene_from(root, scene, Some(path.to_path_buf()));
-        true
+        self.open_preview_from_plugin(root, path)
     }
 
-    fn highlight_canvas_selection(
+    pub(in crate::app) fn highlight_canvas_selection(
         &self,
         scene: &mut milly_api::Scene,
         body: &str,
@@ -346,7 +358,7 @@ impl App {
         });
     }
 
-    fn render_file_scene(&self, language: &str, body: &str) -> Option<milly_api::Scene> {
+    pub(in crate::app) fn render_file_scene(&self, language: &str, body: &str) -> Option<milly_api::Scene> {
         let notes = self.tree.root().map(milly_kernel::scan_notes).unwrap_or_default();
         let width = (self.room().width() - 64.0).max(240.0);
         let size = crate::ui::theme::editor_font_settings().size;
@@ -375,6 +387,7 @@ impl App {
             Content::Book(book) => book.file.is_file() && self.plugin_enabled("milly.books"),
             Content::Feed => self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID),
             Content::PluginTab(open) => self.plugin_host.tab_renderers().tab(open.id.as_str()).is_some(),
+            Content::Preview(path) => path.is_file() && super::super::preview::preview_kind(path).is_some(),
         }
     }
 

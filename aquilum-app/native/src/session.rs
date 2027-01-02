@@ -75,9 +75,9 @@ impl Session {
                     Content::Note(_) => TabKind::Document,
                     Content::Book(_) => TabKind::Book,
                     Content::Feed => TabKind::Feed,
-                    // Plugin tabs are transient; their command or ribbon entry
-                    // opens them again after restart.
-                    Content::PluginTab(_) => return None,
+                    // Plugin tabs and file previews are transient; their
+                    // command or file entry opens them again after restart.
+                    Content::PluginTab(_) | Content::Preview(_) => return None,
                 };
                 if matches!(kind, TabKind::Document | TabKind::Book) && tab.document_id.is_none() {
                     return None;

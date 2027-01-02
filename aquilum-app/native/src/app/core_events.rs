@@ -201,7 +201,9 @@ impl App {
         if !renamed_notes.is_empty() {
             self.update_canvases_for_moves(root, &renamed_notes);
         }
-        let open_plugin_file = self.plugin_view_file.clone();
+        let open_plugin_file = self
+            .active_preview_scene()
+            .or_else(|| self.plugin_view_file.clone());
         let open_canvas = open_plugin_file.as_ref().is_some_and(|path| {
             path.extension()
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))

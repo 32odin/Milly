@@ -13,6 +13,9 @@ pub enum Content {
     Book(Box<Book>),
     Feed,
     PluginTab(PluginTab),
+    /// Non-markdown viewable file (image, video, base, canvas) shown inside
+    /// the editor area as a regular tab.
+    Preview(PathBuf),
 }
 
 /// A main-area tab rendered by a plugin tab renderer (ADR-0067). The host owns
@@ -78,6 +81,17 @@ impl Tab {
         }
     }
 
+    pub fn preview_path(&self) -> Option<&Path> {
+        match &self.content {
+            Content::Preview(path) => Some(path),
+            _ => None,
+        }
+    }
+
+    pub fn is_preview(&self) -> bool {
+        matches!(self.content, Content::Preview(_))
+    }
+
     pub fn plugin_tab(&self) -> Option<&PluginTab> {
         match &self.content {
             Content::PluginTab(tab) => Some(tab),
@@ -116,6 +130,10 @@ impl Tab {
             Content::Book(book) => book.label(),
             Content::Feed => crate::i18n::t("tabs.feed"),
             Content::PluginTab(tab) => tab.title.clone(),
+            Content::Preview(path) => path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| crate::i18n::t("tabs.newTab")),
         }
     }
 }
@@ -276,6 +294,30 @@ impl Tabs {
             return;
         }
         self.push(Tab::new(Content::Note(path)));
+    }
+
+    pub fn find_preview(&self, path: &Path) -> Option<Uuid> {
+        self.tabs
+            .iter()
+            .find(|tab| tab.preview_path().is_some_and(|open| open == path))
+            .map(|tab| tab.id)
+    }
+
+    /// Open a non-markdown preview file like a note tab: replace the active
+    /// tab by default, or open a new tab beside it.
+    pub fn open_preview(&mut self, path: PathBuf, new_tab: bool) {
+        self.clear_selection();
+        if let Some(id) = self.find_preview(&path) {
+            self.activate(id);
+            return;
+        }
+        let tab = Tab::new(Content::Preview(path));
+        if !new_tab && self.tab_mut(self.active).is_some() {
+            let active = self.active;
+            *self.tab_mut(active).expect("active tab exists") = Tab { id: active, ..tab };
+            return;
+        }
+        self.push(tab);
     }
 
     pub fn open_graph(&mut self) {
@@ -464,6 +506,12 @@ impl Tabs {
                     return true;
                 }
             }
+            Content::Preview(path) => {
+                if let Some(id) = self.find_preview(path) {
+                    self.activate(id);
+                    return true;
+                }
+            }
         }
         if matches!(self.tabs.get(self.active_index()).map(|tab| &tab.content), Some(Content::Empty)) {
             let active = self.active;
@@ -493,6 +541,7 @@ impl Tabs {
             changed |= match &mut tab.content {
                 Content::Note(path) => follow(path, from, to),
                 Content::Book(book) => book.rename(from, to),
+                Content::Preview(path) => follow(path, from, to),
                 _ => false,
             };
         }

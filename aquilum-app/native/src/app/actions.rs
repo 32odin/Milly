@@ -79,6 +79,16 @@ impl App {
         if self.popup.is_some() {
             return self.on_popup_action(root, id, &action);
         }
+        if let Some(plugin_action) = action.downcast_ref::<crate::ui::plugin_view::PluginViewAction>()
+            && self.active_preview_scene().is_some()
+        {
+            return self.on_preview_plugin_action(root, plugin_action);
+        }
+        if action.downcast_ref::<crate::ui::viewer::ViewerClosed>().is_some()
+            && self.tabs.active().is_preview()
+        {
+            return self.close_preview_tab(root);
+        }
         if let Some(outcome) = self.on_plugin_tab_action(root, id, &action) {
             return outcome;
         }

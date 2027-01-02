@@ -480,13 +480,19 @@ widgets.
   `Edge`, `Delete`, `Undo`, `Redo`, `text-muted`) exposes `canvas:action:*`
   hits; whole node cards are clickable/draggable (file and link cards open on
   click and move on drag) and edge midpoints use `canvas:edge:<id>|select` for
-  selection. The selected node/edge gets an `accent` outline; everything is
-  rendered via the shared `PluginView` card without raw paint constants.
+  selection. The selected node/edge gets an `accent` outline; canvas files open
+  as regular editor-area preview tabs via the embedded `PluginView` (no modal
+  overlay), so the sidebar/tabs stay usable while browsing files.
 - **Attachments and new tabs:** clicking an image/video attachment in the file
-  tree or following a wiki attachment link opens the in-app viewer (Escape or
-  Back closes); non-media files still open with the OS handler. Middle-clicking
-  a note in the tree, search card or DocumentItem opens it in a new tab; double
-  clicking an empty spot in the tab strip opens a new tab.
+  tree or following a wiki/relative attachment link opens it as a preview tab
+  inside the editor area (embedded `Viewer`; the modal viewer remains only for
+  path-less editor requests). `.base` queries and `.canvas` boards likewise
+  open as embedded editor-area preview tabs, so the sidebar and tab strip never
+  disappear and the next vault file can be selected immediately. Escape/Back
+  closes the active preview tab; non-media files still open with the OS
+  handler. Middle-clicking a note or preview in the tree, search card or
+  DocumentItem opens it in a new tab; double clicking an empty spot in the tab
+  strip opens a new tab.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). `Modal::floating`

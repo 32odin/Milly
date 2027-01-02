@@ -1563,11 +1563,10 @@ fn a_base_file_opens_as_a_plugin_view() {
     )
     .unwrap();
 
-    assert!(h.open(path), "файл .base не открылся");
-    assert!(
-        matches!(h.app.popup, Some(Popup::PluginView { .. })),
-        "файл .base не показан в plugin view"
-    );
+    assert!(h.open(path.clone()), "файл .base не открылся");
+    assert!(h.app.popup.is_none(), "base opens in the editor area, not as a modal");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(path.as_path()));
+    assert_eq!(h.app.page(), crate::ui::Page::Preview);
 }
 
 #[test]
@@ -1595,7 +1594,8 @@ fn a_canvas_file_opens_as_a_plugin_view_with_working_hits() {
     std::fs::write(&canvas, body).unwrap();
 
     assert!(h.open(canvas.clone()), "canvas file did not open");
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    assert!(h.app.popup.is_none(), "canvas opens in the editor area");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
     assert_eq!(std::fs::read_to_string(&canvas).unwrap(), body, "preview must not modify the canvas");
 
     let scene = h
@@ -1619,12 +1619,9 @@ fn a_canvas_file_opens_as_a_plugin_view_with_working_hits() {
         milly_api::SceneItem::Image { source, .. } if std::path::Path::new(source).is_file()
     )), "attachment preview path is resolved to a real file");
 
-    let layer = match &h.app.popup {
-        Some(Popup::PluginView { layer }) => *layer,
-        _ => panic!("plugin view closed"),
-    };
+    let preview = h.app.chrome.as_ref().unwrap().preview_page.id();
     h.act(
-        layer,
+        preview,
         crate::ui::plugin_view::PluginViewAction::Hit("canvas:n|open:Notes/Plan.md".into()),
     );
     h.settle();
@@ -1660,18 +1657,16 @@ fn canvas_editing_moves_adds_deletes_undoes_and_updates_links_on_note_rename() {
     }"##;
     std::fs::write(&canvas, body).unwrap();
     assert!(h.open(canvas.clone()));
-    let layer = |h: &Harness| match &h.app.popup {
-        Some(Popup::PluginView { layer }) => *layer,
-        _ => panic!("canvas view is not open"),
+    let preview = |h: &Harness| {
+        assert!(h.app.popup.is_none(), "canvas stays in the editor area");
+        assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
+        h.app.chrome.as_ref().unwrap().preview_page.id()
     };
-    h.act(layer(&h), PluginViewAction::Hit("canvas:t|select".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:t|select".into()));
     h.settle();
-    assert!(
-        matches!(h.app.popup, Some(Popup::PluginView { .. })),
-        "selecting a node keeps the canvas open"
-    );
+    assert!(h.app.tabs.active().preview_path() == Some(canvas.as_path()), "selecting a node keeps the canvas open");
     assert_eq!(h.app.canvas_selection.as_deref(), Some("t"));
-    h.act(layer(&h), PluginViewAction::Drag { id: "canvas:t|select".into(), dx: 30.0, dy: -5.0 });
+    h.act(preview(&h), PluginViewAction::Drag { id: "canvas:t|select".into(), dx: 30.0, dy: -5.0 });
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["meta"]["keep"], true);
@@ -1679,36 +1674,33 @@ fn canvas_editing_moves_adds_deletes_undoes_and_updates_links_on_note_rename() {
     assert_eq!(value["nodes"][0]["y"], 15.0);
     assert_eq!(value["nodes"][0]["custom"], 7);
     assert_eq!(value["nodes"][1]["extra"], "keep");
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    assert!(h.app.tabs.active().preview_path() == Some(canvas.as_path()));
 
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:add-text".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:add-text".into()));
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["nodes"].as_array().unwrap().len(), 3);
     assert_eq!(value["nodes"][2]["text"], "New text");
     assert_eq!(value["nodes"][0]["custom"], 7);
 
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:add-edge".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:add-edge".into()));
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["edges"].as_array().unwrap().len(), 2);
 
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:delete".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:delete".into()));
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["edges"].as_array().unwrap().len(), 1, "selected new edge was deleted");
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:delete".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:delete".into()));
     h.settle();
-    assert!(
-        matches!(h.app.popup, Some(Popup::PluginView { .. })),
-        "delete without a selection keeps the canvas open"
-    );
+    assert!(h.app.tabs.active().preview_path() == Some(canvas.as_path()), "delete without a selection keeps the canvas open");
 
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:undo".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:undo".into()));
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["edges"].as_array().unwrap().len(), 2, "undo restored the edge");
-    h.act(layer(&h), PluginViewAction::Hit("canvas:action:redo".into()));
+    h.act(preview(&h), PluginViewAction::Hit("canvas:action:redo".into()));
     h.settle();
     let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&canvas).unwrap()).unwrap();
     assert_eq!(value["edges"].as_array().unwrap().len(), 1, "redo removed it again");
@@ -1728,7 +1720,11 @@ fn canvas_editing_moves_adds_deletes_undoes_and_updates_links_on_note_rename() {
         new_note.to_string_lossy().into_owned(),
     ]));
     h.step();
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })), "canvas view refreshed without closing");
+    assert!(h.app.popup.is_none());
+    assert!(
+        h.app.tabs.active().preview_path() == Some(canvas.as_path()),
+        "canvas view refreshed without closing"
+    );
 }
 
 #[test]
@@ -1738,17 +1734,12 @@ fn a_broken_canvas_shows_an_error_view_and_a_disabled_canvas_plugin_does_not_ope
     let canvas = root.join("Broken.canvas");
     std::fs::write(&canvas, "{ not json").unwrap();
     assert!(h.open(canvas.clone()));
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
-
-    let layer = match &h.app.popup {
-        Some(Popup::PluginView { layer }) => *layer,
-        _ => panic!("plugin view closed"),
-    };
-    h.app.on_popup_action(
-        &mut h.root,
-        layer,
-        &masonry::core::ErasedAction::from(Box::new(crate::ui::plugin_view::PluginViewAction::Closed)),
-    );
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
+    let preview = h.app.chrome.as_ref().unwrap().preview_page.id();
+    h.act(preview, crate::ui::plugin_view::PluginViewAction::Closed);
+    h.settle();
+    assert!(h.app.tabs.active().preview_path().is_none(), "closing the preview removes the tab");
     let index = h
         .app
         .installed_plugins
@@ -1779,11 +1770,10 @@ fn an_editable_base_file_switches_view_without_losing_yaml_and_cells_open_proper
     )
     .unwrap();
     assert!(h.open(base.clone()));
-    let layer = match &h.app.popup {
-        Some(Popup::PluginView { layer }) => *layer,
-        _ => panic!("base file did not open as plugin view"),
-    };
-    h.act(layer, crate::ui::plugin_view::PluginViewAction::Hit("base:view:list".into()));
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(base.as_path()));
+    let preview = h.app.chrome.as_ref().unwrap().preview_page.id();
+    h.act(preview, crate::ui::plugin_view::PluginViewAction::Hit("base:view:list".into()));
     h.settle();
     let updated = std::fs::read_to_string(&base).unwrap();
     assert!(updated.contains("# keep this comment\n"));
@@ -1791,12 +1781,9 @@ fn an_editable_base_file_switches_view_without_losing_yaml_and_cells_open_proper
     assert!(updated.contains("  - type: list # first view\n"), "{updated}");
     assert!(updated.contains("    unknownViewKey: keep\n"));
     assert!(updated.contains("unknownKey:\n  nested: true\n"));
-    let layer = match &h.app.popup {
-        Some(Popup::PluginView { layer }) => *layer,
-        _ => panic!("updated base view did not reopen"),
-    };
+    assert_eq!(h.app.tabs.active().preview_path(), Some(base.as_path()));
     h.act(
-        layer,
+        preview,
         crate::ui::plugin_view::PluginViewAction::Hit("property:Books/a.md:rating".into()),
     );
     h.settle();
@@ -1873,8 +1860,9 @@ fn a_base_with_formulas_summaries_and_grouping_renders_live_notes() {
         .hits
         .iter()
         .any(|hit| hit.id == "property:Books/a.md:formula.total"));
-    assert!(h.open(base));
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    assert!(h.open(base.clone()));
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(base.as_path()));
 }
 
 #[test]
@@ -1883,8 +1871,9 @@ fn a_broken_base_file_opens_a_readable_error_scene() {
     let root = h.vault_root();
     let base = root.join("broken.base");
     std::fs::write(&base, "filters: 'type =='\n").unwrap();
-    assert!(h.open(base));
-    assert!(matches!(h.app.popup, Some(Popup::PluginView { .. })));
+    assert!(h.open(base.clone()));
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(base.as_path()));
     let scene = h
         .app
         .plugin_host

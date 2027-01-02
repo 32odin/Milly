@@ -23,11 +23,12 @@ pub struct ViewerClosed;
 
 enum Shown {
     Image(ImageBrush),
-    Video { path: PathBuf, owner: WidgetId },
+    Video { path: PathBuf, owner: Option<WidgetId> },
 }
 
 pub struct Viewer {
     shown: Shown,
+    embedded: bool,
     size: Size,
     intro: Intro,
     session: Session,
@@ -37,15 +38,25 @@ pub struct Viewer {
 
 impl Viewer {
     pub fn image(image: ImageBrush) -> NewWidget<Self> {
-        Self::open(Shown::Image(image))
+        Self::open(Shown::Image(image), false)
+    }
+
+    /// Image preview embedded in the editor area (no modal backdrop or click-to-close).
+    pub fn image_embedded(image: ImageBrush) -> NewWidget<Self> {
+        Self::open(Shown::Image(image), true)
     }
 
     pub fn video(path: PathBuf, owner: WidgetId) -> NewWidget<Self> {
-        Self::open(Shown::Video { path, owner })
+        Self::open(Shown::Video { path, owner: Some(owner) }, false)
     }
 
-    fn open(shown: Shown) -> NewWidget<Self> {
-        NewWidget::new(Viewer { shown, size: Size::ZERO, intro: Intro::new(NORMAL), session: Session::default(), seen: 0, layer: Default::default() })
+    /// Video preview embedded in the editor area.
+    pub fn video_embedded(path: PathBuf) -> NewWidget<Self> {
+        Self::open(Shown::Video { path, owner: None }, true)
+    }
+
+    fn open(shown: Shown, embedded: bool) -> NewWidget<Self> {
+        NewWidget::new(Viewer { shown, embedded, size: Size::ZERO, intro: Intro::new(NORMAL), session: Session::default(), seen: 0, layer: Default::default() })
     }
 }
 
@@ -67,7 +78,9 @@ impl Drop for Viewer {
     fn drop(&mut self) {
         if let Shown::Video { path, owner } = &self.shown {
             crate::video::fit(path, None);
-            crate::ui::timer::wake(*owner, Instant::now());
+            if let Some(owner) = owner {
+                crate::ui::timer::wake(*owner, Instant::now());
+            }
         }
     }
 }
@@ -77,7 +90,7 @@ impl Widget for Viewer {
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
         match self.shown {
-            Shown::Image(_) if matches!(event, PointerEvent::Down(_)) => ctx.submit_action::<ViewerClosed>(ViewerClosed),
+            Shown::Image(_) if !self.embedded && matches!(event, PointerEvent::Down(_)) => ctx.submit_action::<ViewerClosed>(ViewerClosed),
             Shown::Image(_) => {}
             Shown::Video { .. } => self.video_pointer(ctx, event),
         }
@@ -93,9 +106,12 @@ impl Widget for Viewer {
     }
 
     fn on_anim_frame(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, interval: u64) {
-        let mut more = self.intro.advance(interval);
-        ctx.set_opacity(self.intro.value() as f32);
-        self.layer.covers(ctx.widget_id().to_raw(), !more);
+        let mut more = false;
+        if !self.embedded {
+            more = self.intro.advance(interval);
+            ctx.set_opacity(self.intro.value() as f32);
+            self.layer.covers(ctx.widget_id().to_raw(), !more);
+        }
         if let Shown::Video { path, .. } = &self.shown {
             let busy = crate::video::tick(std::slice::from_ref(path)).1;
             let serial = crate::video::state(path).map_or(0, |state| state.serial);
@@ -115,10 +131,13 @@ impl Widget for Viewer {
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if matches!(event, Update::WidgetAdded) {
-            ctx.set_opacity(0.0);
-            ctx.request_anim_frame();
+            if !self.embedded {
+                ctx.set_opacity(0.0);
+                ctx.request_anim_frame();
+            }
             if matches!(self.shown, Shown::Video { .. }) {
                 self.session.stir();
+                ctx.request_anim_frame();
             }
         }
     }
@@ -139,7 +158,8 @@ impl Widget for Viewer {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let room = self.size.to_rect();
-        painter.fill(room, theme::current().viewer_bg).draw();
+        let background = if self.embedded { theme::current().editor_bg } else { theme::current().viewer_bg };
+        painter.fill(room, background).draw();
         match &self.shown {
             Shown::Image(image) => draw(ctx, painter, image, fit(image, room, 1.0)),
             Shown::Video { .. } => self.paint_video(ctx, painter),
@@ -155,11 +175,17 @@ impl Widget for Viewer {
     }
 
     fn accessibility_role(&self) -> Role {
-        Role::Dialog
+        if self.embedded {
+            Role::GenericContainer
+        } else {
+            Role::Dialog
+        }
     }
 
     fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
-        node.set_modal();
+        if !self.embedded {
+            node.set_modal();
+        }
     }
 
     fn children_ids(&self) -> ChildrenIds {
@@ -167,7 +193,7 @@ impl Widget for Viewer {
     }
 
     fn as_layer(&mut self) -> Option<&mut dyn Layer> {
-        Some(self)
+        (!self.embedded).then_some(self as &mut dyn Layer)
     }
 }
 

@@ -66,7 +66,13 @@ impl Viewer {
                     self.session.mute(path);
                 }
             }
-            Some(Control::Full) => ctx.submit_action::<ViewerClosed>(ViewerClosed),
+            Some(Control::Full) => {
+                if self.embedded {
+                    self.toggle();
+                } else {
+                    ctx.submit_action::<ViewerClosed>(ViewerClosed);
+                }
+            }
             Some(Control::Toggle) | None => self.toggle(),
         }
     }

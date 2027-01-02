@@ -37,9 +37,53 @@ fn clicking_an_image_attachment_in_the_tree_previews_it_in_the_editor() {
     let row = h.app.tree.row_id("photo.png").expect("attachment row is in the tree");
     let at = h.root.get_widget(row).unwrap().ctx().bounding_box().center();
     h.click(at.x, at.y);
-    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "clicking an image attachment opens the in-app viewer");
-    h.escape();
-    assert!(!matches!(h.app.popup, Some(Popup::Viewer { .. })), "Escape closes the attachment preview");
+    assert!(h.app.popup.is_none(), "the preview does not take over the whole window");
+    assert_eq!(
+        h.app.tabs.active().preview_path(),
+        Some(picture.as_path()),
+        "clicking an image attachment previews it in the editor area"
+    );
+    assert_eq!(h.app.page(), crate::ui::Page::Preview);
+    h.app.back(&mut h.root);
+    h.settle();
+    assert!(
+        h.app.tabs.active().preview_path().is_none(),
+        "Back closes the editor attachment preview"
+    );
+}
+
+#[test]
+fn previews_keep_the_tree_usable_to_pick_the_next_file() {
+    let mut h = Harness::new();
+    let first = h.vault.path().join("one.png");
+    let second = h.vault.path().join("two.png");
+    let note = h.vault.path().join("next.md");
+    for (path, color) in [(&first, [200, 30, 30, 255]), (&second, [30, 150, 60, 255])] {
+        image::RgbaImage::from_pixel(16, 16, image::Rgba(color)).save(path).unwrap();
+    }
+    std::fs::write(&note, "# Следующий файл\n").unwrap();
+    h.app.tree.paths_changed(&mut h.root, &[first.clone(), second.clone(), note.clone()]);
+    let click_row = |h: &mut Harness, name: &str| {
+        h.app.tree.reveal(&mut h.root, &h.vault.path().join(name));
+        let _ = h.root.redraw();
+        let row = h.app.tree.row_id(name).unwrap_or_else(|| panic!("missing tree row {name}"));
+        let at = h.root.get_widget(row).unwrap().ctx().bounding_box().center();
+        h.click(at.x, at.y);
+    };
+
+    click_row(&mut h, "one.png");
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(first.as_path()));
+
+    click_row(&mut h, "two.png");
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().preview_path(), Some(second.as_path()));
+    assert_eq!(h.app.page(), crate::ui::Page::Preview);
+
+    click_row(&mut h, "next");
+    assert!(h.app.popup.is_none());
+    assert_eq!(h.app.tabs.active().path(), Some(note.as_path()));
+    assert_eq!(h.app.page(), crate::ui::Page::Note);
 }
 
 #[test]
@@ -50,7 +94,8 @@ fn a_wiki_link_to_an_image_opens_the_in_app_viewer() {
     image::RgbaImage::from_pixel(16, 16, image::Rgba([30, 30, 200, 255])).save(&picture).unwrap();
     h.open(h.write_note("note.md", "text"));
     assert!(h.app.open_target(&mut h.root, crate::links::Target::Wiki("attachments/photo.png".into()), false));
-    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "attachment wiki links preview inside Milly");
+    assert!(h.app.popup.is_none(), "attachment wiki links preview inside the editor area");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(picture.as_path()));
 }
 
 #[test]
@@ -65,7 +110,8 @@ fn bare_attachment_names_and_relative_links_open_existing_files_without_creating
     h.open(h.vault.path().join("note.md"));
 
     assert!(h.app.open_target(&mut h.root, crate::links::Target::Wiki("photo.png".into()), false));
-    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "a bare attachment name resolves in Files");
+    assert!(h.app.popup.is_none(), "a bare attachment name resolves in Files");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(photo.as_path()));
     h.escape();
     assert!(
         h.app.attachment_at(h.vault.path(), "Договор.pdf").is_some_and(|path| path == pdf),
@@ -76,7 +122,8 @@ fn bare_attachment_names_and_relative_links_open_existing_files_without_creating
         h.app.open_relative_link(&mut h.root, "photo.png", false),
         "relative Markdown links resolve attachments by name",
     );
-    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "the relative attachment link opens the file");
+    assert!(h.app.popup.is_none(), "the relative attachment link opens the file in the editor area");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(photo.as_path()));
 }
 
 

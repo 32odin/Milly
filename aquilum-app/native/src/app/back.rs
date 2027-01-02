@@ -66,7 +66,7 @@ impl App {
             self.cancel_tab_rename(root);
         } else if self.find.is_some() {
             self.close_find(root);
-        } else if self.tabs.active().book().is_some() {
+        } else if self.tabs.active().book().is_some() || self.tabs.active().is_preview() {
             return self.close_active_tab(root);
         } else {
             let outcome = self.navigate(root, -1);

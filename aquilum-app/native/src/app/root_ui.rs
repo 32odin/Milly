@@ -152,6 +152,7 @@ impl App {
         let graph = self.graph_widget();
         let feed = self.feed_widget();
         let plugin_tab = self.plugin_tab_widget();
+        let preview = Some(self.preview_page_widget());
         let feed_enabled = self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID);
         let feed_active = self.feed_active();
         let dictation = self.dictation_controls(self.page() == ui::Page::Note);
@@ -184,6 +185,7 @@ impl App {
             graph,
             feed,
             plugin_tab,
+            preview,
             feed_enabled,
             feed_active,
             dictation,

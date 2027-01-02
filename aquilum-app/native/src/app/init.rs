@@ -206,6 +206,7 @@ impl App {
             pending_mention: None,
             mcp_confirmations: Default::default(),
             plugin_view_file: None,
+            preview_shown: None,
             canvas_selection: None,
             canvas_undo: Vec::new(),
             canvas_redo: Vec::new(),

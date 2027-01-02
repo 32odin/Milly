@@ -29,10 +29,23 @@ impl App {
             Request::InboxUndo => self.inbox_undo(root),
             Request::CardReview { target, rating } => self.card_review(root, &target, &rating),
             Request::View(image, path) => {
+                if let Some(path) = path.as_ref()
+                    && super::preview::preview_kind(path) == Some(super::preview::PreviewKind::Image)
+                    && self.open_at(root, path.clone(), true, None)
+                {
+                    return true;
+                }
                 let sharp = path.and_then(|p| std::fs::read(p).ok()).and_then(|bytes| crate::images::decode(&bytes));
                 self.open_viewer(root, Viewer::image(sharp.unwrap_or(image)));
             }
-            Request::Watch { video, editor } => self.open_viewer(root, Viewer::video(video, editor)),
+            Request::Watch { video, editor } => {
+                if super::preview::preview_kind(&video) == Some(super::preview::PreviewKind::Video)
+                    && self.open_at(root, video.clone(), true, None)
+                {
+                    return true;
+                }
+                self.open_viewer(root, Viewer::video(video, editor));
+            }
             Request::LinkTitle { editor, placeholder, url } => {
                 jobs::deliver("заголовок ссылки", self.titles_tx.clone(), &self.workspace.wake, move || Some((editor, placeholder, aquilum_core::link_title::fetch::page_title(&url))));
             }

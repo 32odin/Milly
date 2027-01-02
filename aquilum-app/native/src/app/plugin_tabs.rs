@@ -179,6 +179,12 @@ impl App {
     }
 
     fn plugin_tab_scene_widget(scene: milly_api::Scene) -> NewWidget<dyn Widget> {
+        Self::plugin_scene_page(scene)
+    }
+
+    /// Embedded plugin scene page wrapped with editor padding and scrolling,
+    /// shared by plugin tabs and `.base`/`.canvas` preview tabs.
+    pub(in crate::app) fn plugin_scene_page(scene: milly_api::Scene) -> NewWidget<dyn Widget> {
         let view = PluginView::new_embedded(scene);
         let scroll = NewWidget::new(ScrollArea::new(view).fill(true).announcing());
         let wrapped = NewWidget::new(Flex::row().with(scroll, 1.0)).with_props(page_padding(

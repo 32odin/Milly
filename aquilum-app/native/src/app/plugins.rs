@@ -489,6 +489,12 @@ impl App {
     }
 
     pub(in crate::app) fn reload_plugin_view(&mut self, root: &mut RenderRoot) {
+        if self.active_preview_scene().is_some() {
+            if !self.refresh_preview(root) {
+                self.canvas_selection = None;
+            }
+            return;
+        }
         let Some(file) = self.plugin_view_file.clone() else {
             return;
         };
@@ -573,10 +579,14 @@ impl App {
             self.reload_plugin_view(root);
             return;
         }
-        let Some(file) = self.plugin_view_file.clone().filter(|path| {
-            path.extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
-        }) else {
+        let Some(file) = self
+            .active_preview_scene()
+            .or_else(|| self.plugin_view_file.clone())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+            })
+        else {
             return;
         };
         let Some(node) = hit
@@ -639,10 +649,12 @@ impl App {
             })
             .map(Path::to_path_buf)
             .or_else(|| {
-                self.plugin_view_file.clone().filter(|path| {
-                    path.extension()
-                        .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
-                })
+                self.active_preview_scene()
+                    .or_else(|| self.plugin_view_file.clone())
+                    .filter(|path| {
+                        path.extension()
+                            .is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+                    })
             })
         else {
             return Outcome::default();

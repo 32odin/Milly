@@ -36,6 +36,7 @@ mod palette;
 mod panel;
 mod plugin_tabs;
 mod plugins;
+mod preview;
 #[cfg(feature = "memory-probe")]
 mod probe;
 mod quick;
@@ -411,6 +412,8 @@ pub struct App {
     mcp_confirmations: std::collections::VecDeque<aquilum_core::mcp::McpConfirmationRequest>,
     /// File whose scene is currently shown in the plugin view modal.
     plugin_view_file: Option<PathBuf>,
+    /// Active preview tab and the file currently rendered in the preview page.
+    preview_shown: Option<(Uuid, PathBuf)>,
     /// Selected canvas node (`n…`) or edge (`edge:…`).
     canvas_selection: Option<String>,
     canvas_undo: Vec<String>,
