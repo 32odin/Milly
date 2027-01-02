@@ -47,6 +47,9 @@ impl App {
 
     /// Stop watching this window's vault and loose folder (window closing or switching vault).
     pub fn release_index(&mut self) {
+        if self.settings_only {
+            return;
+        }
         if let Some(root) = self.workspace.root.folder() {
             let canonical = aquilum_core::search::paths::canonical_path(root);
             self.workspace.core.watcher.unwatch(&canonical);

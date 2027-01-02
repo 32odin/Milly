@@ -10,6 +10,14 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Desktop Settings separate window (02.01.2027):** Settings now opens as
+  its own resizable OS window filled by the settings card (`CardSize::Fill`),
+  with header dragging handled natively (`DragArea` → `WindowCommand::Drag`)
+  so it can move outside the main app window and across monitors; the
+  unnecessary double-arrow move-grip button was removed from the header. The
+  main window stays usable while Settings is open; reopening focuses the
+  existing Settings window and navigates to the requested section/search.
+  Regression tests: native `settings_panes` 9 green, `ui::lint` green.
 - [x] **Milly 0.7.3 Beta prepared and published (30.12.2026):** versions
   `0.7.3` in `aquilum-app/{core,native,android,cli}/Cargo.toml`,
   `package.json`, `package-lock.json`, `Cargo.lock`; `CHANGELOG.md`

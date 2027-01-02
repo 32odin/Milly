@@ -2,8 +2,10 @@ use super::*;
 
 impl WindowHost {
     pub(super) fn create_window(&mut self, event_loop: &dyn ActiveEventLoop) -> WindowId {
+        let settings_window = self.app.is_settings_window();
+        let title = if settings_window { self.app.title() } else { "Milly".to_owned() };
         let attributes = WindowAttributes::default()
-            .with_title("Milly")
+            .with_title(title)
             .with_decorations(!ui::titlebar::OWN_CONTROLS)
             .with_visible(false)
             .with_window_icon(window_icon());
@@ -47,8 +49,16 @@ impl WindowHost {
             self.app.forget_session();
         }
         let logical = window.surface_size().to_logical::<f64>(window.scale_factor() * self.app.scale());
-        self.app.attach_window_controls(&mut root, masonry::kurbo::Size::new(logical.width, logical.height));
-        self.app.restore(&mut root);
+        if settings_window {
+            self.app.window_resized(
+                &mut root,
+                masonry::kurbo::Size::new(logical.width, logical.height),
+            );
+            self.app.open_settings_window(&mut root);
+        } else {
+            self.app.attach_window_controls(&mut root, masonry::kurbo::Size::new(logical.width, logical.height));
+            self.app.restore(&mut root);
+        }
         let window_id = window.id();
         let window: std::rc::Rc<dyn Window> = std::rc::Rc::from(window);
         self.attach_output(event_loop, window.clone());

@@ -7,11 +7,8 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Size};
 use masonry::layout::{LenReq, Length};
 
-use crate::ui::icons::{self, Icon};
-use crate::ui::tokens::{number, size};
-
-/// Pointer drag emitted by [`WindowGrip`] / [`WindowDragArea`]: move a
-/// floating window by `dx`/`dy` in window coordinates.
+/// Pointer drag emitted by [`WindowDragArea`]: move a floating window by
+/// `dx`/`dy` in window coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DialogMoved {
     pub dx: f64,
@@ -65,72 +62,8 @@ fn drag_pointer(last: &mut Option<Point>, ctx: &mut EventCtx<'_>, event: &Pointe
     }
 }
 
-/// Small grab handle in a floating dialog header. Dragging it moves the
-/// settings window without blocking clicks on the controls around it.
-pub struct WindowGrip {
-    icon: Icon,
-    label: String,
-    last: Option<Point>,
-}
-
-impl WindowGrip {
-    pub fn new(label: &str) -> NewWidget<Self> {
-        NewWidget::new(WindowGrip { icon: icons::MOVE_HORIZONTAL, label: label.to_owned(), last: None })
-    }
-}
-
-impl Widget for WindowGrip {
-    type Action = DialogMoved;
-
-    fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
-        let _ = drag_pointer(&mut self.last, ctx, event, true);
-    }
-
-    fn accepts_focus(&self) -> bool {
-        true
-    }
-
-    fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
-
-    fn measure(&mut self, _ctx: &mut MeasureCtx<'_>, _props: &PropertiesRef<'_>, axis: Axis, _len_req: LenReq, _cross: Option<Length>) -> Length {
-        match axis {
-            Axis::Horizontal | Axis::Vertical => Length::px(size::SIZE_32),
-        }
-    }
-
-    fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, _size: Size) {}
-
-    fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
-        let t = crate::ui::theme::current();
-        let bounds = ctx.content_box();
-        let active = ctx.is_hovered() || self.last.is_some();
-        let background = active.then(|| t.icon_button_bg_hover);
-        let color = if active { t.icon_button_icon_hover } else { t.icon_faint };
-        crate::ui::widgets::paint_glyph(painter, bounds, self.icon, background, color, size::ICON_BUTTON_ICON_SIZE, number::ICON_BUTTON_ICON_STROKE);
-        if ctx.has_focus_target() {
-            crate::ui::widgets::focus_ring(painter, bounds, size::RADIUS_LG);
-        }
-    }
-
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        if self.last.is_some() { CursorIcon::Grabbing } else { CursorIcon::Grab }
-    }
-
-    fn accessibility_role(&self) -> Role {
-        Role::Button
-    }
-
-    fn accessibility(&mut self, _ctx: &mut AccessCtx<'_>, _props: &PropertiesRef<'_>, node: &mut Node) {
-        node.set_label(self.label.clone());
-    }
-
-    fn children_ids(&self) -> ChildrenIds {
-        ChildrenIds::new()
-    }
-}
-
 /// Draggable floating-dialog header area. Empty header space moves the window;
-/// interactive children (close button, grip, fields) keep their own pointer
+/// interactive children (close button, fields) keep their own pointer
 /// handling by capturing the pointer first.
 pub struct WindowDragArea {
     child: WidgetPod<dyn Widget>,

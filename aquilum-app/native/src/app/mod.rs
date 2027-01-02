@@ -218,6 +218,15 @@ pub(super) fn first_body_line(text: &str, skip_headings: bool) -> Option<&str> {
         .find(|line| !line.is_empty() && (!skip_headings || !line.starts_with('#')))
 }
 
+/// Request from a regular window to open or refocus the separate Settings
+/// desktop window on a particular section.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SettingsWindowRequest {
+    pub section: crate::ui::settings::schema::Section,
+    pub listing: bool,
+    pub search: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum WindowCommand {
     Drag,
@@ -250,6 +259,15 @@ pub struct App {
     tree: FileTree,
     chrome: Option<Chrome>,
     interface: Interface,
+    /// This OS window contains only the Settings UI (own resizable desktop window).
+    settings_only: bool,
+    /// Regular desktop windows delegate Settings to a separate OS window; tests
+    /// and compact builds can keep the in-window dialog path.
+    delegate_settings: bool,
+    /// Pending request for the host to open/refocus the Settings window.
+    settings_request: Option<SettingsWindowRequest>,
+    /// Initial request consumed once the standalone Settings window is ready.
+    settings_initial: Option<SettingsWindowRequest>,
     popup: Option<Popup>,
     typing: Option<(crate::ui::settings::schema::Setter, String, usize)>,
     graph: graph_page::GraphState,

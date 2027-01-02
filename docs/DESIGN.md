@@ -169,12 +169,13 @@ widgets.
   reopen their plugin page when enabled; legacy `builtin-plugins` still opens
   that scope. The internal core plugin stays hidden and the demo Hello plugin
   is no longer registered.
-- **Settings window and controls:** on desktop Settings is a floating,
-  non-dimming window; dragging anywhere on its header (empty header space or
-  the move grip) moves the card smoothly in window coordinates. The card may
-  extend past the workspace edges while the header strip stays visible so it
-  can always be dragged back. Compact/mobile layouts render the same content
-  as a full-screen page with the grip hidden. Reading view uses the Editor font,
+- **Settings window and controls:** on desktop Settings opens as its own
+  resizable OS window (filled by the settings card, no extra move-grip button
+  in the header). Dragging the header moves the OS window anywhere, including
+  outside the main Milly window and across monitors; resizing the window
+  reflows the two-column/compact panes live. The window header keeps the
+  title and one close button. The compact/full-page pane layout is reused
+  inside the same window. Reading view uses the Editor font,
   line height and column width; the old Reading section is gone and the app has
   only the two shared font selectors (UI and Editor) plus the reader plugin's
   book font. Book progress is a Books plugin setting and the note progress
@@ -490,7 +491,8 @@ widgets.
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). `Modal::floating`
   skips the backdrop dim and outside-click dismissal and exposes
-  `DialogMoved` via a `WindowGrip`; Settings uses it on desktop. Window card geometry
+  `DialogMoved` via a `WindowDragArea` for in-window dialogs; desktop Settings
+  instead uses `CardSize::Fill` in its own resizable OS window. Window card geometry
   comes from component tokens (`--q-dialog-window-max-width/-height`,
   `--q-dialog-window-{width,height}-ratio`, `--q-dialog-compact-height-ratio`,
   `--q-dialog-scale-shrink`); Settings and Search cards use

@@ -24,8 +24,8 @@ impl Modal {
     }
 
     /// Mark this dialog as a desktop floating window: no backdrop dim and the
-    /// header grip can move it around. Compact full-screen fallback is decided
-    /// by the card size in layout.
+    /// header drag area can move it around. Compact full-screen fallback is
+    /// decided by the card size in layout.
     pub fn floating(mut dialog: NewWidget<Self>) -> NewWidget<Self> {
         dialog.widget.floating = true;
         dialog

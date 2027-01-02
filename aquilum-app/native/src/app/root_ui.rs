@@ -52,6 +52,13 @@ impl App {
     }
 
     pub(in crate::app) fn replace_root(&mut self, root: &mut RenderRoot) {
+        if self.settings_only {
+            let widget = self.build_ui();
+            root.set_default_properties(Arc::new(theme::default_properties()));
+            root.edit_widget_with_tag(ROOT_TAG, |mut slot| Slot::set_child(&mut slot, widget));
+            self.reload_settings(root);
+            return;
+        }
         let reading = self.reader.is_some();
         self.close_reader(root);
         self.stop_disabled_plugin_features(root);
@@ -128,6 +135,11 @@ impl App {
 
     fn build_ui(&mut self) -> NewWidget<dyn Widget> {
         self.apply_appearance(None);
+        if self.settings_only {
+            return NewWidget::new(masonry::widgets::SizedBox::empty())
+                .with_class(ui::style::CANVAS)
+                .erased();
+        }
         let workspace_name = self
             .tree
             .root()

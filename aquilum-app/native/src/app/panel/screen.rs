@@ -46,6 +46,10 @@ impl App {
         let hidden = !self.shown.is_some_and(|(_, panel)| panel);
         self.window = window;
         self.interface.set_screen(Screen { compact, drawer, insets, ..before });
+        if self.settings_only {
+            self.fit_settings(root);
+            return;
+        }
         self.apply_panels(root, false);
         self.fit_settings(root);
         if class {

@@ -84,6 +84,7 @@ impl Widget for Modal {
                 let frame = of(room);
                 (fit(ctx, &mut self.card, frame), frame)
             }
+            CardSize::Fill => (size, size),
         };
         ctx.run_layout(&mut self.card, card);
         let base = Self::centered(size, anchor);

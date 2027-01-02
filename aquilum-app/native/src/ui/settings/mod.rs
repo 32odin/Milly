@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use aquilum_core::settings::models::AppConfig;
 use masonry::accesskit::Role;
 use masonry::app::RenderRoot;
-use masonry::core::{NewWidget, PropertySet, WidgetId};
+use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::kurbo::Size;
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
@@ -22,7 +22,7 @@ use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
 use crate::interface::{Screen, WidthClass};
-use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowDragArea, WindowGrip, header_with, ruled};
+use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowDragArea, header_with, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -69,7 +69,6 @@ pub struct SettingsDialog {
     pub search_placeholder: Handle<ui_search::Placeholder>,
     pub search_clear: Handle<IconButton>,
     pub search_slot: Handle<Slot>,
-    pub grip: Handle<Slot>,
     pub nav: Vec<(WidgetId, Section)>,
     /// Direct settings pages of enabled plugins, keyed by widget id -> plugin id.
     pub plugin_nav: Vec<(WidgetId, String)>,
@@ -108,7 +107,6 @@ impl SettingsDialog {
             }
         }
         self.screen = screen;
-        self.grip.edit(root, |mut slot| Slot::set_shown(&mut slot, !screen.compact));
         self.show_list(root, self.listing);
     }
 
@@ -140,6 +138,16 @@ pub fn dialog(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget
     let (card, finish) = card(config, ctx, section);
     let layer = Modal::new(card, &t("settings.title"), CardSize::Window(card_size), Role::Dialog, false);
     let layer = Modal::floating(layer);
+    let dialog = finish(layer.id());
+    (layer, dialog)
+}
+
+/// Settings content that fills its own desktop OS window: the window frame
+/// provides moving and resizing, while the header keeps the in-app title and
+/// close action.
+pub fn window_dialog(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Modal>, SettingsDialog) {
+    let (card, finish) = card_with_mode(config, ctx, section, "", &[], true);
+    let layer = Modal::new(card, &t("settings.title"), CardSize::Fill, Role::Dialog, false);
     let dialog = finish(layer.id());
     (layer, dialog)
 }
@@ -278,27 +286,44 @@ pub fn card_with(
     query: &str,
     hits: &[Hit],
 ) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
+    card_with_mode(config, ctx, section, query, hits, false)
+}
+
+/// Settings card for the standalone desktop Settings window (native header drag).
+pub fn window_card_with(
+    config: &AppConfig,
+    ctx: &Context,
+    section: Section,
+    query: &str,
+    hits: &[Hit],
+) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
+    card_with_mode(config, ctx, section, query, hits, true)
+}
+
+fn card_with_mode(
+    config: &AppConfig,
+    ctx: &Context,
+    section: Section,
+    query: &str,
+    hits: &[Hit],
+    windowed: bool,
+) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
     let close = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
     let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
     let title = NewWidget::new(text::heading(&section.label()));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let sub = header_with(title, Some(back), Some(close_sub));
-    let grip = Slot::shown(WindowGrip::new(&t("settings.moveWindow")), true);
-    let grip_handle = Handle::of(&grip);
-    let top_actions = NewWidget::new(
-        Flex::row()
-            .cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_fixed(grip)
-            .with_fixed(close),
-    )
-    .with_props(PropertySet::new().with(masonry::properties::Gap::new(Length::px(size::GAP_MD))));
     let top = header_with(
         NewWidget::new(text::heading(&t("settings.title"))),
         None::<NewWidget<Flex>>,
-        Some(top_actions),
+        Some(close),
     );
-    let top = WindowDragArea::new(top);
+    let top: NewWidget<dyn Widget> = if windowed {
+        crate::ui::titlebar::DragArea::new(top).erased()
+    } else {
+        WindowDragArea::new(top).erased()
+    };
 
     let ui_search::FilterBox { widget: filter, field: search_field, placeholder: search_placeholder, clear: search_clear, clear_slot: search_slot } =
         ui_search::filter_box(query, t("settings.search.placeholder"));
@@ -349,7 +374,6 @@ pub fn card_with(
         search_placeholder,
         search_clear,
         search_slot,
-        grip: grip_handle,
         nav: nav_ids,
         plugin_nav,
         results,

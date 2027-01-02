@@ -4,15 +4,34 @@ impl App {
     /// The first window of the process: also starts process-wide services (MCP,
     /// updater, temp cleanup).
     pub fn new(workspace: Workspace, initial_text: String, window_id: impl Into<String>) -> Self {
-        Self::build(workspace, initial_text, window_id.into(), true)
+        Self::build(workspace, initial_text, window_id.into(), true, false)
     }
 
     /// An additional window: same core, its own vault, no process-wide restarts.
     pub fn new_secondary(workspace: Workspace, initial_text: String, window_id: impl Into<String>) -> Self {
-        Self::build(workspace, initial_text, window_id.into(), false)
+        Self::build(workspace, initial_text, window_id.into(), false, false)
     }
 
-    fn build(workspace: Workspace, initial_text: String, window_id: String, process_init: bool) -> Self {
+    /// Standalone desktop Settings window: same core and vault context as the
+    /// requesting window, but no tabs, editor, indexing or watcher state.
+    pub fn new_settings(
+        workspace: Workspace,
+        request: crate::app::SettingsWindowRequest,
+        window_id: impl Into<String>,
+    ) -> Self {
+        let mut app = Self::build(workspace, String::new(), window_id.into(), false, true);
+        app.settings_only = true;
+        app.settings_initial = Some(request);
+        app
+    }
+
+    fn build(
+        workspace: Workspace,
+        initial_text: String,
+        window_id: String,
+        process_init: bool,
+        settings_only: bool,
+    ) -> Self {
         let tree = FileTree::new(workspace.root.clone(), &workspace.data_dir, Arc::clone(&workspace.wake));
         let interface = Interface::load_keyed(&workspace.data_dir, &window_id);
         let navigation = crate::navigation::Navigation::load(&workspace.data_dir, workspace.root.folder());
@@ -55,6 +74,10 @@ impl App {
             tree,
             chrome: None,
             interface,
+            settings_only,
+            delegate_settings: false,
+            settings_request: None,
+            settings_initial: None,
             popup: None,
             typing: None,
             graph: graph_page::GraphState::default(),
@@ -201,31 +224,33 @@ impl App {
         if !app.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID) && app.tabs.has_feed() {
             app.tabs.close_feed();
         }
-        crate::cover::set_waker(Arc::clone(&app.workspace.wake));
-        let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
-        app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
-        app.start_index();
-        if process_init {
-            if crate::system::DESKTOP {
-                app.workspace.core.apply_mcp_settings();
-            }
-            if crate::updater::ASKS {
-                app.updater.check();
-            } else if auto_update {
-                app.updater.install();
-            }
-            let remote = app.workspace.data_dir.join("remote");
-            let cleanup_data = app.workspace.data_dir.clone();
-            app.own(jobs::detach("очистка временных файлов", move || {
-                embeds::prune_remote(&remote);
-                if crate::updater::available() {
-                    crate::updater::cleanup_attempt(&cleanup_data);
+        if !settings_only {
+            crate::cover::set_waker(Arc::clone(&app.workspace.wake));
+            let workspace_path = app.workspace.root.folder().map(|root| root.display().to_string());
+            app.plugin_host.emit(milly_api::EventKind::WorkspaceChanged, workspace_path);
+            app.start_index();
+            if process_init {
+                if crate::system::DESKTOP {
+                    app.workspace.core.apply_mcp_settings();
                 }
-            }));
+                if crate::updater::ASKS {
+                    app.updater.check();
+                } else if auto_update {
+                    app.updater.install();
+                }
+                let remote = app.workspace.data_dir.join("remote");
+                let cleanup_data = app.workspace.data_dir.clone();
+                app.own(jobs::detach("очистка временных файлов", move || {
+                    embeds::prune_remote(&remote);
+                    if crate::updater::available() {
+                        crate::updater::cleanup_attempt(&cleanup_data);
+                    }
+                }));
+            }
+            app.refresh_home();
+            app.cleanup_retention();
+            app.scan_syncthing_conflicts();
         }
-        app.refresh_home();
-        app.cleanup_retention();
-        app.scan_syncthing_conflicts();
         app
     }
 }

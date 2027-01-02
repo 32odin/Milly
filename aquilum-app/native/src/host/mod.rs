@@ -80,6 +80,7 @@ struct Host {
     windows: std::collections::HashMap<WindowId, WindowHost>,
     pending: Option<WindowHost>,
     next_window: u32,
+    settings_window: Option<WindowId>,
     finished: bool,
 }
 

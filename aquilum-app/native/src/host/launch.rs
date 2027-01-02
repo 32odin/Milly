@@ -63,6 +63,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
     window_workspace.owns_core = false;
     let directory = crate::window_directory::shared();
     let mut app = App::new(window_workspace, args.text.clone(), crate::session::DEFAULT_WINDOW_ID);
+    app.set_settings_delegate(true);
     app.attach_window_directory(Arc::clone(&directory));
     app.set_profile(args.profile.clone());
     let mut first = WindowHost::new(app, args.clone(), Arc::clone(&wake), started, metrics, window_state, threads);
@@ -85,6 +86,7 @@ pub fn run(mut args: Args, mut event_loop: EventLoop) -> Result<(), String> {
         windows: std::collections::HashMap::new(),
         pending: Some(first),
         next_window: 2,
+        settings_window: None,
         finished: false,
     };
     event_loop.run_app_on_demand(host).map_err(|e| {

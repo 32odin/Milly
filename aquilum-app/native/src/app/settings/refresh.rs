@@ -1,4 +1,5 @@
 use masonry::app::RenderRoot;
+use masonry::core::WidgetId;
 
 use super::bindings::{resume_travels, same_setter, travels};
 use super::{App, Popup};
@@ -10,7 +11,7 @@ use crate::ui::settings::{self, Binding, SettingsDialog};
 use crate::ui::widgets::{ItemButton, Label, Reveal};
 
 impl App {
-    pub(super) fn reload_settings(&mut self, root: &mut RenderRoot) {
+    pub(in crate::app) fn reload_settings(&mut self, root: &mut RenderRoot) {
         let Some(Popup::Settings { dialog, menu }) = self.popup.take_if(|popup| matches!(popup, Popup::Settings { .. })) else { return };
         if let Some(menu) = menu {
             root.remove_layer(menu.layer);
@@ -23,7 +24,13 @@ impl App {
         let hits = self.settings_search_hits(&query);
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(dialog.section, dialog.copied, dialog.trash_page);
-        let (card, finish) = settings::card_with(&config, &ctx, dialog.section, &query, &hits);
+        let (card, finish): (_, Box<dyn FnOnce(WidgetId) -> SettingsDialog>) = if self.settings_only {
+            let (card, finish) = settings::window_card_with(&config, &ctx, dialog.section, &query, &hits);
+            (card, Box::new(finish))
+        } else {
+            let (card, finish) = settings::card_with(&config, &ctx, dialog.section, &query, &hits);
+            (card, Box::new(finish))
+        };
         root.edit_widget(dialog.layer, |mut w| Modal::set_card(&mut w.downcast(), card, &crate::i18n::t("settings.title")));
         let mut fresh = SettingsDialog { listing: dialog.listing, ..finish(dialog.layer) };
         fresh.fit(root, screen, &ctx);

@@ -108,19 +108,21 @@ fn wide_settings_keep_both_columns() {
 }
 
 #[test]
-fn desktop_settings_window_is_floating_and_can_be_moved_by_its_grip() {
-    let mut h = opened(1000.0);
-    let d = dialog(&h);
-    assert!(d.grip.get(&h.root).unwrap().inner().is_shown(), "desktop settings show the move grip");
-    let grip = d.grip.get(&h.root).unwrap().children().first().unwrap().id();
-    let before = bounds(&h, d.panes.id());
-    let at = bounds(&h, grip).center();
-    h.drag((at.x, at.y), (at.x + 40.0, at.y + 30.0));
+fn desktop_main_window_delegates_settings_to_its_own_window() {
+    let mut h = at_width(1000.0);
+    h.app.set_settings_delegate(true);
+    h.app.open_settings(&mut h.root);
     h.settle();
-    let after = bounds(&h, dialog(&h).panes.id());
-    assert!((after.x0 - before.x0 - 40.0).abs() <= 1.0, "grip drag moves the window horizontally: {before:?} -> {after:?}");
-    assert!((after.y0 - before.y0 - 30.0).abs() <= 1.0, "grip drag moves the window vertically: {before:?} -> {after:?}");
-    assert!(after.x0 >= 0.0 && after.y0 >= 0.0 && after.x1 <= 1000.0 && after.y1 <= f64::from(H), "the window stays inside the workspace");
+    assert!(h.app.popup.is_none(), "the main window keeps its current page");
+    let request = h.app.take_settings_window_request().expect("settings window request");
+    assert_eq!(request.section, Section::Ui);
+    assert!(request.listing && !request.search);
+
+    let outcome = h.app.command(&mut h.root, Command::FindSetting).expect("find setting handled");
+    assert!(outcome.window.is_none());
+    let request = h.app.take_settings_window_request().expect("find setting request");
+    assert!(request.listing && request.search);
+    assert!(h.app.popup.is_none());
 }
 
 #[test]
@@ -192,7 +194,6 @@ fn desktop_settings_can_be_pulled_partially_outside_the_window() {
 fn phone_settings_are_fullscreen_without_a_move_grip() {
     let h = opened(360.0);
     let d = dialog(&h);
-    assert!(!d.grip.get(&h.root).unwrap().inner().is_shown(), "phone settings are a fullscreen page, not a draggable window");
     assert_eq!(bounds(&h, d.panes.id()), masonry::kurbo::Rect::new(0.0, 0.0, 360.0, f64::from(H)));
 }
 

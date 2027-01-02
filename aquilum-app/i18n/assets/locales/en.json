@@ -439,7 +439,6 @@
   "settings": {
     "title": "Settings",
     "close": "Close settings",
-    "moveWindow": "Move settings window",
     "back": "Back to sections",
     "groups": {
       "core": "Core",

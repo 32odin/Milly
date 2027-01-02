@@ -24,7 +24,7 @@ pub use confirm::{ChoiceAnswer, ChoiceDialog, ChoiceIds, ConfirmDialog, DialogId
 pub use diff::{
     dialog as mcp_diff_dialog, description as mcp_confirmation_description, McpReview,
 };
-pub use grip::{DialogMoved, WindowDragArea, WindowGrip};
+pub use grip::{DialogMoved, WindowDragArea};
 pub use info::{InfoDialog, InfoIds};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,6 +60,8 @@ pub enum CardSize {
     Fit(f64),
     Window(fn(Size) -> Size),
     Anchored(fn(Size) -> Size),
+    /// Fill the whole OS window (desktop settings window).
+    Fill,
 }
 
 pub struct Modal {

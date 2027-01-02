@@ -53,12 +53,108 @@ pub(super) enum Effect {
 }
 
 impl App {
+    pub fn is_settings_window(&self) -> bool {
+        self.settings_only
+    }
+
+    pub fn set_settings_delegate(&mut self, delegate: bool) {
+        self.delegate_settings = delegate;
+    }
+
+    pub fn take_settings_window_request(&mut self) -> Option<super::SettingsWindowRequest> {
+        self.settings_request.take()
+    }
+
+    pub fn workspace_root(&self) -> crate::workspace::Root {
+        self.workspace.root.clone()
+    }
+
+    pub fn open_settings_window(&mut self, root: &mut RenderRoot) {
+        if let Some(request) = self.settings_initial.take() {
+            self.present_settings_window(root, request);
+        }
+    }
+
+    pub fn settings_window_request(&mut self, root: &mut RenderRoot, request: super::SettingsWindowRequest) {
+        if let Some(Popup::Settings { dialog, menu }) = self.popup.take() {
+            if let Some(menu) = menu
+                && root.has_widget(menu.layer)
+            {
+                root.remove_layer(menu.layer);
+            }
+            if root.has_widget(dialog.layer) {
+                root.remove_layer(dialog.layer);
+            }
+            self.shortcut_capture = None;
+            self.shortcut_pending = None;
+        }
+        self.present_settings_window(root, request);
+    }
+
+    fn present_settings_window(&mut self, root: &mut RenderRoot, request: super::SettingsWindowRequest) {
+        let requested = request.section;
+        let section = self.available_section(requested);
+        if let Some(id) = section.builtin_plugin_id()
+            && Section::for_builtin_plugin(id).is_some()
+            && self.plugin_enabled(id)
+        {
+            self.present_plugin_page_mode(root, id, request.listing, true);
+            if request.search
+                && let Some(Popup::Settings { dialog, .. }) = &self.popup
+            {
+                let search = dialog.search.id();
+                root.focus_on(Some(search));
+            }
+            return;
+        }
+        let legacy_builtin =
+            matches!(section, Section::BuiltinPlugins) || requested.builtin_plugin_id().is_some();
+        let section = if section == Section::BuiltinPlugins {
+            Section::Plugins
+        } else {
+            section
+        };
+        self.shortcut_capture = None;
+        self.shortcut_pending = None;
+        self.plugin_scope = if legacy_builtin {
+            PluginScope::Builtin
+        } else if section == Section::Plugins {
+            PluginScope::default()
+        } else {
+            self.plugin_scope
+        };
+        self.plugin_page = None;
+        self.plugin_tab = Default::default();
+        self.plugin_search.clear();
+        let config = self.workspace.core.settings.get_config();
+        let ctx = self.settings_context(section, None, 0);
+        let (layer, mut dialog) = settings::window_dialog(&config, &ctx, section);
+        dialog.listing = request.listing;
+        let search = dialog.search.id();
+        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
+        self.fit_settings(root);
+        if request.search {
+            root.focus_on(Some(search));
+        } else if let Some(Popup::Settings { dialog, .. }) = &self.popup {
+            let layer = dialog.layer;
+            root.focus_on(Some(layer));
+        }
+    }
+
     pub(super) fn open_settings(&mut self, root: &mut RenderRoot) {
         let section = self
             .interface
             .settings_section()
             .and_then(Section::from_key)
             .unwrap_or(Section::Ui);
+        if self.delegate_settings && !self.settings_only {
+            self.settings_request = Some(super::SettingsWindowRequest {
+                section,
+                listing: true,
+                search: false,
+            });
+            return;
+        }
         self.present_settings(root, section, true);
     }
 
@@ -79,6 +175,24 @@ impl App {
     /// Settings is already open, just refocus the field (keeping the query and
     /// the current section); on compact screens bring the list pane back first.
     pub(super) fn open_settings_search(&mut self, root: &mut RenderRoot) {
+        if self.delegate_settings && !self.settings_only {
+            let saved = self
+                .interface
+                .settings_section()
+                .and_then(Section::from_key)
+                .unwrap_or(Section::Ui);
+            let section = if saved.builtin_plugin_id().is_some() {
+                Section::BuiltinPlugins
+            } else {
+                saved
+            };
+            self.settings_request = Some(super::SettingsWindowRequest {
+                section,
+                listing: true,
+                search: true,
+            });
+            return;
+        }
         if let Some(Popup::Settings { dialog, menu }) = &mut self.popup {
             if let Some(menu) = menu.take()
                 && root.has_widget(menu.layer)
@@ -171,6 +285,14 @@ impl App {
     }
 
     pub(in crate::app) fn show_settings(&mut self, root: &mut RenderRoot, section: Section) {
+        if self.delegate_settings && !self.settings_only {
+            self.settings_request = Some(super::SettingsWindowRequest {
+                section,
+                listing: false,
+                search: false,
+            });
+            return;
+        }
         self.present_settings(root, section, false);
     }
 
@@ -204,6 +326,16 @@ impl App {
 
     /// Open the Plugins section directly on one plugin's settings page.
     pub(in crate::app) fn present_plugin_page(&mut self, root: &mut RenderRoot, plugin_id: &str, listing: bool) {
+        self.present_plugin_page_mode(root, plugin_id, listing, false);
+    }
+
+    fn present_plugin_page_mode(
+        &mut self,
+        root: &mut RenderRoot,
+        plugin_id: &str,
+        listing: bool,
+        windowed: bool,
+    ) {
         self.shortcut_capture = None;
         self.shortcut_pending = None;
         let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == plugin_id);
@@ -215,7 +347,11 @@ impl App {
         self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(Section::Plugins, None, 0);
-        let (layer, mut dialog) = settings::dialog(&config, &ctx, Section::Plugins);
+        let (layer, mut dialog) = if windowed {
+            settings::window_dialog(&config, &ctx, Section::Plugins)
+        } else {
+            settings::dialog(&config, &ctx, Section::Plugins)
+        };
         dialog.listing = listing;
         let title = dialog.title;
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });

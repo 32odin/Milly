@@ -43,6 +43,7 @@ impl Host {
             false,
         );
         let mut app = App::new_secondary(workspace, String::new(), window_id.clone());
+        app.set_settings_delegate(true);
         app.attach_window_directory(Arc::clone(&self.directory));
         app.set_profile(self.args.profile.clone());
         let window_state = WindowState::load_keyed(&self.data_dir, self.args.size.is_none(), &window_id);
@@ -58,12 +59,68 @@ impl Host {
         self.publish_windows();
     }
 
+    /// Opens or focuses the standalone desktop Settings window for a request
+    /// from one of the regular windows.
+    pub(super) fn open_settings_window(
+        &mut self,
+        event_loop: &dyn ActiveEventLoop,
+        request: crate::app::SettingsWindowRequest,
+        root: crate::workspace::Root,
+    ) {
+        if self.finished {
+            return;
+        }
+        if let Some(id) = self.settings_window
+            && let Some(host) = self.windows.get_mut(&id)
+            && !host.closing
+        {
+            if let Some(window) = &host.window {
+                focus(&**window);
+            }
+            host.scoped(|host| {
+                if let Some(root) = &mut host.root {
+                    host.app.settings_window_request(root, request);
+                }
+            });
+            return;
+        }
+        self.settings_window = None;
+        let window_id = "settings".to_owned();
+        let workspace = Workspace::attach(
+            Arc::clone(&self.core),
+            Arc::clone(&self.hub),
+            &self.data_dir,
+            root,
+            Arc::clone(&self.wake),
+            false,
+        );
+        let mut app = App::new_settings(workspace, request, window_id.clone());
+        app.set_settings_delegate(false);
+        app.attach_window_directory(Arc::clone(&self.directory));
+        app.set_profile(self.args.profile.clone());
+        let window_state = WindowState::load_keyed(&self.data_dir, true, &window_id);
+        let metrics = Metrics::new(self.args.threads, None);
+        let mut args = self.args.clone();
+        args.vault = None;
+        args.open = Vec::new();
+        args.text = String::new();
+        args.focus = false;
+        args.size = None;
+        args.keep_position = true;
+        args.restore = false;
+        let mut host = WindowHost::new(app, args, Arc::clone(&self.wake), self.started, metrics, window_state, self.args.threads);
+        let id = host.create_window(event_loop);
+        self.windows.insert(id, host);
+        self.settings_window = Some(id);
+        self.publish_windows();
+    }
+
     /// Feed the shared window list to every app after a window opens or closes.
     pub(super) fn publish_windows(&self) {
         let mut entries: Vec<crate::window_directory::WindowEntry> = self
             .windows
             .values()
-            .filter(|host| host.window.is_some())
+            .filter(|host| host.window.is_some() && !host.app.is_settings_window())
             .map(|host| crate::window_directory::WindowEntry {
                 id: host.app.window_id().to_owned(),
                 label: host.app.workspace_label(),
@@ -153,12 +210,40 @@ impl Host {
         if self.install_pending_update(event_loop) {
             return;
         }
+        let settings_requests: Vec<(crate::app::SettingsWindowRequest, crate::workspace::Root)> = self
+            .windows
+            .values_mut()
+            .filter_map(|host| {
+                host.app
+                    .take_settings_window_request()
+                    .map(|request| (request, host.app.workspace_root()))
+            })
+            .collect();
+        for (request, root) in settings_requests {
+            self.open_settings_window(event_loop, request, root);
+        }
         let spawns: Vec<std::path::PathBuf> = self.windows.values_mut().filter_map(|host| host.spawn.take()).collect();
         for folder in spawns {
             self.open_window(event_loop, &folder);
         }
+        let has_main = self
+            .windows
+            .values()
+            .any(|host| !host.app.is_settings_window() && !host.closing);
+        if !has_main {
+            for host in self
+                .windows
+                .values_mut()
+                .filter(|host| host.app.is_settings_window())
+            {
+                host.closing = true;
+            }
+        }
         let closing: Vec<WindowId> = self.windows.iter().filter(|(_, host)| host.closing).map(|(id, _)| *id).collect();
         for id in closing {
+            if self.settings_window == Some(id) {
+                self.settings_window = None;
+            }
             self.windows.remove(&id);
         }
         let targets: Vec<String> = self

@@ -36,6 +36,28 @@ impl App {
             self.popup = Some(Popup::Settings { dialog, menu });
             return Outcome::default();
         }
+        if let Some(titlebar) = action.downcast_ref::<crate::ui::titlebar::TitlebarAction>() {
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return match titlebar {
+                crate::ui::titlebar::TitlebarAction::Drag => Outcome {
+                    window: Some(crate::app::WindowCommand::Drag),
+                    ..Outcome::default()
+                },
+                crate::ui::titlebar::TitlebarAction::ToggleMaximize => Outcome {
+                    window: Some(crate::app::WindowCommand::ToggleMaximize),
+                    ..Outcome::default()
+                },
+                crate::ui::titlebar::TitlebarAction::Minimize => Outcome {
+                    window: Some(crate::app::WindowCommand::Minimize),
+                    ..Outcome::default()
+                },
+                crate::ui::titlebar::TitlebarAction::CloseWindow => Outcome {
+                    window: Some(crate::app::WindowCommand::Close),
+                    ..Outcome::default()
+                },
+                _ => Outcome::default(),
+            };
+        }
         let mut effect = Effect::None;
 
         if let Some((_, ConfirmKind::McpConfirmation(review))) = dialog.confirm.as_mut()
@@ -205,6 +227,15 @@ impl App {
             self.shortcut_capture = None;
             self.shortcut_pending = None;
             self.dictation.watch(false);
+            if self.settings_only {
+                if root.has_widget(dialog.layer) {
+                    root.remove_layer(dialog.layer);
+                }
+                return Outcome {
+                    window: Some(crate::app::WindowCommand::Close),
+                    ..Outcome::default()
+                };
+            }
             crate::ui::dialog::close(root, dialog.layer);
             return Outcome::default();
         }

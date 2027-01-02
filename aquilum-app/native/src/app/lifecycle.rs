@@ -3,12 +3,14 @@ use super::*;
 impl App {
     /// Whether this window shows exactly this vault (not just its folder via a loose file).
     pub fn shows_vault(&self, folder: &Path) -> bool {
-        matches!(&self.workspace.root, crate::workspace::Root::Vault(path) if aquilum_core::search::paths::same_path(path, folder))
+        !self.settings_only
+            && matches!(&self.workspace.root, crate::workspace::Root::Vault(path) if aquilum_core::search::paths::same_path(path, folder))
     }
 
     /// Whether `path` belongs to this window's vault (or single-file folder).
     pub fn contains_path(&self, path: &Path) -> bool {
-        self.workspace
+        !self.settings_only
+            && self.workspace
             .root
             .folder()
             .map(aquilum_core::search::paths::canonical_path)
@@ -36,6 +38,9 @@ impl App {
 
     /// Заголовок окна; пока идёт диктовка — с отметкой: её видно на панели задач, даже когда открыта не заметка.
     pub fn title(&self) -> String {
+        if self.settings_only {
+            return crate::i18n::t("settings.title");
+        }
         let title = match &self.note {
             Some(note) => format!("{} — Milly", note.path.file_stem().unwrap_or_default().to_string_lossy()),
             None => "Milly".to_owned(),
