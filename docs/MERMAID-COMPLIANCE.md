@@ -177,8 +177,9 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
 - **Sequence:** participant declaration/first mention lines by id, message
-  lines (aligned with layout messages, including label hit boxes), and note
-  lines; frames/boxes/activations are not tracked yet.
+  lines (aligned with layout messages, including label hit boxes), note lines,
+  box lines, frame lines with clickable divider tabs, and activation bars whose
+  activating and deactivating lines both map to the bar.
 - **Kanban:** column lines and per-column card lines.
 - **Mindmap:** node lines in document order and parent-child edge lines in
   child order.
@@ -245,5 +246,6 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
   jumps to its source line. The caret → diagram active-line highlight stays on.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
-  line; unsupported families/constructs simply have no regions. The remaining
-  families can add spans to `SourceMap` incrementally.
+  line; unsupported constructs simply have no regions. Data, Agentflow and
+  ZenUML use conservative line-scan heuristics and can be refined with exact
+  parser spans later.

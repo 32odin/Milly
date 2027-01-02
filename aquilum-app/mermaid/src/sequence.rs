@@ -254,6 +254,8 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let mut autonumber: Option<(f64, f64)> = None;
     let mut next_number = 1.0f64;
     let mut frame_stack: Vec<String> = Vec::new();
+    let mut frame_lines: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut active_lines: Vec<Vec<usize>> = Vec::new();
     for (offset, line) in body[header_index + 1..].iter().enumerate() {
         let line_no = start + header_index + 1 + offset;
         let mut source = SourceLine {
@@ -322,6 +324,7 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 hue,
                 participants: Vec::new(),
             });
+            source.map.boxes.push(line_no);
             active_box = Some(boxes.len() - 1);
             continue;
         }
@@ -330,6 +333,9 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 active_box = None;
             } else if frame_stack.pop().is_some() {
                 events.push(SequenceEvent::FrameEnd);
+                if let Some((_, lines)) = frame_lines.pop() {
+                    source.map.frame_tabs.push(lines);
+                }
             }
             continue;
         }
@@ -369,6 +375,14 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 &mut boxes,
                 active_box,
             );
+            if active_lines.len() < participants.len() {
+                active_lines.resize_with(participants.len(), Vec::new);
+            }
+            if activate {
+                active_lines[index].push(line_no);
+            } else if let Some(start) = active_lines[index].pop() {
+                source.map.activations.push(vec![start, line_no]);
+            }
             events.push(SequenceEvent::Activation {
                 participant: index,
                 activate,
@@ -431,6 +445,7 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
         if let Some(kind) = frame_kind {
             let label = trimmed[kind.len()..].trim();
             frame_stack.push(kind.to_owned());
+            frame_lines.push((line_no, vec![line_no]));
             events.push(SequenceEvent::FrameStart {
                 kind: kind.to_owned(),
                 label: unquote(label),
@@ -447,6 +462,9 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
             && !frame_stack.is_empty()
         {
             let label = trimmed[word.len()..].trim();
+            if let Some((_, lines)) = frame_lines.last_mut() {
+                lines.push(line_no);
+            }
             events.push(SequenceEvent::FrameDivider {
                 word: word.to_owned(),
                 label: unquote(label),
@@ -467,8 +485,34 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 *number = Some(fmt_number(next_number));
                 next_number += step;
             }
+            if let SequenceEvent::Message {
+                to,
+                activate: Some(flag),
+                ..
+            } = &message
+            {
+                if active_lines.len() < participants.len() {
+                    active_lines.resize_with(participants.len(), Vec::new);
+                }
+                if *flag {
+                    active_lines[*to].push(line_no);
+                } else if let Some(start) = active_lines[*to].pop() {
+                    source.map.activations.push(vec![start, line_no]);
+                }
+            }
             events.push(message);
             source.map.edges.push(line_no);
+        }
+    }
+    while let Some((_, lines)) = frame_lines.pop() {
+        map.frame_tabs.push(lines);
+    }
+    if active_lines.len() < participants.len() {
+        active_lines.resize_with(participants.len(), Vec::new);
+    }
+    for stack in &active_lines {
+        for &start in stack {
+            map.activations.push(vec![start]);
         }
     }
     Some(Scene {

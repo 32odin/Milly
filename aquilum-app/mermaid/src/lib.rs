@@ -1388,6 +1388,14 @@ pub struct SourceMap {
     pub extra_nodes: BTreeMap<String, Vec<usize>>,
     /// Source line for each Gantt vertical marker, in marker order.
     pub markers: Vec<usize>,
+    /// Source line for each sequence box, in model order.
+    pub boxes: Vec<usize>,
+    /// Source lines of each rendered sequence frame's tabs (header line plus
+    /// divider lines), in layout order.
+    pub frame_tabs: Vec<Vec<usize>>,
+    /// Source lines for each rendered sequence activation bar (activating line
+    /// and, when closed explicitly, deactivating line), in layout order.
+    pub activations: Vec<Vec<usize>>,
 }
 
 /// Parses a Mermaid source together with its source-line map. Families without
@@ -3398,6 +3406,18 @@ mod tests {
         assert_eq!(mindmap.family, "mindmap");
         assert_eq!(map.mindmap, vec![1, 2, 3]);
         assert_eq!(map.edges, vec![2, 3]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_sequence_boxes_frames_and_activations() {
+        let (sequence, map) = parse_with_source(
+            "sequenceDiagram\n    box Aqua Team\n        participant A\n        participant B\n    end\n    activate A\n    loop retry\n        A->>+B: first\n        alt ok\n            B-->>-B: reply\n        else fail\n            A->>B: retry\n        end\n    end\n    deactivate A\n",
+        )
+        .expect("sequence");
+        assert_eq!(sequence.family, "sequence");
+        assert_eq!(map.boxes, vec![1]);
+        assert_eq!(map.frame_tabs, vec![vec![8, 10], vec![6]]);
+        assert_eq!(map.activations, vec![vec![7, 9], vec![5, 14]]);
     }
 
     #[test]

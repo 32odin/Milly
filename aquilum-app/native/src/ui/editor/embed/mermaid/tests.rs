@@ -101,6 +101,67 @@ fn sequence_kanban_and_mindmap_source_regions_map_both_ways() {
         .expect("participant header region");
     assert_eq!(drawing.source_at(participant.bounds.center()).unwrap().line, 1);
 
+    let decorated = draw(
+        "sequenceDiagram\n    box Aqua Team\n        participant A\n        participant B\n    end\n    activate A\n    loop retry\n        A->>+B: first\n        alt ok\n            B-->>-B: reply\n        else fail\n            A->>B: retry\n        end\n    end\n    deactivate A\n",
+        800.0,
+    )
+    .unwrap();
+    let box_region = decorated
+        .source
+        .iter()
+        .find(|region| region.line == 1 && region.kind == SourceKind::Group)
+        .expect("sequence box region");
+    assert_eq!(
+        decorated
+            .source_at(masonry::kurbo::Point::new(
+                box_region.bounds.x0 + 4.0,
+                box_region.bounds.y0 + 4.0
+            ))
+            .unwrap()
+            .line,
+        1
+    );
+    let frame_region = decorated
+        .source
+        .iter()
+        .find(|region| region.line == 6 && region.kind == SourceKind::Group)
+        .expect("loop frame region");
+    assert_eq!(
+        decorated
+            .source_at(masonry::kurbo::Point::new(
+                frame_region.bounds.x0 + 4.0,
+                frame_region.bounds.y0 + 4.0
+            ))
+            .unwrap()
+            .line,
+        6
+    );
+    let divider = decorated
+        .source
+        .iter()
+        .find(|region| region.line == 10 && region.kind == SourceKind::Group)
+        .expect("alt divider region");
+    assert_eq!(
+        decorated.source_at(divider.bounds.center()).unwrap().line,
+        10
+    );
+    let activation = decorated
+        .source
+        .iter()
+        .find(|region| region.line == 5 && region.kind == SourceKind::Node)
+        .expect("activation start region");
+    assert_eq!(
+        decorated.source_at(activation.bounds.center()).unwrap().line,
+        5
+    );
+    assert!(
+        decorated
+            .source
+            .iter()
+            .any(|region| region.line == 14 && region.kind == SourceKind::Node),
+        "activation end line maps to the same bar"
+    );
+
     let kanban = "kanban\n    todo[To do]\n        [Card one]\n    done[Done]\n        [Card two]\n";
     let drawing = draw(kanban, 700.0).unwrap();
     let card = drawing

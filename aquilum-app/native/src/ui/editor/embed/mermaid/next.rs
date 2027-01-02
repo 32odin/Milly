@@ -569,11 +569,16 @@ fn paint_sequence_text(
 fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly_mermaid::SourceMap) {
     for group in &sequence.boxes {
         let hue = quadrant_hue(group.hue);
+        let rect = box_rect(group.x, group.y, group.w, group.h);
+        let shape = masonry::kurbo::RoundedRect::from_rect(
+            rect,
+            style::radius(style::SEQ_FRAME_RADIUS),
+        );
+        if let Some(&line) = source.boxes.get(group.box_index) {
+            canvas.source_box(line, SourceKind::Group, shape);
+        }
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                box_rect(group.x, group.y, group.w, group.h),
-                style::radius(style::SEQ_FRAME_RADIUS),
-            ),
+            shape,
             Some(Tone::Panel(hue)),
             None,
         );
@@ -590,16 +595,20 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly
             );
         }
     }
-    for frame in &sequence.frames {
+    for (frame_index, frame) in sequence.frames.iter().enumerate() {
+        let shape = masonry::kurbo::RoundedRect::from_rect(
+            box_rect(frame.x0, frame.y0, frame.x1 - frame.x0, frame.y1 - frame.y0),
+            style::radius(style::SEQ_FRAME_RADIUS),
+        );
+        if let Some(&line) = source
+            .frame_tabs
+            .get(frame_index)
+            .and_then(|lines| lines.first())
+        {
+            canvas.source_box(line, SourceKind::Group, shape);
+        }
         if frame.kind == "rect" {
-            canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(
-                    box_rect(frame.x0, frame.y0, frame.x1 - frame.x0, frame.y1 - frame.y0),
-                    style::radius(style::SEQ_FRAME_RADIUS),
-                ),
-                Some(Tone::Panel(Hue::Accent)),
-                None,
-            );
+            canvas.shape(shape, Some(Tone::Panel(Hue::Accent)), None);
         }
     }
     for participant in &sequence.participants {
@@ -619,7 +628,7 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly
             ),
         );
     }
-    for frame in &sequence.frames {
+    for (frame_index, frame) in sequence.frames.iter().enumerate() {
         if frame.kind == "rect" {
             continue;
         }
@@ -643,14 +652,19 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly
                     Some(Pen::border(Tone::Accent).dashed()),
                 );
             }
-            canvas.shape(
-                masonry::kurbo::RoundedRect::from_rect(
-                    box_rect(tab.x, tab.y, tab.w, tab.h),
-                    style::radius(style::SEQ_TAB_RADIUS),
-                ),
-                Some(Tone::Accent),
-                None,
+            let tab_shape = masonry::kurbo::RoundedRect::from_rect(
+                box_rect(tab.x, tab.y, tab.w, tab.h),
+                style::radius(style::SEQ_TAB_RADIUS),
             );
+            if index > 0
+                && let Some(&line) = source
+                    .frame_tabs
+                    .get(frame_index)
+                    .and_then(|lines| lines.get(index))
+            {
+                canvas.source_box(line, SourceKind::Group, tab_shape);
+            }
+            canvas.shape(tab_shape, Some(Tone::Accent), None);
             let mid = tab.y + tab.h * 0.5;
             canvas.label(
                 Label::new(
@@ -675,13 +689,19 @@ fn paint_sequence(canvas: &mut Canvas, sequence: &SequenceLayout, source: &milly
             }
         }
     }
-    for activation in &sequence.activations {
+    for (index, activation) in sequence.activations.iter().enumerate() {
         let hue = quadrant_hue(activation.hue);
+        let shape = masonry::kurbo::RoundedRect::from_rect(
+            box_rect(activation.x, activation.y, activation.w, activation.h),
+            style::radius(style::SEQ_ACTIVATION_RADIUS),
+        );
+        if let Some(lines) = source.activations.get(index) {
+            for &line in lines {
+                canvas.source_box(line, SourceKind::Node, shape);
+            }
+        }
         canvas.shape(
-            masonry::kurbo::RoundedRect::from_rect(
-                box_rect(activation.x, activation.y, activation.w, activation.h),
-                style::radius(style::SEQ_ACTIVATION_RADIUS),
-            ),
+            shape,
             Some(Tone::Panel(hue)),
             Some(Pen::border(Tone::Ink(hue))),
         );

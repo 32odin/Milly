@@ -917,6 +917,7 @@ pub struct LaidSequenceParticipant {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LaidSequenceBox {
+    pub box_index: usize,
     pub title: String,
     pub hue: usize,
     pub x: f64,
@@ -11258,7 +11259,8 @@ fn layout_sequence(
     let mut boxes: Vec<LaidSequenceBox> = sequence
         .boxes
         .iter()
-        .filter_map(|group| {
+        .enumerate()
+        .filter_map(|(box_index, group)| {
             if group.participants.is_empty() {
                 return None;
             }
@@ -11275,6 +11277,7 @@ fn layout_sequence(
             let x = left - pad_x;
             let w = right - left + pad_x * 2.0;
             Some(LaidSequenceBox {
+                box_index,
                 title: group.title.clone(),
                 hue: group.hue,
                 x,
