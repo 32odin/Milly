@@ -53,6 +53,36 @@ fn clicking_an_image_attachment_in_the_tree_previews_it_in_the_editor() {
 }
 
 #[test]
+fn base_and_canvas_files_are_listed_in_the_tree_and_open_as_previews() {
+    let mut h = Harness::new();
+    let base = h.vault.path().join("Projects.base");
+    let canvas = h.vault.path().join("Board.canvas");
+    std::fs::write(&base, "filters: 'file.hasTag(\"project\")'\nviews:\n  - type: table\n").unwrap();
+    std::fs::write(
+        &canvas,
+        r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":120,"height":60,"text":"Milly"}],"edges":[]}"#,
+    )
+    .unwrap();
+    h.app.tree.paths_changed(&mut h.root, &[base.clone(), canvas.clone()]);
+    let _ = h.root.redraw();
+    let open_row = |h: &mut Harness, name: &str, path: &std::path::Path| {
+        h.app.tree.reveal(&mut h.root, path);
+        let _ = h.root.redraw();
+        let row = h.app.tree.row_id(name).unwrap_or_else(|| panic!("missing tree row {name}"));
+        let at = h.root.get_widget(row).unwrap().ctx().bounding_box().center();
+        h.click(at.x, at.y);
+    };
+    open_row(&mut h, "Projects.base", &base);
+    assert!(h.app.popup.is_none(), "a base opens in the editor area, not in a modal");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(base.as_path()));
+    assert_eq!(h.app.page(), crate::ui::Page::Preview);
+    open_row(&mut h, "Board.canvas", &canvas);
+    assert!(h.app.popup.is_none(), "a canvas opens in the editor area, not in a modal");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
+    assert_eq!(h.app.page(), crate::ui::Page::Preview);
+}
+
+#[test]
 fn previews_keep_the_tree_usable_to_pick_the_next_file() {
     let mut h = Harness::new();
     let first = h.vault.path().join("one.png");

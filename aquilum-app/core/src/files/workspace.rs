@@ -7,6 +7,8 @@ use std::fs;
 use std::path::Path;
 
 const DOCUMENT_EXTENSIONS: &[&str] = &["pdf", "epub", "mobi", "azw3", "fb2", "txt"];
+/// Vault files rendered by built-in plugins as interactive preview tabs.
+const VIEW_EXTENSIONS: &[&str] = &["base", "canvas"];
 
 fn is_attachment(extension: &str) -> bool {
     MEDIA_EXTENSIONS.contains(&extension) || DOCUMENT_EXTENSIONS.contains(&extension)
@@ -54,7 +56,7 @@ pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandErro
         };
 
         let is_markdown = extension == "md";
-        if !is_markdown && !is_attachment(extension.as_str()) {
+        if !is_markdown && !is_attachment(extension.as_str()) && !VIEW_EXTENSIONS.contains(&extension.as_str()) {
             continue;
         }
 

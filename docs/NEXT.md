@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Show `.base` and `.canvas` files in the file tree (03.01.2027):**
+  `read_directory_impl` now lists plugin-rendered vault formats alongside
+  Markdown notes and attachments, so `Bases/`, `Canvas/` and
+  `Architecture/*.base`/`*.canvas` are visible in the sidebar and open as
+  editor-area preview tabs from the tree. Tests:
+  `workspace_filters_and_sorts_entries`,
+  `base_and_canvas_files_are_listed_in_the_tree_and_open_as_previews`.
 - [x] **Settings compact header and plugin gear sidebar cursor (02.01.2027):**
   the wide Settings header is split along the two panes and uses compact 4px
   vertical padding (40px tall on desktop): the sidebar header carries
