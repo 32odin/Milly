@@ -34,6 +34,17 @@ pub(super) fn forget(paths: &[PathBuf]) {
 }
 
 const REMOTE_DAYS: u64 = 30;
+/// Largest picture downloaded from the network.
+const REMOTE_LIMIT: u64 = 32 * 1024 * 1024;
+
+/// Copy at most `limit` bytes; a longer source is an error, not a cut picture.
+fn copy_limited(source: impl std::io::Read, target: &mut impl std::io::Write, limit: u64) -> std::io::Result<()> {
+    let copied = std::io::copy(&mut source.take(limit + 1), target)?;
+    if copied > limit {
+        return Err(std::io::Error::other("the picture is too large"));
+    }
+    Ok(())
+}
 
 pub fn prune_remote(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -78,15 +89,19 @@ fn download(inner: &Inner, url: &str) -> Option<PathBuf> {
         let _ = std::fs::File::options().append(true).open(&target).and_then(|f| f.set_modified(std::time::SystemTime::now()));
         return Some(target);
     }
-    let response = aquilum_core::web_agent::web_agent_for("images", url).get(url).call().ok()?;
+    let response = aquilum_core::web_agent::public_agent_for("images", url).get(url).call().ok()?;
     if let Err(error) = std::fs::create_dir(&inner.cache)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {
         return None;
     }
     let partial = target.with_extension("part");
-    let copied = std::fs::File::create(&partial).and_then(|mut file| std::io::copy(&mut response.into_reader(), &mut file));
-    (copied.is_ok() && std::fs::rename(&partial, &target).is_ok()).then_some(target)
+    let copied = std::fs::File::create(&partial).and_then(|mut file| copy_limited(response.into_reader(), &mut file, REMOTE_LIMIT));
+    if copied.is_err() {
+        let _ = std::fs::remove_file(&partial);
+        return None;
+    }
+    std::fs::rename(&partial, &target).is_ok().then_some(target)
 }
 
 fn inline_image(source: &str) -> Option<Fetch<Media>> {
@@ -138,7 +153,15 @@ pub(super) fn load(inner: &Inner, source: &str, wiki: bool) -> Fetch<Media> {
 mod tests {
     use base64::Engine;
 
-    use super::{Fetch, inline_image};
+    use super::{Fetch, copy_limited, inline_image};
+
+    #[test]
+    fn a_download_over_the_limit_is_an_error() {
+        let mut kept = Vec::new();
+        copy_limited(&[1u8; 8][..], &mut kept, 8).unwrap();
+        assert_eq!(kept.len(), 8);
+        assert!(copy_limited(std::io::repeat(1), &mut Vec::new(), 8).is_err());
+    }
 
     #[test]
     fn data_uri_images_are_decoded() {
