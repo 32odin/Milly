@@ -392,9 +392,8 @@ The Plugins settings section is now a hub for catalog, GitHub and developer
 controls, with a dedicated Installed plugins subpage. Its search filters
 plugins by name/id/description/source and by their settings, naming matching
 settings in the row; plugin detail pages filter and group their own settings
-with the same query. `schema::breadcrumbs` renders `Plugins / Installed plugins
-/ name` trails with `PluginHome` and `PluginInstalled` actions, and compact
-back navigation follows hub → installed list → plugin detail.
+with the same query. Breadcrumb trails were later replaced by a compact back
+arrow and parent-scope heading in the detail header (see `DESIGN.md`).
 
 ## Follow-up - Settings groups and built-in plugins (done)
 
@@ -425,9 +424,9 @@ error, not installed), search across metadata and settings, an inline
 enable/disable switch and a Settings button per installed row; catalog-only rows
 offer Install/Update/Rollback. `Advanced` groups the GitHub source, catalog URL,
 trust key, signature policy, developer folder, cache and reload controls. Plugin
-detail pages use `Available / name` breadcrumbs, group settings without owner/key
-noise (with the secret note once per group) and move id, source, permissions and
-health into a Details block.
+detail pages keep the parent scope in the detail header with a back arrow,
+group settings without owner/key noise (with the secret note once per group)
+and move id, source, permissions and health into a Details block.
 
 ## Follow-up - Onboarding list (removed)
 

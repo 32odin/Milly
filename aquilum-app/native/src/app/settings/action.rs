@@ -300,10 +300,11 @@ impl App {
                 self.plugin_page = Some(plugin_id.clone());
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
-                let name = plugin.map_or_else(|| plugin_id.clone(), |plugin| crate::ui::settings::schema::plugin_title(&plugin));
+                let label = crate::ui::settings::heading(crate::ui::settings::schema::Section::Plugins, scope);
                 dialog.section = crate::ui::settings::schema::Section::Plugins;
-                dialog.title.edit(root, |mut title| crate::ui::widgets::Label::set_text(&mut title, &name));
+                dialog.title.edit(root, |mut title| crate::ui::widgets::Label::set_text(&mut title, &label));
                 Self::mark_plugin_scope_nav(root, &dialog, Some(&plugin_id), scope);
+                dialog.refresh_back(root, true);
                 dialog.show_list(root, false);
                 self.render_settings_section(root, &mut dialog, crate::ui::settings::schema::Section::Plugins);
                 self.popup = Some(Popup::Settings { dialog, menu: None });

@@ -1042,8 +1042,9 @@ fn detail_blocks(config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<
             },
         ));
     }
+    let mut search_rows = Vec::new();
     if has_settings {
-        rows.push(bound(
+        search_rows.push(bound(
             t("settings.plugins.search"),
             Some(t("settings.plugins.searchHint")),
             Control::Text { value: ctx.plugin_query.clone(), commit: false },
@@ -1051,13 +1052,16 @@ fn detail_blocks(config: &AppConfig, ctx: &Context, plugin: &PluginInfo) -> Vec<
         ));
     }
     if no_matches {
-        rows.push(info(
+        search_rows.push(info(
             t("settings.plugins.noMatchingSettings"),
             Some(t_with("settings.plugins.noMatchingSettingsHint", &[("query", raw_query)])),
             Control::Note,
         ));
     }
     let mut blocks = vec![Block { title: String::new(), rows }];
+    if !search_rows.is_empty() {
+        blocks.push(Block { title: String::new(), rows: search_rows });
+    }
     // Native settings pages owned by a built-in plugin (Dictation/Reader) are
     // rendered inside that plugin's page, never as separate application
     // settings sections.

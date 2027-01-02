@@ -2005,10 +2005,11 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
     assert!(h.app.plugin_search.is_empty(), "opening a plugin resets the list search");
     h.settle();
     h.snapshot("plugin-detail.png");
-    assert!(has_action(&h, Action::PluginBack), "plugin crumbs link back to the available list");
-
-    let back = h.binding("the plugin page back button", |binding| matches!(binding, Binding::Button(Action::PluginBack)));
-    h.send(back, crate::ui::widgets::Pressed);
+    let back = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.back,
+        _ => panic!("the plugin detail settings are open"),
+    };
+    h.act(back, crate::ui::widgets::Pressed);
     assert_eq!(h.app.plugin_page, None);
     assert_eq!(h.app.plugin_tab, PluginTab::Available);
     let _ = h.root.redraw();

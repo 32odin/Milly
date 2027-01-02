@@ -975,10 +975,6 @@ fn builtin_native_plugin_settings_render_inside_that_plugin_page_only() {
         "native Reader blocks are embedded rather than dropped"
     );
 
-    let crumbs = breadcrumbs(Section::Plugins, &ctx);
-    assert_eq!(crumbs[0].label, t("settings.plugins.scope.builtin"));
-    assert_eq!(crumbs[0].action, Some(Action::PluginBack));
-    assert_eq!(crumbs[1].label, t("settings.plugins.builtinPage.books"));
     assert_eq!(
         intro(Section::Plugins, &config, &ctx).map(|intro| intro.description),
         intro(Section::Reader, &config, &ctx).map(|intro| intro.description),
@@ -1081,22 +1077,20 @@ fn available_plugins_list_states_and_open_a_detail_page() {
 }
 
 #[test]
-fn plugin_subpages_carry_breadcrumbs_back_to_the_available_list() {
-    use crate::plugins::{PluginInfo, PluginSource};
-
+fn plugin_detail_header_keeps_the_parent_scope_instead_of_repeating_the_plugin_name() {
     let _lock = crate::i18n::locked("en");
-    let mut ctx = Context::new(1.0);
-    ctx.installed_plugins = vec![PluginInfo::new("demo.lua", "Lua demo", "1.0.0", PluginSource::VaultPack, true)];
-    assert!(breadcrumbs(Section::Plugins, &ctx).is_empty(), "the root list needs no crumbs");
-    assert!(breadcrumbs(Section::Ui, &ctx).is_empty());
-
-    ctx.plugin_page = Some("demo.lua".into());
-    let detail = breadcrumbs(Section::Plugins, &ctx);
-    assert_eq!(detail.len(), 2);
-    assert_eq!(detail[0].label, t("settings.plugins.tab.available"));
-    assert_eq!(detail[0].action, Some(Action::PluginBack));
-    assert_eq!(detail[1].label, "Lua demo");
-    assert_eq!(detail[1].action, None);
+    assert_eq!(
+        crate::ui::settings::heading(Section::Plugins, PluginScope::ThirdParty),
+        t("settings.nav.thirdPartyPlugins")
+    );
+    assert_eq!(
+        crate::ui::settings::heading(Section::Plugins, PluginScope::Builtin),
+        t("settings.nav.builtinPlugins")
+    );
+    assert_eq!(
+        crate::ui::settings::heading(Section::Ui, PluginScope::Builtin),
+        t("settings.nav.ui")
+    );
 }
 
 #[test]
@@ -1597,7 +1591,8 @@ fn plugin_settings_get_text_number_and_switch_rows() {
     ];
 
     let blocks = blocks(Section::Plugins, &config, &ctx);
-    assert!(blocks[0].rows.iter().any(|row| matches!(row.setter, Some(Setter::PluginSearch))));
+    assert!(blocks.iter().any(|block| block.rows.iter().any(|row| matches!(row.setter, Some(Setter::PluginSearch)))));
+    assert!(blocks[0].rows.iter().all(|row| !matches!(row.setter, Some(Setter::PluginSearch))), "the overview card stays compact and does not carry the settings search");
     let rows: Vec<_> = blocks.iter().flat_map(|block| &block.rows).collect();
     let setting = |label: &str| rows.iter().find(|row| row.label == label).copied().unwrap();
     assert!(matches!(setting("Greeting").control, Control::Text { commit: true, .. }));
@@ -1676,7 +1671,7 @@ fn rich_plugin_settings_render_select_groups_show_if_and_field_errors() {
 
     let detail_blocks = blocks(Section::Plugins, &config, &ctx);
     let titles = detail_blocks.iter().map(|block| block.title.clone()).collect::<Vec<_>>();
-    assert_eq!(titles, vec![String::new(), "Limits".into(), "General".into(), "Details".into()]);
+    assert_eq!(titles, vec![String::new(), String::new(), "Limits".into(), "General".into(), "Details".into()]);
     let all_rows = detail_blocks.iter().flat_map(|block| &block.rows).collect::<Vec<_>>();
     assert!(!all_rows.iter().any(|row| row.label == "Hidden"), "show_if hides the field");
     let mode_row = all_rows.iter().find(|row| row.label == "Mode").unwrap();

@@ -163,15 +163,16 @@ widgets.
   plugins** and **Third-party plugins** cards list every enabled installed
   plugin except the hidden internal core (with or without settings); disabling
   a plugin removes its row and enabling it adds the row back. Each row opens
-  that plugin's detail page with its overview, native
-  intro and settings blocks (or registered settings) under breadcrumbs
-  `Built-in › <plugin>`/`Available › <plugin>`. Pressing the Settings gear on
+  that plugin's detail page with its overview, native intro and settings blocks
+  (or registered settings) under the parent scope heading (`Built-in plugins` /
+  `Third-party plugins`) with a back arrow in the detail header; no breadcrumb
+  row repeats the plugin name. Pressing the Settings gear on
   a plugin row moves the navigation cursor to that plugin's entry in the
   sidebar plugin card and scrolls the sidebar so the plugin name is visible;
   the plugin-scope row (Built-in/Third-party plugins) is deactivated while a
-  plugin page is open, and the detail pane switches to that plugin page without
-  an inline back-arrow drill-down in the wide layout (breadcrumbs still link
-  back to the list). Global settings search skips
+  plugin page is open, and the detail pane switches to that plugin page with a
+  back-arrow drill-down in the detail header on both wide and compact layouts.
+  Global settings search skips
   plugin-owned sections and the plugin-list rows; plugin pages keep their own
   settings search. The Built-in / Third-party scope is chosen only from the
   Settings navigation rows, so the Plugins pages do not render a duplicate
@@ -238,11 +239,11 @@ widgets.
   vault profile, applying its theme and plugin selection live).
   Normal users never need to edit the catalog URL, trust key or refresh
   manually; the window refreshes on open and shows loading/error feedback.
-  Plugin pages are reached from `Built-in` or `Available`, show
-  `schema::breadcrumbs` (`Built-in / name` or `Available / name`) with compact
-  back navigation, group that plugin's settings without repeated owner/key
-  metadata (secrets are explained once per group) and keep id, source,
-  permissions and health in a separate Details block.
+  Plugin pages are reached from `Built-in` or `Available`, keep the parent
+  scope heading and a compact back arrow in the detail header, group that
+  plugin's settings without repeated owner/key metadata (secrets are explained
+  once per group) and keep id, source, permissions and health in a separate
+  Details block.
 - **Loose-note transfer:** saving a separately opened `.md` into a vault uses
   the in-app searchable menu of the real vault's folder structure (or a vault
   chooser first when the window is single-file and several vaults are known);
@@ -284,10 +285,14 @@ widgets.
   Books); other sources fall back to package/source icons. State tags (`Enabled`,
   `Disabled`, `Error`, `Not installed`) render through the non-interactive
   `Chip::badge`, and load errors stay red under the description. The plugin
-  detail page opens with an untitled overview card (no duplicated heading):
-  large tile, name, state chip, description, overview switch and a separate
-  `Actions` row for update/rollback/source actions, followed by grouped settings
-  and the `Details` block (id, source, version, health, permissions). Only real
+  detail page opens with an untitled compact overview card (no duplicated
+  heading): large tile, name, state chip, description, overview switch and a
+  separate `Actions` row for update/rollback/source actions; the plugin
+  settings search lives in its own untitled card, followed by grouped settings
+  and the `Details` block (id, source, version, health, permissions). The
+  settings dialog header stays slim: small icon actions and 14px medium title
+  labels, and plugin pages keep the parent scope heading instead of repeating
+  the plugin name already shown in the sidebar and overview card. Only real
   plugin manifests and settings feed these rows; the sidebar lists settings
   pages only for enabled built-ins that actually own one.
 - **Editor reading typography:** the live-preview editor uses soft standard

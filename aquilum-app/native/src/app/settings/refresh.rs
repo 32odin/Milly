@@ -90,12 +90,12 @@ impl App {
         for (nav, _) in &dialog.plugin_nav {
             root.edit_widget(*nav, |mut w| ItemButton::set_active(&mut w.downcast(), false));
         }
-        let label = settings::heading(target, self.plugin_scope, None, &self.installed_plugins);
+        let label = settings::heading(target, self.plugin_scope);
         dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
         dialog.section = target;
         dialog.copied = None;
         dialog.trash_page = 0;
-        dialog.refresh_back(root);
+        dialog.refresh_back(root, false);
         self.interface.set_settings_section(target.key());
         self.render_settings_section(root, dialog, target);
     }
@@ -139,7 +139,7 @@ impl App {
         let travel = travels(root, &dialog.bindings);
         dialog.bindings = bindings;
         dialog.content.edit(root, |mut area| ScrollArea::set_child(&mut area, content));
-        dialog.refresh_back(root);
+        dialog.refresh_back(root, ctx.plugin_page.is_some());
         resume_travels(root, &dialog.bindings, &travel);
         self.refocus(root);
     }

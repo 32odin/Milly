@@ -10,39 +10,12 @@ use super::Binding;
 use super::control::{LEADING, button_widget, control_widget, status};
 use super::controls::Segmented;
 use super::row::SettingRow;
-use super::schema::{Block, Control, Crumb, Row, SectionIntro, Tabs};
+use super::schema::{Block, Control, Row, SectionIntro, Tabs};
 use crate::ui::scroll::ScrollArea;
 use crate::ui::style;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
-use crate::ui::widgets::{Chip, ChipTone, ControlSize, Countdown, Font, Label, Leading, LogoView, PluginTile, Rule, Scale, TextButton, ThemePreview, Variant, Wrap};
-
-pub(super) fn breadcrumb_widget(crumbs: Vec<Crumb>, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Wrap> {
-    let mut children: Vec<NewWidget<dyn Widget>> = Vec::new();
-    for (index, crumb) in crumbs.into_iter().enumerate() {
-        if index > 0 {
-            children.push(NewWidget::new(Label::role("›", TextRole::Caption)).erased());
-        }
-        if let Some(action) = crumb.action {
-            let button = NewWidget::new(TextButton::new(crumb.label, Variant::Secondary).size(ControlSize::Xs));
-            bindings.insert(button.id(), Binding::Button(action));
-            children.push(button.erased());
-        } else {
-            children.push(
-                NewWidget::new(
-                    Label::role(&crumb.label, TextRole::Caption).weight(number::FONT_WEIGHT_UI_STRONG as f32),
-                )
-                .erased(),
-            );
-        }
-    }
-    Wrap::new(children, size::GAP_SM).with_props(PropertySet::new().with(Padding {
-        top: Length::ZERO,
-        bottom: Length::ZERO,
-        left: Length::px(size::GAP_LG),
-        right: Length::ZERO,
-    }))
-}
+use crate::ui::widgets::{Chip, ChipTone, Countdown, Font, Label, Leading, LogoView, PluginTile, Rule, Scale, ThemePreview, Wrap};
 
 pub(super) fn tabs_widget(tabs: Tabs, bindings: &mut HashMap<WidgetId, Binding>) -> NewWidget<Flex> {
     let widget = Segmented::new(tabs.options, tabs.selected);

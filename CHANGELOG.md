@@ -5,6 +5,16 @@ documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Changed
+
+- **Plugin settings page cleanup:** plugin detail pages keep the parent scope
+  heading and a compact back arrow instead of repeating the plugin name in
+  breadcrumbs and the dialog title, the settings header uses small icon
+  actions and 14px medium labels, the overview card stays compact, and the
+  plugin settings search lives in its own card.
+
 ## [0.7.3] - 2026-12-30
 
 Milly 0.7.3 Beta completes the Mermaid Next overhaul: every official Mermaid

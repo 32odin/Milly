@@ -33,7 +33,7 @@ use crate::ui::style;
 use crate::ui::text::{self, TextRole};
 use crate::ui::tokens::{number, size};
 use crate::ui::widgets::{IconButton, ItemButton, Label, Reveal, Rule, Slot, spaced};
-use layout::{block_widget, breadcrumb_widget, intro_widget, tabs_widget};
+use layout::{block_widget, intro_widget, tabs_widget};
 pub use extensions::{
     build as extensions_build, dialog as extensions_dialog, ExtensionsIds,
 };
@@ -109,14 +109,14 @@ impl SettingsDialog {
             }
         }
         self.screen = screen;
-        self.refresh_back(root);
+        self.refresh_back(root, ctx.plugin_page.is_some());
         self.show_list(root, self.listing);
     }
 
     /// The pane header shows a back arrow when returning leads to the compact
-    /// navigation list.
-    pub fn refresh_back(&mut self, root: &mut RenderRoot) {
-        let shown = self.screen.compact;
+    /// navigation list or when a plugin detail page is open.
+    pub fn refresh_back(&mut self, root: &mut RenderRoot, plugin_page: bool) {
+        let shown = self.screen.compact || plugin_page;
         self.back_slot.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
     }
 
@@ -352,21 +352,16 @@ fn card_with_mode(
     hits: &[Hit],
     windowed: bool,
 ) -> (NewWidget<Flex>, impl FnOnce(WidgetId) -> SettingsDialog) {
-    let close = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.close")));
-    let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")));
-    let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")));
-    let title = NewWidget::new(text::heading(&heading(
-        section,
-        ctx.plugin_scope,
-        ctx.plugin_page.as_deref(),
-        &ctx.installed_plugins,
-    )));
+    let close = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.close")).small());
+    let close_sub = NewWidget::new(IconButton::new(icons::X, t("settings.close")).small());
+    let back = NewWidget::new(IconButton::new(icons::ARROW_LEFT, t("settings.back")).small());
+    let title = NewWidget::new(header_title(&heading(section, ctx.plugin_scope)));
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
-    let back_slot = Slot::shown(back, true);
+    let back_slot = Slot::shown(back, ctx.plugin_page.is_some());
     let back_handle = Handle::of(&back_slot);
     let sub = settings_header(title, Some(back_slot), Some(close_sub));
     let top = settings_header(
-        NewWidget::new(text::heading(&t("settings.title"))),
+        NewWidget::new(header_title(&t("settings.title"))),
         Some(close),
         None::<NewWidget<Flex>>,
     );
@@ -473,23 +468,21 @@ fn settings_header<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading
     )
 }
 
-/// Page heading for the detail pane header. Plugin list sections show the
-/// active plugin scope instead of the internal unified Plugins section name,
-/// and plugin pages show the plugin's own title.
-pub fn heading(section: Section, scope: schema::PluginScope, plugin_page: Option<&str>, plugins: &[crate::plugins::PluginInfo]) -> String {
+/// Page heading for the detail pane header. Plugin list and detail pages keep
+/// the active plugin scope instead of repeating the plugin name already shown
+/// in the sidebar and overview card.
+pub fn heading(section: Section, scope: schema::PluginScope) -> String {
     if section == Section::Plugins {
-        if let Some(id) = plugin_page {
-            return plugins
-                .iter()
-                .find(|plugin| plugin.id == id)
-                .map_or_else(|| id.to_owned(), schema::plugin_title);
-        }
         return match scope {
             schema::PluginScope::Builtin => Section::BuiltinPlugins.label(),
             schema::PluginScope::ThirdParty => Section::ThirdPartyPlugins.label(),
         };
     }
     section.label()
+}
+
+fn header_title(text: &str) -> Label {
+    Label::role(text, TextRole::Label).weight(number::FONT_WEIGHT_UI_MEDIUM as f32)
 }
 
 /// Tab strips for a settings section: the third-party plugin list keeps its
@@ -516,13 +509,9 @@ pub fn tabs(section: Section, ctx: &Context) -> Vec<schema::Tabs> {
 pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, HashMap<WidgetId, Binding>) {
     let mut bindings = HashMap::new();
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
-    let crumbs = schema::breadcrumbs(section, ctx);
     let intro = schema::intro(section, config, ctx);
     let tabs = tabs(section, ctx);
-    let top = if intro.is_some() || !crumbs.is_empty() || !tabs.is_empty() { size::SPACE_16 } else { 0.0 };
-    if !crumbs.is_empty() {
-        column = column.with_fixed(breadcrumb_widget(crumbs, &mut bindings));
-    }
+    let top = if intro.is_some() || !tabs.is_empty() { size::SPACE_16 } else { 0.0 };
     for tabs in tabs {
         column = column.with_fixed(tabs_widget(tabs, &mut bindings));
     }

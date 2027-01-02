@@ -366,7 +366,6 @@ impl App {
         self.shortcut_pending = None;
         let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == plugin_id);
         let source_builtin = plugin.is_some_and(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn);
-        let name = plugin.map_or_else(|| plugin_id.to_owned(), schema::plugin_title);
         self.plugin_scope = if source_builtin { PluginScope::Builtin } else { PluginScope::ThirdParty };
         self.plugin_page = Some(plugin_id.to_owned());
         self.plugin_tab = Default::default();
@@ -379,9 +378,7 @@ impl App {
             settings::dialog(&config, &ctx, Section::Plugins)
         };
         dialog.listing = listing;
-        let title = dialog.title;
         self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
-        title.edit(root, |mut label| Label::set_text(&mut label, &name));
         self.fit_settings(root);
     }
 

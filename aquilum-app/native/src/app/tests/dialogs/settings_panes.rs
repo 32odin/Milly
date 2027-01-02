@@ -108,7 +108,7 @@ fn wide_settings_keep_both_columns() {
     assert!((close.center().y - detail_close.center().y).abs() <= 1.0, "both headers share one line");
     let header_height = content.y0 - panes.y0;
     assert!(
-        (36.0..=44.0).contains(&header_height),
+        (28.0..=36.0).contains(&header_height),
         "settings header stays a compact single line: height={header_height}"
     );
     h.open_section(Section::Editor);

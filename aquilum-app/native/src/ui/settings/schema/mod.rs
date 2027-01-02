@@ -11,7 +11,6 @@ use crate::i18n::{self, plural, t, t_with};
 use crate::interface::{MAX_SCALE, MIN_SCALE, SCALE_STEP};
 
 mod appearance;
-mod crumbs;
 mod data;
 mod dictation;
 mod intro;
@@ -28,7 +27,6 @@ mod tests;
 mod trash;
 mod types;
 
-pub use crumbs::{breadcrumbs, Crumb};
 pub use data::templates_path;
 pub use dictation::DictationState;
 pub use intro::{intro, SectionIntro};

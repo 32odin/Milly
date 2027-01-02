@@ -317,12 +317,15 @@ impl App {
             }
             Action::PluginOpen(id) => {
                 let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == id).cloned();
-                let name = plugin.map_or_else(|| id.clone(), |plugin| schema::plugin_title(&plugin));
+                let builtin = plugin.as_ref().is_some_and(|plugin| plugin.source == crate::plugins::PluginSource::BuiltIn);
+                self.plugin_scope = if builtin { crate::ui::settings::schema::PluginScope::Builtin } else { crate::ui::settings::schema::PluginScope::ThirdParty };
                 self.plugin_page = Some(id.clone());
                 self.plugin_search.clear();
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
+                let label = crate::ui::settings::heading(dialog.section, self.plugin_scope);
+                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 Self::mark_plugin_scope_nav(root, dialog, Some(&id), self.plugin_scope);
                 Self::reveal_plugin_nav(root, dialog, &id);
+                dialog.refresh_back(root, true);
                 dialog.show_list(root, false);
                 dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
                 dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
@@ -332,13 +335,9 @@ impl App {
                 self.plugin_page = None;
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
-                let label = crate::ui::settings::heading(
-                    dialog.section,
-                    self.plugin_scope,
-                    None,
-                    &self.installed_plugins,
-                );
+                let label = crate::ui::settings::heading(dialog.section, self.plugin_scope);
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
+                dialog.refresh_back(root, false);
                 Self::mark_plugin_scope_nav(root, dialog, None, self.plugin_scope);
                 dialog.show_list(root, false);
                 dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
