@@ -21,6 +21,7 @@ pub mod recent;
 pub mod migration;
 pub mod paths;
 pub mod progress;
+pub mod public_net;
 pub mod search;
 pub mod semantic;
 pub mod settings;
