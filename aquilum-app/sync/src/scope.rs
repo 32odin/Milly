@@ -20,8 +20,18 @@ const HIDDEN_NAMES: [&str; 7] = [
     ".DS_Store",
 ];
 
+/// Windows and macOS open `.git` as `.GIT`, and Windows also as `.git.` or
+/// `.git `, so every such spelling is hidden on every system.
 pub fn is_hidden_name(name: &OsStr) -> bool {
-    HIDDEN_NAMES.iter().any(|hidden| name == *hidden) || name.as_encoded_bytes().starts_with(b"._")
+    let bytes = name.as_encoded_bytes();
+    let end = bytes
+        .iter()
+        .rposition(|byte| !matches!(byte, b'.' | b' '))
+        .map_or(0, |last| last + 1);
+    HIDDEN_NAMES
+        .iter()
+        .any(|hidden| bytes[..end].eq_ignore_ascii_case(hidden.as_bytes()))
+        || bytes.starts_with(b"._")
 }
 
 pub fn is_hidden(root: &Path, path: &Path) -> bool {
@@ -116,6 +126,13 @@ mod tests {
             ".note.md",
         ] {
             assert!(!is_hidden(root, &root.join(visible)), "{visible}");
+        }
+        for spelling in [".GIT/config", ".Milly/vault.toml", "notes/.Git/HEAD", ".git./config", ".milly /x"] {
+            assert!(is_hidden(root, &root.join(spelling)), "{spelling}");
+            assert!(!included(true, true, spelling), "{spelling}");
+        }
+        for other in [".github/a.md", ".gitignore", "git/a.md", "...", " "] {
+            assert!(!is_hidden(root, &root.join(other)), "{other}");
         }
         assert!(is_hidden_name(OsStr::new(".aquilum")));
         assert!(!is_hidden_name(OsStr::new("notes")));
