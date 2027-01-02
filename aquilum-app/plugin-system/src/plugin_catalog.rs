@@ -22,6 +22,7 @@ use crate::plugin_lock::{PluginLock, PluginLockEntry, PluginSource};
 /// App-level HTTP cache for catalog responses (ETag / Last-Modified).
 const CACHE_FOLDER: &str = "plugin-catalog-cache";
 const MAX_CATALOG_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_PACKAGE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_THEME_BYTES: u64 = 64 * 1024;
 const MAX_PRESET_BYTES: u64 = 64 * 1024;
 const MAX_PREVIEW_BYTES: u64 = 2 * 1024 * 1024;
@@ -371,7 +372,15 @@ pub fn cached_package_bytes(cache: &PackageCache, entry: &CatalogEntry) -> Optio
 impl CatalogEntry {
     /// Download the package and install it into `scope`.
     pub fn fetch_bytes(&self) -> Result<Vec<u8>, String> {
-        download_bytes(&self.download, "plugin install", None)
+        let bytes = download_bytes(&self.download, "plugin install", Some(MAX_PACKAGE_BYTES))?;
+        if bytes.len() as u64 > MAX_PACKAGE_BYTES {
+            return Err(format!(
+                "{}: package is larger than {} MiB",
+                self.id,
+                MAX_PACKAGE_BYTES / 1024 / 1024
+            ));
+        }
+        Ok(bytes)
     }
 
     /// Install already-downloaded package bytes. Used by the UI and tests.

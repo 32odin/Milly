@@ -418,6 +418,40 @@ fn a_plugin_choice_setting_accepts_valid_choices_and_reports_errors() {
 }
 
 #[test]
+fn a_plugin_opens_files_of_the_vault_only() {
+    let mut h = Harness::new();
+    let outside = tempfile::tempdir().unwrap();
+    let foreign = outside.path().join("foreign.md");
+    std::fs::write(&foreign, "foreign").unwrap();
+    std::fs::write(h.vault.path().join("own.md"), "own").unwrap();
+    let folder = h.vault.path().join(".milly/plugins/demo");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("manifest.toml"),
+        "id = \"demo.lua\"\nname = \"Lua demo\"\nversion = \"0.1.0\"\napi_version = 1\nentry = \"main.lua\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        folder.join("main.lua"),
+        format!(
+            "milly.command(\"demo.own\", \"Own\", function() return {{ open = \"own.md\" }} end)\n\
+             milly.command(\"demo.foreign\", \"Foreign\", function() return {{ open = [[{}]] }} end)\n",
+            foreign.display()
+        ),
+    )
+    .unwrap();
+    h.app.install_plugins();
+
+    let _ = h.app.run_plugin_command_id(&mut h.root, "demo.own");
+    h.parked();
+    let active = |h: &Harness| h.app.tabs.active().path().map(std::path::Path::to_path_buf);
+    assert_eq!(active(&h), Some(h.vault.path().join("own.md")));
+    let _ = h.app.run_plugin_command_id(&mut h.root, "demo.foreign");
+    h.parked();
+    assert_eq!(active(&h), Some(h.vault.path().join("own.md")));
+}
+
+#[test]
 fn a_plugin_secret_is_saved_in_the_app_store_masked_and_not_in_the_vault() {
     use crate::ui::settings::Binding;
     use crate::ui::settings::schema::{Action, Setter};
