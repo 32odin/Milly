@@ -1452,6 +1452,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = block::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = railroad::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3533,6 +3536,14 @@ mod tests {
             parse_with_source("treeview-beta\n    src/\n        main.rs\n").expect("treeview");
         assert_eq!(tree.family, "treeview");
         assert_eq!(map.items, vec![1, 2]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_railroad_lines() {
+        let (railroad, map) =
+            parse_with_source("railroad-ebnf\n    digit = \"0\" | \"1\" ;\n").expect("railroad");
+        assert_eq!(railroad.family, "railroad");
+        assert_eq!(map.items, vec![1]);
     }
 
     #[test]

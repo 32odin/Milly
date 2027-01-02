@@ -4168,8 +4168,23 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
     }
 }
 
-fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
-    for rule in &railroad.rules {
+fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout, source: &milly_mermaid::SourceMap) {
+    for (index, rule) in railroad.rules.iter().enumerate() {
+        if let Some(&line) = source.items.get(index) {
+            if rule.boxes.is_empty() {
+                let rect = masonry::kurbo::Rect::new(
+                    rule.name_at.x - size::GAP_XS,
+                    rule.name_at.y - size::GAP_MD,
+                    rule.name_at.x + size::SPACE_96,
+                    rule.name_at.y + size::GAP_MD,
+                );
+                canvas.source_box(
+                    line,
+                    SourceKind::Node,
+                    masonry::kurbo::RoundedRect::from_rect(rect, style::radius(size::RADIUS_SM)),
+                );
+            }
+        }
         canvas.label(
             Label::new(
                 masonry::kurbo::Point::new(rule.name_at.x, rule.name_at.y),
@@ -4219,6 +4234,16 @@ fn paint_railroad(canvas: &mut Canvas, railroad: &RailroadLayout) {
                 entry.x + entry.w,
                 entry.y + entry.h,
             );
+            if let Some(&line) = source.items.get(index) {
+                canvas.source_box(
+                    line,
+                    SourceKind::Node,
+                    masonry::kurbo::RoundedRect::from_rect(
+                        rect.inflate(size::GAP_XS, size::GAP_XS),
+                        radius,
+                    ),
+                );
+            }
             let pen = outline_pen(hue, entry.kind == RailroadBoxKind::Special);
             canvas.shape(
                 masonry::kurbo::RoundedRect::from_rect(rect, radius),
@@ -4770,7 +4795,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Venn(venn) => paint_venn(&mut canvas, venn, &source_map),
             FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley, &source_map),
             FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin, &source_map),
-            FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad),
+            FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad, &source_map),
             FamilyLayout::Data(data) => paint_data(&mut canvas, data),
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model, &source_map),
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline, &source_map),

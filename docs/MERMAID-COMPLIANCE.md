@@ -170,9 +170,9 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
 Mindmap, Class, State, ER, Requirement, C4, Usecase, Packet, Quadrant, Radar,
 Timeline, Journey, Treemap, Architecture, GitGraph, Gantt, EventModeling,
-Sankey, Venn, Fishbone, Cynefin, Pie, Wardley, Block and TreeView now keep a
-`milly_mermaid::SourceMap`. `parse_with_source` returns the scene together with
-that map; other families keep an empty map.
+Sankey, Venn, Fishbone, Cynefin, Pie, Wardley, Block, TreeView and Railroad
+now keep a `milly_mermaid::SourceMap`. `parse_with_source` returns the scene
+together with that map; other families keep an empty map.
 
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
@@ -223,6 +223,8 @@ that map; other families keep an empty map.
   share it) and link lines.
 - **TreeView:** row lines in layout order (both indentation and box-drawing
   forms).
+- **Railroad:** rule first lines, mapped to each rendered rule box (or rule
+  label when a rule has no boxes).
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
   every element owned by that line with a soft `bg_accent_subtle` fill and

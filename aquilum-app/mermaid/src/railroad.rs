@@ -4,9 +4,18 @@ use std::collections::BTreeMap;
 
 use crate::{
     Direction, FamilyModel, Railroad, RailroadExpr, RailroadNotation, RailroadRule, Scene,
+    SourceMap,
 };
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let (mut metadata, lines) = split_frontmatter(source);
     let header_index = lines.iter().position(|line| {
         let trimmed = line.trim();
@@ -137,6 +146,26 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         let text: String = chars[start..end.min(chars.len())].iter().collect();
         let rule = parse_rule(text.trim(), notation)?;
         rules.push(rule);
+    }
+    let raw_lines: Vec<&str> = source.lines().collect();
+    let mut cursor = 0usize;
+    for rule in &rules {
+        let mut found = None;
+        for (index, raw) in raw_lines.iter().enumerate().skip(cursor) {
+            let trimmed = raw.trim();
+            if let Some(rest) = trimmed.strip_prefix(&rule.name)
+                && (rest.is_empty()
+                    || rest.starts_with(|ch: char| {
+                        ch.is_whitespace() || matches!(ch, '=' | '<' | ':' | '-' | ';')
+                    }))
+            {
+                found = Some(index);
+                break;
+            }
+        }
+        let line = found.unwrap_or(cursor);
+        map.items.push(line);
+        cursor = found.unwrap_or(cursor);
     }
     Some(Scene {
         family: "railroad".to_owned(),
