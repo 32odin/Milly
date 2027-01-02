@@ -606,7 +606,9 @@
       "cornersHint": "Roundness of nodes, containers and chips",
       "cornersSquare": "Minimal",
       "cornersNormal": "Normal",
-      "cornersSoft": "Soft"
+      "cornersSoft": "Soft",
+      "hoverHighlight": "Highlight source on hover",
+      "hoverHighlightHint": "Highlight the diagram element and show its source line while hovering it"
     },
     "reading": {
       "presetSection": "Reading preset",

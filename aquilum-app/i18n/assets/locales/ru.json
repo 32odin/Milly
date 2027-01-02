@@ -608,7 +608,9 @@
       "cornersHint": "Скругление узлов, контейнеров и плашек",
       "cornersSquare": "Минимальные",
       "cornersNormal": "Обычные",
-      "cornersSoft": "Мягкие"
+      "cornersSoft": "Мягкие",
+      "hoverHighlight": "Подсвечивать код при наведении",
+      "hoverHighlightHint": "При наведении на элемент диаграммы подсвечивать его и показывать строку исходника"
     },
     "reading": {
       "presetSection": "Пресет чтения",

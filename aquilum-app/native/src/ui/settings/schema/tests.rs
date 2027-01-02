@@ -1885,4 +1885,10 @@ fn mermaid_appearance_settings_offer_all_six_global_presets() {
     let Some(Setter::Config(set)) = corners.setter else { panic!("corners setter") };
     set(&mut changed, &Value::Index(2));
     assert_eq!(changed.editor.mermaid_corners, "soft");
+
+    let hover = find("settings.mermaid.hoverHighlight");
+    assert_eq!(hover.control, Control::Switch(true));
+    let Some(Setter::Config(set)) = hover.setter else { panic!("hover highlight setter") };
+    set(&mut changed, &Value::Bool(false));
+    assert!(!changed.editor.mermaid_hover_highlight);
 }

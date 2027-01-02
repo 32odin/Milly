@@ -68,8 +68,14 @@ pub(super) fn blocks(config: &AppConfig) -> Vec<Block> {
         },
         |config, value| config.editor.mermaid_corners = pick(&CORNERS, value).to_owned(),
     );
+    let hover = row(
+        t("settings.mermaid.hoverHighlight"),
+        Some(t("settings.mermaid.hoverHighlightHint")),
+        Control::Switch(config.editor.mermaid_hover_highlight),
+        |config, value| config.editor.mermaid_hover_highlight = flag(value),
+    );
     vec![Block {
         title: t("settings.mermaid.appearanceSection"),
-        rows: vec![connectors, shadows, line_width, density, gradients, corners],
+        rows: vec![connectors, shadows, line_width, density, gradients, corners, hover],
     }]
 }

@@ -101,7 +101,11 @@ impl TextEditor {
         self.bar_hover(ctx, point);
         let warning = self.warning_at(point);
         let hovered = if warning.is_none() { self.link_hover_at(point) } else { None };
-        let source = if warning.is_none() && hovered.is_none() { self.source_hit_at(point) } else { None };
+        let source = if self.smart.mermaid_hover_highlight && warning.is_none() && hovered.is_none() {
+            self.source_hit_at(point)
+        } else {
+            None
+        };
         let current = source.as_ref().map(|(start, hit)| (*start, hit.line));
 
         if current != self.hovered_source {
@@ -149,7 +153,9 @@ impl TextEditor {
 
     pub(super) fn hand(&self, point: Point) -> bool {
         self.link_at(point).is_some()
-            || (!self.readonly && (self.task_at(point).is_some() || self.source_hit_at(point).is_some()))
+            || (!self.readonly
+                && (self.task_at(point).is_some()
+                    || (self.smart.mermaid_hover_highlight && self.source_hit_at(point).is_some())))
             || self.card_action_at(point).is_some()
             || self.button_at(point).is_some()
     }

@@ -124,6 +124,8 @@ pub struct EditorSettings {
     pub mermaid_gradients: bool,
     /// Mermaid corner roundness: `square`, `normal` (default) or `soft`.
     pub mermaid_corners: String,
+    /// Highlight a Mermaid element and show its source line while hovering it.
+    pub mermaid_hover_highlight: bool,
     #[serde(flatten)]
     pub font: FontSettings,
 }
@@ -159,6 +161,7 @@ impl Default for EditorSettings {
             mermaid_density: "normal".to_string(),
             mermaid_gradients: true,
             mermaid_corners: "normal".to_string(),
+            mermaid_hover_highlight: true,
             font: FontSettings {
                 font_family: "iA Writer Mono".to_string(),
                 font_weight: 400,

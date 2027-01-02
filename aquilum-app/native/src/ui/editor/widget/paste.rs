@@ -15,6 +15,7 @@ pub struct Smart {
     pub double_line_break: bool,
     pub spellcheck: bool,
     pub table_coordinates: bool,
+    pub mermaid_hover_highlight: bool,
 }
 
 impl Default for Smart {
@@ -31,6 +32,7 @@ impl Default for Smart {
             double_line_break: true,
             spellcheck: true,
             table_coordinates: true,
+            mermaid_hover_highlight: true,
         }
     }
 }
@@ -50,6 +52,7 @@ impl Smart {
             double_line_break: editor.double_line_break,
             spellcheck: editor.spellcheck,
             table_coordinates: editor.table_coordinates,
+            mermaid_hover_highlight: editor.mermaid_hover_highlight,
         }
     }
 }

@@ -239,6 +239,10 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
   from `ui::tokens`); clicking moves the caret to that source line and opens
   the fence if it was folded. Nodes/cards/notes win over edges and groups;
   edges use a `GAP_LG` polyline tolerance and round caps/joins.
+- **Settings:** Settings → Mermaid → "Highlight source on hover"
+  (`editor.mermaidHoverHighlight`, default on) enables/disables the diagram
+  hover highlight, tooltip and pointer hand; clicking a diagram element still
+  jumps to its source line. The caret → diagram active-line highlight stays on.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
   line; unsupported families/constructs simply have no regions. The remaining
