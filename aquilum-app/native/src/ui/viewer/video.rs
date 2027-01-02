@@ -4,7 +4,7 @@ use masonry::core::{EventCtx, PaintCtx, PointerEvent};
 use masonry::imaging::Painter;
 use masonry::kurbo::Point;
 
-use super::{Shown, Viewer, ViewerClosed, draw, fit};
+use super::{Shown, Viewer, ViewerClosed, ViewerExpanded, draw, fit};
 use crate::ui::keymap::gesture::VIDEO_STEP;
 use crate::ui::keymap::{Command, pointer};
 use crate::ui::player::{Control, Controls};
@@ -68,7 +68,9 @@ impl Viewer {
             }
             Some(Control::Full) => {
                 if self.embedded {
-                    self.toggle();
+                    if let Shown::Video { path, .. } = &self.shown {
+                        ctx.submit_action::<ViewerExpanded>(ViewerExpanded(path.clone()));
+                    }
                 } else {
                     ctx.submit_action::<ViewerClosed>(ViewerClosed);
                 }

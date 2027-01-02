@@ -488,7 +488,9 @@ widgets.
   inside the editor area (embedded `Viewer`; the modal viewer remains only for
   path-less editor requests). Embedded images focus on open, zoom with the
   wheel around the pointer (0.25×–8×), pan by dragging and reset on double
-  click. `.base` queries and `.canvas` boards likewise open as embedded
+  click; embedded video keeps player controls and its expand button opens the
+  full-window player, returning focus to the editor preview on close. `.base`
+  queries and `.canvas` boards likewise open as embedded
   editor-area preview tabs, so the sidebar and tab strip never disappear and
   the next vault file can be selected immediately; disabling the owning
   plugin closes its preview tab. Escape/Back closes the active preview tab, and

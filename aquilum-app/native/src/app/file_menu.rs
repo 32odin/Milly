@@ -464,6 +464,7 @@ impl App {
             Some(Popup::Viewer { layer }) => {
                 if action.downcast_ref::<crate::ui::viewer::ViewerClosed>().is_some() {
                     root.remove_layer(layer);
+                    self.restore_preview_focus(root);
                 } else {
                     self.popup = Some(Popup::Viewer { layer });
                 }

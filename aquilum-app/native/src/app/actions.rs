@@ -84,6 +84,14 @@ impl App {
         {
             return self.on_preview_plugin_action(root, plugin_action);
         }
+        if let Some(expanded) = action.downcast_ref::<crate::ui::viewer::ViewerExpanded>()
+            && self.tabs.active().is_preview()
+        {
+            if let Some(owner) = self.chrome.as_ref().map(|chrome| chrome.pages.id()) {
+                self.open_viewer(root, crate::ui::viewer::Viewer::video(expanded.0.clone(), owner));
+            }
+            return Outcome::default();
+        }
         if action.downcast_ref::<crate::ui::viewer::ViewerClosed>().is_some()
             && self.tabs.active().is_preview()
         {

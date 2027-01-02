@@ -21,6 +21,10 @@ use super::widgets::{Intro, NORMAL};
 #[derive(Debug)]
 pub struct ViewerClosed;
 
+/// Embedded video's "expand" control asks the host to show the full-window player.
+#[derive(Clone, Debug)]
+pub struct ViewerExpanded(pub PathBuf);
+
 enum Shown {
     Image(ImageBrush),
     Video { path: PathBuf, owner: Option<WidgetId> },

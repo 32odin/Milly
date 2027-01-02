@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Preview-tab polish 2 (02.01.2027):** embedded video previews expose the
+  player controls in the editor area; the expand button opens the full-window
+  player and closing it returns focus to the editor preview (so Escape closes
+  the preview tab). Tests: `notes::videos` 3 green.
 - [x] **Preview-tab polish (02.01.2027):** embedded image previews focus when
   shown so Escape closes the preview tab, support wheel zoom around the pointer
   (0.25×–8×), drag pan and double-click reset; preview tabs follow renames,

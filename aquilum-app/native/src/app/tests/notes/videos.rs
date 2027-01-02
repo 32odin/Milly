@@ -24,6 +24,25 @@ fn a_video_reopened_at_once_starts_where_it_was_just_left() {
 }
 
 #[test]
+fn a_video_from_the_vault_previews_in_the_editor_and_expands_fullscreen() {
+    let mut h = Harness::new();
+    let video = h.vault.path().join("Видео").join("Урок 1.mp4");
+    std::fs::create_dir_all(video.parent().unwrap()).unwrap();
+    std::fs::write(&video, "кадры").unwrap();
+    assert!(h.open(video.clone()));
+    assert!(h.app.popup.is_none(), "video opens inside the editor area");
+    assert_eq!(h.app.tabs.active().preview_path(), Some(video.as_path()));
+    let preview = h.app.chrome.as_ref().unwrap().preview_page.id();
+    h.act(preview, crate::ui::viewer::ViewerExpanded(video.clone()));
+    assert!(matches!(h.app.popup, Some(Popup::Viewer { .. })), "expand opens the full-window player");
+    h.escape();
+    assert!(!matches!(h.app.popup, Some(Popup::Viewer { .. })));
+    assert_eq!(h.app.tabs.active().preview_path(), Some(video.as_path()));
+    h.escape();
+    assert!(h.app.tabs.active().preview_path().is_none(), "Escape closes the editor preview");
+}
+
+#[test]
 fn a_photo_and_a_video_open_on_the_whole_screen_the_same_way_and_leave_with_escape_or_back() {
     use crate::ui::editor::resolve::Request;
     let mut h = Harness::new();

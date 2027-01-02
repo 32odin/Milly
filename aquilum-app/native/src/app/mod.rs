@@ -414,6 +414,8 @@ pub struct App {
     plugin_view_file: Option<PathBuf>,
     /// Active preview tab and the file currently rendered in the preview page.
     preview_shown: Option<(Uuid, PathBuf)>,
+    /// Focusable embedded preview widget (image/video viewer) to restore after popups.
+    preview_focus: Option<WidgetId>,
     /// Selected canvas node (`n…`) or edge (`edge:…`).
     canvas_selection: Option<String>,
     canvas_undo: Vec<String>,

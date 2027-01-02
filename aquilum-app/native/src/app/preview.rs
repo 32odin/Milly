@@ -140,11 +140,18 @@ impl App {
             .preview_page
             .edit(root, |mut slot| Slot::set_child(&mut slot, widget));
         self.preview_shown = Some((tab_id, path.to_path_buf()));
+        self.preview_focus = focusable.then_some(widget_id);
         self.tree.set_active(root, Some(path.to_path_buf()));
         if focusable {
             root.focus_on(Some(widget_id));
         }
         true
+    }
+
+    pub(in crate::app) fn restore_preview_focus(&mut self, root: &mut RenderRoot) {
+        if let Some(id) = self.preview_focus {
+            root.focus_on(Some(id));
+        }
     }
 
     pub(in crate::app) fn refresh_preview(&mut self, root: &mut RenderRoot) -> bool {
@@ -165,6 +172,7 @@ impl App {
     }
 
     pub(in crate::app) fn drop_preview_page(&mut self, root: &mut RenderRoot) {
+        self.preview_focus = None;
         if self.preview_shown.take().is_some()
             && let Some(chrome) = &self.chrome
         {
