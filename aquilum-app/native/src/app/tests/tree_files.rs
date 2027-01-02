@@ -44,11 +44,11 @@ fn clicking_an_image_attachment_in_the_tree_previews_it_in_the_editor() {
         "clicking an image attachment previews it in the editor area"
     );
     assert_eq!(h.app.page(), crate::ui::Page::Preview);
-    h.app.back(&mut h.root);
+    h.escape();
     h.settle();
     assert!(
         h.app.tabs.active().preview_path().is_none(),
-        "Back closes the editor attachment preview"
+        "Escape closes the editor attachment preview"
     );
 }
 

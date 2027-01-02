@@ -91,11 +91,29 @@ impl App {
             .into_iter()
             .map(|spec| spec.id.as_str().to_owned())
             .collect();
-        let changed = self
+        let mut changed = self
             .tabs
             .retain_plugin_tabs(|id| known.iter().any(|known| known == id));
         if changed {
             self.plugin_tab_page = None;
+        }
+        let disabled: Vec<Uuid> = self
+            .tabs
+            .tabs()
+            .iter()
+            .filter_map(|tab| {
+                let path = tab.preview_path()?;
+                let closed = match super::preview::preview_kind(path) {
+                    Some(super::preview::PreviewKind::Base) => !self.plugin_enabled("milly.bases"),
+                    Some(super::preview::PreviewKind::Canvas) => !self.plugin_enabled("milly.canvas"),
+                    _ => false,
+                };
+                closed.then_some(tab.id)
+            })
+            .collect();
+        for id in disabled {
+            self.tabs.close(id);
+            changed = true;
         }
         changed
     }

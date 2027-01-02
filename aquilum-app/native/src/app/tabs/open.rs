@@ -387,7 +387,15 @@ impl App {
             Content::Book(book) => book.file.is_file() && self.plugin_enabled("milly.books"),
             Content::Feed => self.plugin_enabled(crate::plugins::DAILY_PLUGIN_ID),
             Content::PluginTab(open) => self.plugin_host.tab_renderers().tab(open.id.as_str()).is_some(),
-            Content::Preview(path) => path.is_file() && super::super::preview::preview_kind(path).is_some(),
+            Content::Preview(path) => {
+                path.is_file()
+                    && match super::super::preview::preview_kind(path) {
+                        Some(super::super::preview::PreviewKind::Base) => self.plugin_enabled("milly.bases"),
+                        Some(super::super::preview::PreviewKind::Canvas) => self.plugin_enabled("milly.canvas"),
+                        Some(_) => true,
+                        None => false,
+                    }
+            }
         }
     }
 

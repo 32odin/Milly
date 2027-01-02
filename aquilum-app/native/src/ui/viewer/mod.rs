@@ -5,11 +5,11 @@ use std::time::Instant;
 
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, ChildrenIds, CursorIcon, EventCtx, Layer, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update,
-    UpdateCtx, Widget, WidgetId,
+    AccessCtx, ChildrenIds, CursorIcon, EventCtx, Layer, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, ScrollDelta, TextEvent,
+    Update, UpdateCtx, Widget, WidgetId,
 };
 use masonry::imaging::Painter;
-use masonry::kurbo::{Affine, Axis, Point, Rect, Size};
+use masonry::kurbo::{Affine, Axis, Point, Rect, Size, Vec2};
 use masonry::layout::{LenReq, Length};
 use masonry::peniko::ImageBrush;
 
@@ -34,6 +34,10 @@ pub struct Viewer {
     session: Session,
     seen: u64,
     layer: crate::render::fade::LayerId,
+    zoom: f64,
+    pan: Vec2,
+    drag: Option<(Point, Vec2)>,
+    initial_focus: bool,
 }
 
 impl Viewer {
@@ -56,7 +60,91 @@ impl Viewer {
     }
 
     fn open(shown: Shown, embedded: bool) -> NewWidget<Self> {
-        NewWidget::new(Viewer { shown, embedded, size: Size::ZERO, intro: Intro::new(NORMAL), session: Session::default(), seen: 0, layer: Default::default() })
+        NewWidget::new(Viewer {
+            shown,
+            embedded,
+            size: Size::ZERO,
+            intro: Intro::new(NORMAL),
+            session: Session::default(),
+            seen: 0,
+            layer: Default::default(),
+            zoom: 1.0,
+            pan: Vec2::ZERO,
+            drag: None,
+            initial_focus: false,
+        })
+    }
+
+    fn placed_image(&self, room: Rect, image: &ImageBrush) -> Rect {
+        let base = fit(image, room, 1.0);
+        let center = base.center() + self.pan;
+        Rect::from_center_size(center, base.size() * self.zoom)
+    }
+
+    fn image_pointer(&mut self, ctx: &mut EventCtx<'_>, event: &PointerEvent) -> bool {
+        let image = match &self.shown {
+            Shown::Image(image) => image.clone(),
+            Shown::Video { .. } => return false,
+        };
+        let room = self.size.to_rect();
+        match event {
+            PointerEvent::Down(down) if crate::ui::keymap::pointer::press(down.button) => {
+                if down.state.count >= 2 {
+                    self.zoom = 1.0;
+                    self.pan = Vec2::ZERO;
+                    self.drag = None;
+                    ctx.request_paint_only();
+                    ctx.set_handled();
+                    return true;
+                }
+                if !self.embedded {
+                    return false;
+                }
+                let p = ctx.local_position(down.state.position);
+                self.drag = Some((p, self.pan));
+                ctx.capture_pointer();
+                ctx.request_focus();
+                ctx.request_paint_only();
+                ctx.set_handled();
+                true
+            }
+            PointerEvent::Move(update) if let Some((start, base)) = self.drag => {
+                let p = ctx.local_position(update.current.position);
+                self.pan = base + (p - start);
+                ctx.request_paint_only();
+                ctx.set_handled();
+                true
+            }
+            PointerEvent::Up(_) | PointerEvent::Cancel(_) if self.drag.is_some() => {
+                self.drag = None;
+                ctx.request_paint_only();
+                ctx.set_handled();
+                true
+            }
+            PointerEvent::Scroll(scroll) if self.embedded => {
+                let delta = match scroll.delta {
+                    ScrollDelta::LineDelta(_, y) => f64::from(y),
+                    ScrollDelta::PixelDelta(p) => p.y / 50.0,
+                    ScrollDelta::PageDelta(_, y) => f64::from(y) * 4.0,
+                };
+                let p = ctx.local_position(scroll.state.position);
+                let old = self.placed_image(room, &image);
+                let next = (self.zoom * (delta * 0.15).exp()).clamp(0.25, 8.0);
+                if (next - self.zoom).abs() > 1e-9 && old.width() > 0.0 && old.height() > 0.0 {
+                    let fx = (p.x - old.x0) / old.width();
+                    let fy = (p.y - old.y0) / old.height();
+                    let width = old.width() * next / self.zoom;
+                    let height = old.height() * next / self.zoom;
+                    let center = Point::new(p.x - fx * width + width * 0.5, p.y - fy * height + height * 0.5);
+                    self.pan += center - old.center();
+                    self.zoom = next;
+                    ctx.request_paint_only();
+                }
+                ctx.set_handled();
+                true
+            }
+            _ => false,
+        }
     }
 }
 
@@ -89,11 +177,16 @@ impl Widget for Viewer {
     type Action = ViewerClosed;
 
     fn on_pointer_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &PointerEvent) {
-        match self.shown {
-            Shown::Image(_) if !self.embedded && matches!(event, PointerEvent::Down(_)) => ctx.submit_action::<ViewerClosed>(ViewerClosed),
-            Shown::Image(_) => {}
-            Shown::Video { .. } => self.video_pointer(ctx, event),
+        if matches!(self.shown, Shown::Image(_)) {
+            if self.image_pointer(ctx, event) {
+                return;
+            }
+            if !self.embedded && matches!(event, PointerEvent::Down(_)) {
+                ctx.submit_action::<ViewerClosed>(ViewerClosed);
+            }
+            return;
         }
+        self.video_pointer(ctx, event);
     }
 
     fn on_text_event(&mut self, ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, event: &TextEvent) {
@@ -152,8 +245,12 @@ impl Widget for Viewer {
         ctx.context_size().length(axis).unwrap_or(Length::ZERO)
     }
 
-    fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {
+    fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {
         self.size = size;
+        if self.embedded && !self.initial_focus {
+            self.initial_focus = true;
+            ctx.request_focus();
+        }
     }
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _props: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
@@ -161,12 +258,22 @@ impl Widget for Viewer {
         let background = if self.embedded { theme::current().editor_bg } else { theme::current().viewer_bg };
         painter.fill(room, background).draw();
         match &self.shown {
-            Shown::Image(image) => draw(ctx, painter, image, fit(image, room, 1.0)),
+            Shown::Image(image) => {
+                let place = if self.embedded {
+                    self.placed_image(room, image)
+                } else {
+                    fit(image, room, 1.0)
+                };
+                draw(ctx, painter, image, place);
+            }
             Shown::Video { .. } => self.paint_video(ctx, painter),
         }
     }
 
     fn get_cursor(&self, _ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
+        if self.embedded && matches!(self.shown, Shown::Image(_)) {
+            return if self.drag.is_some() { CursorIcon::Grabbing } else { CursorIcon::Grab };
+        }
         match self.controls().hit(pos).filter(|_| self.controls_shown()) {
             Some(Control::Track) => CursorIcon::Grab,
             Some(_) => CursorIcon::Pointer,
@@ -199,4 +306,61 @@ impl Widget for Viewer {
 
 impl Layer for Viewer {
     fn capture_pointer_event(&mut self, _ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &PointerEvent) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use masonry::core::{PointerScrollEvent, ScrollDelta};
+
+    use super::*;
+    use crate::test_dir;
+
+    fn picture() -> ImageBrush {
+        ImageBrush::new(masonry::peniko::ImageData {
+            data: masonry::peniko::Blob::new(std::sync::Arc::new([10u8, 20, 30, 255])),
+            format: masonry::peniko::ImageFormat::Rgba8,
+            alpha_type: masonry::peniko::ImageAlphaType::Alpha,
+            width: 1,
+            height: 1,
+        })
+    }
+
+    #[test]
+    fn an_embedded_image_zooms_pans_and_resets() {
+        let _theme = theme::test_lock();
+        let view = Viewer::image_embedded(picture());
+        let id = view.id();
+        let (mut root, _signals) = test_dir::watched(view.erased(), 640, 480);
+        let _ = root.redraw();
+        let state = test_dir::pointer_at(200.0, 180.0, 1.0);
+        root.handle_pointer_event(PointerEvent::Scroll(PointerScrollEvent {
+            pointer: test_dir::MOUSE,
+            delta: ScrollDelta::LineDelta(0.0, 3.0),
+            state: state.clone(),
+        }));
+        let zoom = root.get_widget(id).unwrap().downcast::<Viewer>().unwrap().inner().zoom;
+        assert!(zoom > 1.2, "wheel zooms the embedded image: {zoom}");
+
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, state.clone()));
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(state.clone())));
+        let moved = test_dir::pointer_at(260.0, 210.0, 1.0);
+        let mut pressed = moved.clone();
+        pressed.buttons.insert(masonry::core::PointerButton::Primary);
+        root.handle_pointer_event(test_dir::moved(test_dir::MOUSE, pressed.clone()));
+        root.handle_pointer_event(PointerEvent::Move(masonry::core::PointerUpdate {
+            pointer: test_dir::MOUSE,
+            current: pressed,
+            coalesced: vec![],
+            predicted: vec![],
+        }));
+        root.handle_pointer_event(PointerEvent::Up(test_dir::primary(moved)));
+        let pan = root.get_widget(id).unwrap().downcast::<Viewer>().unwrap().inner().pan;
+        assert!(pan.x.abs() > 1.0 || pan.y.abs() > 1.0, "drag pans the zoomed image: {pan:?}");
+
+        let mut double = state;
+        double.count = 2;
+        root.handle_pointer_event(PointerEvent::Down(test_dir::primary(double)));
+        let viewer = root.get_widget(id).unwrap().downcast::<Viewer>().unwrap().inner();
+        assert_eq!((viewer.zoom, viewer.pan), (1.0, Vec2::ZERO), "double click resets zoom and pan");
+    }
 }

@@ -217,3 +217,26 @@ fn modified_click_selection_extends_toggles_and_clears() {
     assert!(tabs.ensure_selected(ids[3]));
     assert_eq!(tabs.selected(), [ids[3]]);
 }
+
+#[test]
+fn preview_tabs_replace_or_open_beside_like_notes_and_follow_renames() {
+    let mut tabs = Tabs::default();
+    tabs.open_preview("pic.png".into(), false);
+    assert_eq!(tabs.active().preview_path(), Some(Path::new("pic.png")));
+    assert_eq!(tabs.active().label(), "pic.png");
+    let first = tabs.active_id();
+    tabs.open_preview("board.base".into(), true);
+    assert_eq!(tabs.tabs().len(), 2);
+    assert_eq!(tabs.active().preview_path(), Some(Path::new("board.base")));
+    tabs.open_preview("pic.png".into(), false);
+    assert_eq!(tabs.active_id(), first);
+
+    let preview = tabs.tabs().iter().find(|t| t.preview_path() == Some(Path::new("pic.png"))).unwrap().id;
+    tabs.close(preview);
+    let remembered = tabs.pop_closed().expect("closed preview remembered");
+    assert!(tabs.reopen(remembered));
+    assert_eq!(tabs.active().preview_path(), Some(Path::new("pic.png")));
+
+    assert!(tabs.rename(Path::new("pic.png"), Path::new("renamed.png")));
+    assert_eq!(tabs.active().preview_path(), Some(Path::new("renamed.png")));
+}

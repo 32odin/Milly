@@ -135,6 +135,25 @@ fn git_panel_is_opt_in_and_opens_a_status_scene() {
 }
 
 #[test]
+fn disabling_the_canvas_plugin_closes_its_open_preview_tab() {
+    let mut h = Harness::new();
+    let canvas = h.vault_root().join("Board.canvas");
+    std::fs::write(
+        &canvas,
+        r#"{"nodes":[],"edges":[]}"#,
+    )
+    .unwrap();
+    assert!(h.open(canvas.clone()));
+    assert_eq!(h.app.tabs.active().preview_path(), Some(canvas.as_path()));
+    set_plugin(&mut h, "milly.canvas", false);
+    h.settle();
+    assert!(
+        h.app.tabs.active().preview_path().is_none(),
+        "disabling Canvas closes its preview tab instead of leaving a stale embedded scene"
+    );
+}
+
+#[test]
 fn disabling_builtin_renderers_stops_rendering_their_blocks() {
     for (id, body) in [
         ("milly.math", "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n"),

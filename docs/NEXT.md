@@ -10,6 +10,13 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Preview-tab polish (02.01.2027):** embedded image previews focus when
+  shown so Escape closes the preview tab, support wheel zoom around the pointer
+  (0.25×–8×), drag pan and double-click reset; preview tabs follow renames,
+  close on deletion, reopen from the closed-tab stack, and close automatically
+  when their owning `.base`/`.canvas` plugin is disabled. Tests: viewer zoom/
+  pan test, tabs preview test, canvas-disable preview test, `tree_files` 8,
+  `ui::lint` 5 green.
 - [x] **Non-Markdown files open in editor-area preview tabs (02.01.2027):**
   images/videos, `.base` queries and `.canvas` boards now open as regular tabs
   in the editor area (`Content::Preview`, new `Page::Preview` slot) instead of

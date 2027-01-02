@@ -486,13 +486,16 @@ widgets.
 - **Attachments and new tabs:** clicking an image/video attachment in the file
   tree or following a wiki/relative attachment link opens it as a preview tab
   inside the editor area (embedded `Viewer`; the modal viewer remains only for
-  path-less editor requests). `.base` queries and `.canvas` boards likewise
-  open as embedded editor-area preview tabs, so the sidebar and tab strip never
-  disappear and the next vault file can be selected immediately. Escape/Back
-  closes the active preview tab; non-media files still open with the OS
-  handler. Middle-clicking a note or preview in the tree, search card or
-  DocumentItem opens it in a new tab; double clicking an empty spot in the tab
-  strip opens a new tab.
+  path-less editor requests). Embedded images focus on open, zoom with the
+  wheel around the pointer (0.25×–8×), pan by dragging and reset on double
+  click. `.base` queries and `.canvas` boards likewise open as embedded
+  editor-area preview tabs, so the sidebar and tab strip never disappear and
+  the next vault file can be selected immediately; disabling the owning
+  plugin closes its preview tab. Escape/Back closes the active preview tab, and
+  preview tabs follow renames, close on deletion and can be reopened. Non-media
+  files still open with the OS handler. Middle-clicking a note or preview in
+  the tree, search card or DocumentItem opens it in a new tab; double clicking
+  an empty spot in the tab strip opens a new tab.
 - **Dialogs:** shared `dialog::header_with` (optional leading control, primary
   semibold title, optional close) and `dialog::paint_card` (radius 12,
   `dialog_border`, float shadow; also used by `Splash`). `Modal::floating`
