@@ -19,48 +19,18 @@ Milly — локальный редактор Markdown без WebView: тонк�
 
 ```mermaid
 flowchart TB
-    subgraph clients["Точки входа"]
-        native["aquilum-native<br/>UI, редактор, хост"]
-        cli["milly-cli<br/>headless CLI"]
-        android["android<br/>мобильная оболочка"]
-    end
-
-    subgraph plugins["Плагины"]
-        packs["plugins/*<br/>Bases, Canvas, Math, Git, Vim"]
-        lua["Lua-паки<br/>.millypack / .milly/plugins"]
-    end
-
-    subgraph runtime["Контракт и рантайм"]
-        api["milly-api<br/>Host, команды, события, Scene"]
-        kernel["milly-kernel<br/>реестр, Lua, настройки, события"]
-        plugin_system["milly-plugin-system<br/>manifest, lock, каталог, права"]
-    end
-
-    subgraph engines["Движки и форматы"]
-        editor["milly-editor + milly-editor-ui"]
-        core["aquilum-core<br/>файлы, поиск, история, sync, MCP"]
-        formats["content, formats, mermaid, export"]
-        extras["graph, reader, cover, secrets, speech, sync, theme, motion, i18n"]
-    end
-
-    native --> editor
-    native --> kernel
-    native --> plugin_system
-    native --> core
-    native --> extras
+    native["native"] --> editor["editor"]
+    native --> kernel["kernel"]
+    native --> core["core"]
     editor --> core
-    kernel --> api
+    kernel --> api["api"]
     kernel --> core
-    plugin_system --> kernel
-    packs --> api
-    packs --> formats
-    lua --> kernel
-    cli --> core
-    cli --> export
-    android --> native
-    export --> formats
-    formats --> content
+    plugin_system["plugin-system"] --> kernel
+    plugins["plugins/*"] --> api
+    plugins --> formats["content · formats · mermaid · export"]
     core --> formats
+    cli["cli"] --> core
+    android["android"] --> native
 ```
 
 Формально правило зависимостей можно записать как строгий частичный порядок слоёв:
@@ -79,44 +49,33 @@ $$
 
 ```mermaid
 C4Context
-    title Milly — контекст и контейнеры
-    Person(user, "Пользователь", "Пишет заметки, настраивает плагины")
+    title Milly
+    Person(user, "Пользователь")
     System_Boundary(app, "Milly") {
-        System(native, "Native UI", "Masonry + vello, без WebView")
-        System(kernel, "Kernel", "Команды, события, настройки, Lua")
-        SystemDb(core, "Core", "Vault, SQLite, Tantivy, история")
-        System(plugins, "Плагины", "Bases, Canvas, Math, Git, Vim")
+        System(native, "Native UI", "Masonry + vello")
+        System(kernel, "Kernel", "Команды и плагины")
+        System(core, "Core", "Vault и поиск")
     }
-    System_Ext(vault, "Vault на диске", "Markdown, .base, .canvas, .milly")
-    System_Ext(cloud, "Облако", "Dropbox / Yandex Disk / Syncthing")
-    Rel(user, native, "Редактирует")
-    Rel(native, kernel, "Команды и события")
-    Rel(native, core, "Файлы и поиск")
-    Rel(plugins, kernel, "Контракт API")
-    Rel(core, vault, "Читает и пишет")
-    Rel(core, cloud, "Синхронизирует")
+    System_Ext(vault, "Vault", "Markdown и .milly")
+    Rel(user, native, "пишет")
+    Rel(native, kernel, "команды")
+    Rel(kernel, core, "vault")
+    Rel(core, vault, "чтение и запись")
 ```
 
 ```mermaid
 architecture-beta
-    group desktop(cloud)[Компьютер]
-    group vault_dir(disk)[Vault]
-    service ui(server)[Native UI] in desktop
+    group desktop(cloud)[Milly]
+    service ui(server)[UI] in desktop
+    service editor(server)[Editor] in desktop
     service kernel(server)[Kernel] in desktop
     service core(database)[Core] in desktop
-    service editor(server)[Editor] in desktop
-    service files(disk)[Markdown] in vault_dir
-    service bases(database)[Bases] in vault_dir
-    service canvas(disk)[Canvas] in vault_dir
-    service sync(cloud)[Sync]
+    service files(disk)[Vault] in desktop
     ui:R --> L:editor
     editor:B --> T:core
     ui:B --> T:kernel
     kernel:R --> L:core
     core:B --> T:files
-    core:R --> L:bases
-    core:B --> T:canvas
-    core:R --> L:sync
 ```
 
 ## 3. Как открывается и рендерится заметка
@@ -126,17 +85,14 @@ sequenceDiagram
     autonumber
     participant V as Vault
     participant C as Core
-    participant N as Native UI
+    participant N as Native
     participant E as Editor
-    participant P as Plugin renderer
-    V->>C: watcher / открытие файла
-    C->>C: frontmatter, индекс, ссылки
-    C-->>N: NoteEntry + содержимое
-    N->>E: документ и история правок
-    E->>P: fenced block (base, dataview, mermaid)
-    P-->>E: Scene (нейтральные примитивы)
-    E-->>N: layout + hit regions
-    N-->>N: paint vello в окне
+    V->>C: открыть файл
+    C->>C: индекс и ссылки
+    C-->>N: NoteEntry
+    N->>E: документ
+    E-->>N: Scene и layout
+    N-->>N: paint
 ```
 
 > [!tip] Почему Scene
@@ -147,18 +103,16 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as Пользователь
+    participant U as User
     participant S as Settings
-    participant PS as Plugin system
     participant K as Kernel
     participant H as Host
     U->>S: включить плагин
-    S->>PS: проверить manifest и права
-    PS->>K: активировать плагин
-    K->>H: запросить capabilities
-    H-->>K: vault / network / settings
-    K-->>S: статус, команды, настройки
-    S-->>U: страница плагина и ошибки
+    S->>K: manifest и права
+    K->>H: capabilities
+    H-->>K: vault и network
+    K-->>S: статус и команды
+    S-->>U: страница плагина
 ```
 
 ```mermaid
@@ -180,16 +134,13 @@ stateDiagram-v2
 ```mermaid
 erDiagram
     VAULT ||--o{ NOTE : "содержит"
-    VAULT ||--o{ ATTACHMENT : "хранит"
-    VAULT ||--o| VAULT_PROFILE : "описывает .milly/vault.toml"
-    VAULT ||--o{ PLUGIN_PACK : "подключает"
-    VAULT ||--o| PLUGIN_LOCK : "фиксирует plugins.lock"
-    NOTE ||--o{ TAG : "помечена"
-    NOTE }o--o{ NOTE : "wiki-ссылка"
+    VAULT ||--o| VAULT_PROFILE : "vault.toml"
+    VAULT ||--o| PLUGIN_LOCK : "plugins.lock"
+    NOTE ||--o{ TAG : "метки"
+    NOTE }o--o{ NOTE : "ссылки"
     APP_DATA ||--o| SETTINGS : "settings.json"
-    APP_DATA ||--o| INDEX : "SQLite / Tantivy"
-    APP_DATA ||--o| SECRETS : "зашифрованные секреты"
-    APP_DATA ||--o{ SNAPSHOT : "история"
+    APP_DATA ||--o| INDEX : "поиск"
+    APP_DATA ||--o| SECRETS : "секреты"
 ```
 
 | Живёт в vault (портативно) | Живёт в app data (на устройстве) |
@@ -204,42 +155,25 @@ erDiagram
 ```mermaid
 classDiagram
     class Host {
-        <<trait>>
         +commands()
         +events()
         +settings()
-        +views()
-        +vault()
     }
     class PluginRegistry {
-        +register()
         +activate()
         +deactivate()
     }
     class Command {
         +id
-        +label
         +run()
-    }
-    class Event {
-        +name
-        +payload
-    }
-    class Setting {
-        +key
-        +kind
-        +value
     }
     class Scene {
         +nodes
         +hits
     }
-    Host <|.. NativeHost
-    PluginRegistry --> Host : использует
+    PluginRegistry --> Host
     PluginRegistry --> Command
-    PluginRegistry --> Event
-    PluginRegistry --> Setting
-    Host --> Scene : render
+    Host --> Scene
 ```
 
 ## 7. Интерфейс и настройки
@@ -247,11 +181,11 @@ classDiagram
 ```mermaid
 block-beta
     columns 3
-    ui["Native UI: Masonry/vello + токены темы"]:3
-    editor["Редактор, предпросмотр и вкладки"]:2
-    settings["Отдельное окно настроек"]:1
-    kernel["Kernel: команды, события, плагины"]:2
-    core["Core: vault, поиск, история"]:1
+    ui["Native UI"]:3
+    editor["Редактор"]:2
+    settings["Настройки"]:1
+    kernel["Kernel"]:2
+    core["Core"]:1
 ```
 
 - UI собран на **Masonry + vello** и не содержит WebView; темы и токены — общие для всех экранов.
@@ -264,27 +198,27 @@ block-beta
 requirementDiagram
     requirement deps {
         id: 1
-        text: Зависимости идут только вниз по слоям
+        text: Зависимости только вниз
         risk: high
         verifymethod: test
     }
     requirement no_patch {
         id: 2
-        text: Vendor-пакеты не патчатся
+        text: Без vendor-патчей
         risk: medium
         verifymethod: inspection
     }
     requirement source_of_truth {
         id: 3
-        text: Markdown на диске остаётся источником истины
+        text: Markdown — источник истины
         risk: high
         verifymethod: test
     }
     element health {
-        type: проверка репозитория
+        type: проверка
     }
     element adr {
-        type: архитектурное решение
+        type: ADR
     }
     health - satisfies -> deps
     health - satisfies -> no_patch
@@ -313,8 +247,7 @@ mindmap
     Движки
       aquilum-core
       milly-editor
-      milly-editor-ui
-      graph / reader / cover / speech / sync
+      graph · reader · cover · sync
     Форматы
       milly-content
       milly-formats
@@ -322,7 +255,7 @@ mindmap
       milly-export
     Интерфейс
       aquilum-native
-      Masonry + vello
+      Masonry · vello
     Платформы
       android
       milly-cli
@@ -333,12 +266,12 @@ mindmap
 
 ```mermaid
 timeline
-    title Как рождается вертикальный срез
-    Постановка : Спека и критерии : ADR при смене контракта
-    Реализация : Код в своём слое : Тонкий адаптер в native
-    Проверка : cargo check --tests : Точечные тесты : ui::lint
-    Документация : DESIGN / NEXT : Примеры в vault_test
-    Выпуск : Коммит и push : Release-сборка
+    title Путь среза
+    Спека : критерии : ADR
+    Код : свой слой : адаптер
+    Тесты : check : ui::lint
+    Док : DESIGN : NEXT
+    Выпуск : commit : release
 ```
 
 ## 11. Таблица компонентов

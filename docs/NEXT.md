@@ -16,7 +16,9 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
   to app-data `write-locks` first and only then to a hidden folder beside the
   target; background state-save failures are drained on the next UI tick and
   shown via `error.saveStateFailed`; both Architecture canvases are re-aligned
-  on a shared grid with edges/labels verified not to cross nodes. Tests:
+  on a shared grid with edges/labels verified not to cross nodes, and the
+  Architecture note Mermaid diagrams drop raw `<br/>` labels, shorten nodes
+  and keep groups/edges within a narrow editor column. Tests:
   `milly-content` media 3, `files::write_lock` 4, state-file queue test,
   localized i18n key, `workspace_filters_and_sort_entries`.
 - [x] **Polish vault navigation, lock files and Base group headings (03.01.2027):**
