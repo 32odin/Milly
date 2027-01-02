@@ -109,7 +109,6 @@ impl App {
         self.embeds = None;
         if self.plugin_page.as_deref().is_some_and(|id| !self.installed_plugins.iter().any(|plugin| plugin.id == id)) {
             self.plugin_page = None;
-            self.plugin_inline = false;
             self.plugin_tab = Default::default();
         }
         self.plugin_menu.clear();

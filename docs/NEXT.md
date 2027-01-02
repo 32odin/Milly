@@ -10,16 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
-- [x] **Settings header proportions and inline plugin drill-in (02.01.2027):**
-  in the wide Settings layout the header is split along the two panes: the
-  sidebar header carries `Настройки` within the navigation column while the
-  detail header shows the current page title (scope name for plugin lists,
-  plugin name for plugin pages) and the close button within the detail column;
-  both header parts drag the window. Pressing the gear on a plugin list row now
-  pushes the plugin page inside that list section: the sidebar stays on the
-  Built-in/Third-party plugins row (the plugin sidebar card entry is not
-  selected), the detail header gets a back arrow, the detail scroll resets to
-  the top, and back/breadcrumbs restore the list heading. Tests:
+- [x] **Settings compact header and plugin gear sidebar cursor (02.01.2027):**
+  the wide Settings header is split along the two panes and uses compact 4px
+  vertical padding (40px tall on desktop): the sidebar header carries
+  `Настройки` within the navigation column while the detail header shows the
+  current page title (scope name for plugin lists, plugin name for plugin
+  pages) and the close button within the detail column; both header parts drag
+  the window. Pressing the Settings gear on a plugin list row moves the active
+  cursor to the plugin's entry in the sidebar plugin card and scrolls it into
+  view (the Built-in/Third-party scope row deactivates while a plugin page is
+  open), instead of drilling deeper inside the list section; the detail scroll
+  resets to the top. Tests:
   `builtin_daily_notes_settings_open_from_the_builtin_list`,
   `wide_settings_keep_both_columns`, `dialogs::settings` 29, plugins 57,
   `ui::lint` 5 green.

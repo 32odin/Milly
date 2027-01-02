@@ -106,6 +106,11 @@ fn wide_settings_keep_both_columns() {
     let detail_close = bounds(&h, d.close_sub);
     assert!(detail_close.x0 >= content.x0 && detail_close.x1 <= content.x1, "the detail header close stays in the detail column");
     assert!((close.center().y - detail_close.center().y).abs() <= 1.0, "both headers share one line");
+    let header_height = content.y0 - panes.y0;
+    assert!(
+        (36.0..=44.0).contains(&header_height),
+        "settings header stays a compact single line: height={header_height}"
+    );
     h.open_section(Section::Editor);
     assert_eq!((h.section(), shown(&h)), (Some(Section::Editor), BOTH));
     back(&mut h);

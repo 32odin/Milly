@@ -76,7 +76,6 @@ impl App {
         self.shortcut_capture = None;
         self.shortcut_pending = None;
         self.plugin_page = None;
-        self.plugin_inline = false;
         self.plugin_scope = explicit_scope.unwrap_or_default();
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
@@ -96,7 +95,7 @@ impl App {
         dialog.section = target;
         dialog.copied = None;
         dialog.trash_page = 0;
-        dialog.refresh_back(root, false);
+        dialog.refresh_back(root);
         self.interface.set_settings_section(target.key());
         self.render_settings_section(root, dialog, target);
     }
@@ -136,12 +135,11 @@ impl App {
         let config = self.workspace.core.settings.get_config();
         let ctx = self.settings_context(section, copied, page);
         let (content, bindings) = settings::content(&config, &ctx, section);
-        let plugin_page = self.plugin_page.is_some();
         let Some(Popup::Settings { dialog, .. }) = &mut self.popup else { return };
         let travel = travels(root, &dialog.bindings);
         dialog.bindings = bindings;
         dialog.content.edit(root, |mut area| ScrollArea::set_child(&mut area, content));
-        dialog.refresh_back(root, plugin_page);
+        dialog.refresh_back(root);
         resume_travels(root, &dialog.bindings, &travel);
         self.refocus(root);
     }

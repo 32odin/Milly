@@ -112,7 +112,6 @@ impl App {
             secrets,
             installed_plugins: Vec::new(),
             plugin_page: None,
-            plugin_inline: false,
             plugin_scope: Default::default(),
             plugin_tab: Default::default(),
             plugin_search: String::new(),

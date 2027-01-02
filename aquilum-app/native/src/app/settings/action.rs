@@ -34,17 +34,37 @@ impl App {
     ) {
         use crate::ui::settings::schema::PluginScope;
         for &(nav, item) in &dialog.nav {
-            let active = match item {
-                crate::ui::settings::schema::Section::BuiltinPlugins => scope == PluginScope::Builtin,
-                crate::ui::settings::schema::Section::ThirdPartyPlugins => scope == PluginScope::ThirdParty,
-                _ => false,
-            };
+            let active = plugin_page.is_none()
+                && match item {
+                    crate::ui::settings::schema::Section::BuiltinPlugins => scope == PluginScope::Builtin,
+                    crate::ui::settings::schema::Section::ThirdPartyPlugins => scope == PluginScope::ThirdParty,
+                    _ => false,
+                };
             root.edit_widget(nav, |mut w| crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), active));
         }
         for (nav, candidate) in &dialog.plugin_nav {
             root.edit_widget(*nav, |mut w| {
                 crate::ui::widgets::ItemButton::set_active(&mut w.downcast(), plugin_page == Some(candidate.as_str()))
             });
+        }
+    }
+
+    /// Scroll the settings navigation so the plugin's sidebar row (the new
+    /// active section) is visible.
+    pub(super) fn reveal_plugin_nav(root: &mut RenderRoot, dialog: &SettingsDialog, plugin_id: &str) {
+        let Some((nav, _)) = dialog.plugin_nav.iter().find(|(_, id)| id == plugin_id) else { return };
+        let Some(row) = root.get_widget(*nav).map(|w| w.ctx().bounding_box()) else { return };
+        let Some(view) = root.get_widget(dialog.list.id()).map(|w| w.ctx().bounding_box()) else { return };
+        let pad = crate::ui::tokens::size::SPACE_8;
+        let delta = if row.y1 > view.y1 {
+            row.y1 - view.y1 + pad
+        } else if row.y0 < view.y0 {
+            -(view.y0 - row.y0 + pad)
+        } else {
+            0.0
+        };
+        if delta != 0.0 {
+            dialog.list.edit(root, |mut area| crate::ui::scroll::ScrollArea::scroll_by(&mut area, delta));
         }
     }
 
@@ -278,7 +298,6 @@ impl App {
                 let scope = if builtin { crate::ui::settings::schema::PluginScope::Builtin } else { crate::ui::settings::schema::PluginScope::ThirdParty };
                 self.plugin_scope = scope;
                 self.plugin_page = Some(plugin_id.clone());
-                self.plugin_inline = false;
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
                 let name = plugin.map_or_else(|| plugin_id.clone(), |plugin| crate::ui::settings::schema::plugin_title(&plugin));
@@ -286,7 +305,6 @@ impl App {
                 dialog.title.edit(root, |mut title| crate::ui::widgets::Label::set_text(&mut title, &name));
                 Self::mark_plugin_scope_nav(root, &dialog, Some(&plugin_id), scope);
                 dialog.show_list(root, false);
-                dialog.refresh_back(root, true);
                 self.render_settings_section(root, &mut dialog, crate::ui::settings::schema::Section::Plugins);
                 self.popup = Some(Popup::Settings { dialog, menu: None });
                 return Outcome::default();

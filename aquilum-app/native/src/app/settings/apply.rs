@@ -318,11 +318,11 @@ impl App {
             Action::PluginOpen(id) => {
                 let plugin = self.installed_plugins.iter().find(|plugin| plugin.id == id).cloned();
                 let name = plugin.map_or_else(|| id.clone(), |plugin| schema::plugin_title(&plugin));
-                self.plugin_page = Some(id);
-                self.plugin_inline = true;
+                self.plugin_page = Some(id.clone());
                 self.plugin_search.clear();
                 dialog.title.edit(root, |mut title| Label::set_text(&mut title, &name));
-                Self::mark_plugin_scope_nav(root, dialog, None, self.plugin_scope);
+                Self::mark_plugin_scope_nav(root, dialog, Some(&id), self.plugin_scope);
+                Self::reveal_plugin_nav(root, dialog, &id);
                 dialog.show_list(root, false);
                 dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
                 dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
@@ -330,7 +330,6 @@ impl App {
             }
             Action::PluginBack => {
                 self.plugin_page = None;
-                self.plugin_inline = false;
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
                 let label = crate::ui::settings::heading(
@@ -588,7 +587,6 @@ impl App {
                 }
                 self.plugin_tab = tab;
                 self.plugin_page = None;
-                self.plugin_inline = false;
                 self.plugin_search.clear();
                 Effect::Content
             }

@@ -25,7 +25,6 @@ impl App {
         let config = self.workspace.core.settings.get_config();
         let mut ctx = self.settings_context(Section::Ui, None, 0);
         ctx.plugin_page = None;
-        ctx.plugin_inline = false;
         ctx.plugin_scope = Default::default();
         ctx.plugin_tab = Default::default();
         ctx.plugin_query.clear();

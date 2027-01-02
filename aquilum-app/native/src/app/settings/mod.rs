@@ -136,7 +136,6 @@ impl App {
             self.plugin_scope
         };
         self.plugin_page = None;
-        self.plugin_inline = false;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();
@@ -289,7 +288,6 @@ impl App {
             plugin_settings: self.plugin_host.plugin_settings(),
             installed_plugins: self.installed_plugins.clone(),
             plugin_page: self.plugin_page.clone(),
-            plugin_inline: self.plugin_inline,
             plugin_scope: self.plugin_scope,
             plugin_tab: self.plugin_tab,
             plugin_query: self.plugin_search.clone(),
@@ -342,7 +340,6 @@ impl App {
             self.plugin_scope
         };
         self.plugin_page = None;
-        self.plugin_inline = false;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();
@@ -372,7 +369,6 @@ impl App {
         let name = plugin.map_or_else(|| plugin_id.to_owned(), schema::plugin_title);
         self.plugin_scope = if source_builtin { PluginScope::Builtin } else { PluginScope::ThirdParty };
         self.plugin_page = Some(plugin_id.to_owned());
-        self.plugin_inline = false;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
         let config = self.workspace.core.settings.get_config();

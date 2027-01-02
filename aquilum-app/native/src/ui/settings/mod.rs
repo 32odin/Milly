@@ -17,12 +17,12 @@ use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::kurbo::Size;
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{CornerRadius, Padding};
+use masonry::properties::{CornerRadius, Gap, Padding};
 use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
 use crate::interface::{Screen, WidthClass};
-use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowDragArea, header_with, ruled};
+use crate::ui::dialog::{CardSize, DialogIds, Modal, WindowDragArea, ruled};
 use crate::ui::editor::TextEditor;
 use crate::ui::handle::Handle;
 use crate::ui::icons;
@@ -109,14 +109,14 @@ impl SettingsDialog {
             }
         }
         self.screen = screen;
-        self.refresh_back(root, ctx.plugin_page.is_some());
+        self.refresh_back(root);
         self.show_list(root, self.listing);
     }
 
-    /// The pane header shows a back arrow when returning leads to a parent
-    /// page: either the compact navigation list or a plugin's list section.
-    pub fn refresh_back(&mut self, root: &mut RenderRoot, plugin_page: bool) {
-        let shown = self.screen.compact || plugin_page;
+    /// The pane header shows a back arrow when returning leads to the compact
+    /// navigation list.
+    pub fn refresh_back(&mut self, root: &mut RenderRoot) {
+        let shown = self.screen.compact;
         self.back_slot.edit(root, |mut slot| Slot::set_shown(&mut slot, shown));
     }
 
@@ -242,7 +242,7 @@ fn nav_column(
     ctx: &Context,
 ) -> (NewWidget<Flex>, Vec<(WidgetId, Section)>, Vec<(WidgetId, String)>) {
     let height = nav_row_height(compact);
-    let plugin_page = ctx.plugin_page.as_deref().filter(|_| !ctx.plugin_inline);
+    let plugin_page = ctx.plugin_page.as_deref();
     let mut column = Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch);
     let mut ids = Vec::new();
     let mut plugins = Vec::new();
@@ -251,11 +251,15 @@ fn nav_column(
         let active = match item {
             Section::BuiltinPlugins => {
                 section == Section::BuiltinPlugins
-                    || (section == Section::Plugins && ctx.plugin_scope == schema::PluginScope::Builtin)
+                    || (section == Section::Plugins
+                        && plugin_page.is_none()
+                        && ctx.plugin_scope == schema::PluginScope::Builtin)
             }
             Section::ThirdPartyPlugins => {
                 section == Section::ThirdPartyPlugins
-                    || (section == Section::Plugins && ctx.plugin_scope == schema::PluginScope::ThirdParty)
+                    || (section == Section::Plugins
+                        && plugin_page.is_none()
+                        && ctx.plugin_scope == schema::PluginScope::ThirdParty)
             }
             _ => item == section && (plugin_page.is_none() || section != Section::Plugins),
         };
@@ -360,8 +364,8 @@ fn card_with_mode(
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let back_slot = Slot::shown(back, true);
     let back_handle = Handle::of(&back_slot);
-    let sub = header_with(title, Some(back_slot), Some(close_sub));
-    let top = header_with(
+    let sub = settings_header(title, Some(back_slot), Some(close_sub));
+    let top = settings_header(
         NewWidget::new(text::heading(&t("settings.title"))),
         Some(close),
         None::<NewWidget<Flex>>,
@@ -443,6 +447,30 @@ fn card_with_mode(
         confirm: None,
     };
     (NewWidget::new(card), finish)
+}
+
+/// Slim dialog header used inside the Settings window: same horizontal padding
+/// as shared dialog headers, with tighter vertical padding so the window title
+/// strip stays compact.
+fn settings_header<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> NewWidget<Flex> {
+    let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
+    if let Some(leading) = leading {
+        row = row.with_fixed(leading);
+    }
+    row = row.with(title, 1.0);
+    if let Some(close) = close {
+        row = row.with_fixed(close);
+    }
+    NewWidget::new(row).with_props(
+        PropertySet::new()
+            .with(Gap::new(Length::px(size::GAP_XL)))
+            .with(Padding {
+                top: Length::px(size::SPACE_4),
+                bottom: Length::px(size::SPACE_4),
+                left: Length::px(size::DIALOG_PADDING),
+                right: Length::px(size::DIALOG_PADDING),
+            }),
+    )
 }
 
 /// Page heading for the detail pane header. Plugin list sections show the

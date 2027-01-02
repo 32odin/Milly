@@ -165,11 +165,13 @@ widgets.
   a plugin removes its row and enabling it adds the row back. Each row opens
   that plugin's detail page with its overview, native
   intro and settings blocks (or registered settings) under breadcrumbs
-  `Built-in › <plugin>`/`Available › <plugin>`. Global settings search skips
-  Pressing the Settings gear on a plugin row drills into that page inside the
-  current plugin-list section: the sidebar keeps the scope row active (the
-  plugin's sidebar card entry is not selected), the detail header gets a back
-  arrow, and breadcrumbs/back return to the list. Global settings search skips
+  `Built-in › <plugin>`/`Available › <plugin>`. Pressing the Settings gear on
+  a plugin row moves the navigation cursor to that plugin's entry in the
+  sidebar plugin card and scrolls the sidebar so the plugin name is visible;
+  the plugin-scope row (Built-in/Third-party plugins) is deactivated while a
+  plugin page is open, and the detail pane switches to that plugin page without
+  an inline back-arrow drill-down in the wide layout (breadcrumbs still link
+  back to the list). Global settings search skips
   plugin-owned sections and the plugin-list rows; plugin pages keep their own
   settings search. The Built-in / Third-party scope is chosen only from the
   Settings navigation rows, so the Plugins pages do not render a duplicate
@@ -188,7 +190,9 @@ widgets.
   `Настройки` within the navigation column and the detail header shows the
   active page title (plugin-scope list name on plugin lists, plugin name on
   its page) with the close button within the detail column; both headers drag
-  the window. Compact mode keeps the back arrow, title and close button in the
+  the window. The Settings header uses compact 4px vertical padding (40px tall
+  on desktop) instead of the shared dialog header height so the title strip
+  stays slim. Compact mode keeps the back arrow, title and close button in the
   detail header. Reading view uses the Editor font,
   line height and column width; the old Reading section is gone and the app has
   only the two shared font selectors (UI and Editor) plus the reader plugin's
