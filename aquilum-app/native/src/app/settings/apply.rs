@@ -29,6 +29,14 @@ fn secret_draft(root: &RenderRoot, dialog: &SettingsDialog, matches: impl Fn(&Se
     })
 }
 
+fn show_plugin_page(root: &mut RenderRoot, dialog: &mut SettingsDialog, label: &str, back: bool) {
+    dialog.title.edit(root, |mut title| Label::set_text(&mut title, label));
+    dialog.refresh_back(root, back);
+    dialog.show_list(root, false);
+    dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
+    dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
+}
+
 impl App {
     pub(super) fn press(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, action: Action) -> Effect {
         let core = &self.workspace.core;
@@ -322,13 +330,9 @@ impl App {
                 self.plugin_page = Some(id.clone());
                 self.plugin_search.clear();
                 let label = crate::ui::settings::heading(dialog.section, self.plugin_scope);
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
                 Self::mark_plugin_scope_nav(root, dialog, Some(&id), self.plugin_scope);
                 Self::reveal_plugin_nav(root, dialog, &id);
-                dialog.refresh_back(root, true);
-                dialog.show_list(root, false);
-                dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
-                dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
+                show_plugin_page(root, dialog, &label, true);
                 Effect::Content
             }
             Action::PluginBack => {
@@ -336,12 +340,8 @@ impl App {
                 self.plugin_tab = Default::default();
                 self.plugin_search.clear();
                 let label = crate::ui::settings::heading(dialog.section, self.plugin_scope);
-                dialog.title.edit(root, |mut title| Label::set_text(&mut title, &label));
-                dialog.refresh_back(root, false);
                 Self::mark_plugin_scope_nav(root, dialog, None, self.plugin_scope);
-                dialog.show_list(root, false);
-                dialog.content.edit(root, |mut area| crate::ui::scroll::ScrollArea::set_offset(&mut area, 0.0));
-                dialog.reveal.edit(root, |mut reveal| crate::ui::widgets::Reveal::replay(&mut reveal));
+                show_plugin_page(root, dialog, &label, false);
                 Effect::Content
             }
             Action::PluginSecretSave(index) => {

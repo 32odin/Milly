@@ -17,7 +17,7 @@ use masonry::core::{NewWidget, PropertySet, Widget, WidgetId};
 use masonry::kurbo::Size;
 use masonry::layout::Length;
 use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{CornerRadius, Gap, Padding};
+use masonry::properties::{CornerRadius, Padding};
 use masonry::widgets::{Flex, SizedBox};
 
 use crate::i18n::t;
@@ -359,11 +359,17 @@ fn card_with_mode(
     let (close_id, close_sub_id, back_id, title_handle) = (close.id(), close_sub.id(), back.id(), Handle::of(&title));
     let back_slot = Slot::shown(back, ctx.plugin_page.is_some());
     let back_handle = Handle::of(&back_slot);
-    let sub = settings_header(title, Some(back_slot), Some(close_sub));
-    let top = settings_header(
+    let sub = crate::ui::dialog::header_with_vertical_padding(
+        title,
+        Some(back_slot),
+        Some(close_sub),
+        size::SPACE_4,
+    );
+    let top = crate::ui::dialog::header_with_vertical_padding(
         NewWidget::new(header_title(&t("settings.title"))),
         Some(close),
         None::<NewWidget<Flex>>,
+        size::SPACE_4,
     );
     let draggable = |head: NewWidget<Flex>| -> NewWidget<dyn Widget> {
         if windowed {
@@ -442,30 +448,6 @@ fn card_with_mode(
         confirm: None,
     };
     (NewWidget::new(card), finish)
-}
-
-/// Slim dialog header used inside the Settings window: same horizontal padding
-/// as shared dialog headers, with tighter vertical padding so the window title
-/// strip stays compact.
-fn settings_header<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> NewWidget<Flex> {
-    let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
-    if let Some(leading) = leading {
-        row = row.with_fixed(leading);
-    }
-    row = row.with(title, 1.0);
-    if let Some(close) = close {
-        row = row.with_fixed(close);
-    }
-    NewWidget::new(row).with_props(
-        PropertySet::new()
-            .with(Gap::new(Length::px(size::GAP_XL)))
-            .with(Padding {
-                top: Length::px(size::SPACE_4),
-                bottom: Length::px(size::SPACE_4),
-                left: Length::px(size::DIALOG_PADDING),
-                right: Length::px(size::DIALOG_PADDING),
-            }),
-    )
 }
 
 /// Page heading for the detail pane header. Plugin list and detail pages keep

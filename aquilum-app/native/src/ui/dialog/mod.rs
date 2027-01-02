@@ -113,9 +113,7 @@ pub fn header(title: &str, close: Option<NewWidget<impl Widget>>) -> NewWidget<F
     header_with(NewWidget::new(text::heading(title)), None::<NewWidget<Flex>>, close)
 }
 
-/// Shared dialog header row: optional leading control, heading title and
-/// optional trailing close button with the same padding/gap everywhere.
-pub fn header_with<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> NewWidget<Flex> {
+fn header_row<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> Flex {
     let mut row = Flex::row().cross_axis_alignment(CrossAxisAlignment::Center);
     if let Some(leading) = leading {
         row = row.with_fixed(leading);
@@ -124,7 +122,32 @@ pub fn header_with<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading
     if let Some(close) = close {
         row = row.with_fixed(close);
     }
-    spaced(row, size::GAP_XL, size::DIALOG_PADDING)
+    row
+}
+
+/// Shared dialog header row: optional leading control, heading title and
+/// optional trailing close button with the same padding/gap everywhere.
+pub fn header_with<T: Widget, L: Widget, C: Widget>(title: NewWidget<T>, leading: Option<NewWidget<L>>, close: Option<NewWidget<C>>) -> NewWidget<Flex> {
+    spaced(header_row(title, leading, close), size::GAP_XL, size::DIALOG_PADDING)
+}
+
+/// Dialog header with tighter vertical padding for embedded settings panes.
+pub(crate) fn header_with_vertical_padding<T: Widget, L: Widget, C: Widget>(
+    title: NewWidget<T>,
+    leading: Option<NewWidget<L>>,
+    close: Option<NewWidget<C>>,
+    vertical: f64,
+) -> NewWidget<Flex> {
+    NewWidget::new(header_row(title, leading, close)).with_props(
+        PropertySet::new()
+            .with(Gap::new(Length::px(size::GAP_XL)))
+            .with(Padding {
+                top: Length::px(vertical),
+                bottom: Length::px(vertical),
+                left: Length::px(size::DIALOG_PADDING),
+                right: Length::px(size::DIALOG_PADDING),
+            }),
+    )
 }
 
 /// Shared dialog card chrome: radius, floating shadow, fill and 1px inner border.

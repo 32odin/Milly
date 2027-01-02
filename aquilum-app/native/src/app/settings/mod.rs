@@ -39,7 +39,7 @@ use crate::ui::settings::controls::{Changed, ColorPicker, Committed, DropdownBut
 use crate::ui::keymap::{self, Command, Scope};
 use crate::ui::settings::schema::{self, Action, Context, PluginScope, Section, Setter, Value, Wipe};
 use crate::ui::settings::{self, Binding, SettingsDialog};
-use crate::ui::widgets::{Label, Pressed};
+use crate::ui::widgets::Pressed;
 
 pub(super) struct OpenMenu {
     pub(super) layer: WidgetId,
@@ -116,6 +116,32 @@ impl App {
             }
             return;
         }
+        let section = self.prepare_settings_section(requested, section);
+        let search = self.show_settings_panel(root, section, request.listing, true);
+        if request.search {
+            root.focus_on(Some(search));
+        } else if let Some(Popup::Settings { dialog, .. }) = &self.popup {
+            let layer = dialog.layer;
+            root.focus_on(Some(layer));
+        }
+    }
+
+    fn show_settings_panel(&mut self, root: &mut RenderRoot, section: Section, listing: bool, windowed: bool) -> WidgetId {
+        let config = self.workspace.core.settings.get_config();
+        let ctx = self.settings_context(section, None, 0);
+        let (layer, mut dialog) = if windowed {
+            settings::window_dialog(&config, &ctx, section)
+        } else {
+            settings::dialog(&config, &ctx, section)
+        };
+        dialog.listing = listing;
+        let search = dialog.search.id();
+        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
+        self.fit_settings(root);
+        search
+    }
+
+    fn prepare_settings_section(&mut self, requested: Section, section: Section) -> Section {
         let explicit_scope = plugin_scope_for(section);
         let legacy_builtin =
             explicit_scope == Some(PluginScope::Builtin) || requested.builtin_plugin_id().is_some();
@@ -138,18 +164,19 @@ impl App {
         self.plugin_page = None;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();
-        let config = self.workspace.core.settings.get_config();
-        let ctx = self.settings_context(section, None, 0);
-        let (layer, mut dialog) = settings::window_dialog(&config, &ctx, section);
-        dialog.listing = request.listing;
-        let search = dialog.search.id();
-        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
-        self.fit_settings(root);
-        if request.search {
-            root.focus_on(Some(search));
-        } else if let Some(Popup::Settings { dialog, .. }) = &self.popup {
-            let layer = dialog.layer;
-            root.focus_on(Some(layer));
+        section
+    }
+
+    fn saved_settings_section(&self) -> Section {
+        let saved = self
+            .interface
+            .settings_section()
+            .and_then(Section::from_key)
+            .unwrap_or(Section::Ui);
+        if saved.builtin_plugin_id().is_some() {
+            Section::BuiltinPlugins
+        } else {
+            saved
         }
     }
 
@@ -188,16 +215,7 @@ impl App {
     /// the current section); on compact screens bring the list pane back first.
     pub(super) fn open_settings_search(&mut self, root: &mut RenderRoot) {
         if self.delegate_settings && !self.settings_only {
-            let saved = self
-                .interface
-                .settings_section()
-                .and_then(Section::from_key)
-                .unwrap_or(Section::Ui);
-            let section = if saved.builtin_plugin_id().is_some() {
-                Section::BuiltinPlugins
-            } else {
-                saved
-            };
+            let section = self.saved_settings_section();
             self.settings_request = Some(super::SettingsWindowRequest {
                 section,
                 listing: true,
@@ -219,15 +237,10 @@ impl App {
             root.focus_on(Some(search));
             return;
         }
-        let saved = self
-            .interface
-            .settings_section()
-            .and_then(Section::from_key)
-            .unwrap_or(Section::Ui);
         // Settings search covers application settings; opening it from a
         // saved plugin-owned section lands on the Plugins list where plugin
         // pages are reached.
-        let section = if saved.builtin_plugin_id().is_some() { Section::BuiltinPlugins } else { saved };
+        let section = self.saved_settings_section();
         self.present_settings(root, section, true);
         if let Some(Popup::Settings { dialog, .. }) = &mut self.popup {
             let search = dialog.search.id();
@@ -320,34 +333,8 @@ impl App {
             self.present_plugin_page(root, id, listing);
             return;
         }
-        let explicit_scope = plugin_scope_for(section);
-        let legacy_builtin =
-            explicit_scope == Some(PluginScope::Builtin) || requested.builtin_plugin_id().is_some();
-        let section = if explicit_scope.is_some() {
-            Section::Plugins
-        } else {
-            section
-        };
-        self.shortcut_capture = None;
-        self.shortcut_pending = None;
-        self.plugin_scope = if let Some(scope) = explicit_scope {
-            scope
-        } else if legacy_builtin {
-            PluginScope::Builtin
-        } else if section == Section::Plugins {
-            PluginScope::default()
-        } else {
-            self.plugin_scope
-        };
-        self.plugin_page = None;
-        self.plugin_tab = Default::default();
-        self.plugin_search.clear();
-        let config = self.workspace.core.settings.get_config();
-        let ctx = self.settings_context(section, None, 0);
-        let (layer, mut dialog) = settings::dialog(&config, &ctx, section);
-        dialog.listing = listing;
-        self.show_layer(root, layer, Point::ORIGIN, |_| Popup::Settings { dialog, menu: None });
-        self.fit_settings(root);
+        let section = self.prepare_settings_section(requested, section);
+        self.show_settings_panel(root, section, listing, false);
     }
 
     /// Open the Plugins section directly on one plugin's settings page.

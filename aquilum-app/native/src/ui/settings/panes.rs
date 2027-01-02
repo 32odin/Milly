@@ -62,6 +62,11 @@ impl Panes {
     }
 }
 
+fn pane_height(ctx: &mut LayoutCtx<'_>, pod: &mut WidgetPod<dyn Widget>, rect: Rect) -> f64 {
+    ctx.compute_length(pod, LenReq::MaxContent.into(), rect.size().into(), Axis::Vertical, Some(Length::px(rect.width())))
+        .get()
+}
+
 impl Widget for Panes {
     type Action = NoAction;
 
@@ -91,13 +96,7 @@ impl Widget for Panes {
                 let edge = room.x0 + size::SETTINGS_NAV_WIDTH;
                 let left = Rect { x1: edge, ..room };
                 let right = Rect { x0: edge + size::BORDER_1, ..room };
-                let top_h = ctx
-                    .compute_length(top, LenReq::MaxContent.into(), left.size().into(), Axis::Vertical, Some(Length::px(left.width())))
-                    .get();
-                let sub_h = ctx
-                    .compute_length(sub, LenReq::MaxContent.into(), right.size().into(), Axis::Vertical, Some(Length::px(right.width())))
-                    .get();
-                let line = (room.y0 + top_h.max(sub_h)).min(room.y1);
+                let line = (room.y0 + pane_height(ctx, top, left).max(pane_height(ctx, sub, right))).min(room.y1);
                 place(ctx, top, Rect { y1: line, ..left });
                 place(ctx, sub, Rect { y1: line, ..right });
                 let body = Rect { y0: line, ..room };
@@ -106,18 +105,12 @@ impl Widget for Panes {
                 place(ctx, detail, Rect { x0: edge + size::BORDER_1, ..body });
             }
             Pane::List => {
-                let height = ctx
-                    .compute_length(top, LenReq::MaxContent.into(), room.size().into(), Axis::Vertical, Some(Length::px(room.width())))
-                    .get();
-                let line = (room.y0 + height).min(room.y1);
+                let line = (room.y0 + pane_height(ctx, top, room)).min(room.y1);
                 place(ctx, top, Rect { y1: line, ..room });
                 place(ctx, list, Rect { y0: line, ..room });
             }
             Pane::Detail => {
-                let height = ctx
-                    .compute_length(sub, LenReq::MaxContent.into(), room.size().into(), Axis::Vertical, Some(Length::px(room.width())))
-                    .get();
-                let line = (room.y0 + height).min(room.y1);
+                let line = (room.y0 + pane_height(ctx, sub, room)).min(room.y1);
                 place(ctx, sub, Rect { y1: line, ..room });
                 place(ctx, detail, Rect { y0: line, ..room });
             }
