@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Settings plugin groups follow enable/disable live (02.01.2027):**
+  built-in/third-party plugin nav cards list enabled installed plugins only;
+  toggling a plugin updates its row immediately (disabled disappears, enabled
+  returns) through the settings reload. Tests: `ui::settings` 3 and
+  `settings_navigation_plugin_cards_open_scopes_and_plugin_details` cover the
+  toggle round-trip.
 - [x] **Settings plugin menu structure (02.01.2027):** Settings navigation now
   mirrors the reference screens: uppercase section captions over rounded
   `CARD` groups with divider-separated rows and trailing chevrons. The main

@@ -183,7 +183,7 @@ fn nav_plugins(ctx: &Context) -> (Vec<NavPlugin>, Vec<NavPlugin>) {
     let mut builtin = Vec::new();
     let mut third_party = Vec::new();
     for plugin in &ctx.installed_plugins {
-        if plugin.id == "milly.core" {
+        if !plugin.enabled || plugin.error.is_some() || plugin.id == "milly.core" {
             continue;
         }
         let entry = NavPlugin {
@@ -513,7 +513,7 @@ mod tests {
     }
 
     #[test]
-    fn installed_plugins_appear_in_their_own_nav_groups_regardless_of_settings() {
+    fn enabled_plugins_appear_in_their_own_nav_groups_regardless_of_settings() {
         let mut ctx = Context::new(1.0);
         ctx.installed_plugins = vec![
             crate::plugins::PluginInfo::new("milly.core", "Milly core", "0.1.0", crate::plugins::PluginSource::BuiltIn, true),
@@ -528,8 +528,8 @@ mod tests {
         ids.sort();
         assert_eq!(
             ids,
-            ["demo.lua", "milly.math", "milly.speech", "off.lua"],
-            "built-in and third-party plugin groups list every installed plugin except the internal core, so each row opens its detail page"
+            ["demo.lua", "milly.math", "milly.speech"],
+            "enabled plugins appear in their group with or without settings, while disabled ones are omitted"
         );
     }
 }

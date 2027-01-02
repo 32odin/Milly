@@ -2023,6 +2023,38 @@ fn settings_navigation_plugin_cards_open_scopes_and_plugin_details() {
     assert_eq!(h.section(), Some(Section::Plugins));
     assert_eq!(h.app.plugin_page.as_deref(), Some("milly.math"));
     assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+
+    let has_nav_plugin = |h: &Harness, id: &str| match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog.plugin_nav.iter().any(|(_, plugin)| plugin == id),
+        _ => false,
+    };
+    assert!(has_nav_plugin(&h, "milly.math"), "enabled built-in plugin is listed in its card");
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.math")
+        .expect("math built-in");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::PluginEnabled(index),
+        crate::ui::settings::schema::Value::Bool(false),
+    );
+    h.app.rebuild(&mut h.root);
+    h.settle();
+    assert!(!has_nav_plugin(&h, "milly.math"), "disabled plugin disappears from its settings group");
+    let index = h
+        .app
+        .installed_plugins
+        .iter()
+        .position(|plugin| plugin.id == "milly.math")
+        .expect("math built-in");
+    h.app.apply(
+        crate::ui::settings::schema::Setter::PluginEnabled(index),
+        crate::ui::settings::schema::Value::Bool(true),
+    );
+    h.app.rebuild(&mut h.root);
+    h.settle();
+    assert!(has_nav_plugin(&h, "milly.math"), "re-enabled plugin returns to its settings group");
 }
 
 #[test]

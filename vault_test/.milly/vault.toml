@@ -1,6 +1,9 @@
-# Demo/test vault profile.
-# Built-in plugins are enabled by default (speech, vim and git stay opt-in).
-# Install bases.kanban / bases.cards / bases.calendar from Extensions to render
-# the optional plugin-provided Bases views in Bases/.
+[appearance]
+snippets = []
+
 [plugins]
+enabled = []
+disabled = []
 safe_mode = false
+
+[plugins.grants]

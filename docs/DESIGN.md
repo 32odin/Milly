@@ -160,9 +160,10 @@ widgets.
   lists application sections with **System** first plus **Built-in plugins**
   and **Third-party plugins** rows; those rows open the unified **Plugins**
   section in the matching scope (Built-in / Third-party). Below it, **Built-in
-  plugins** and **Third-party plugins** cards list every installed plugin
-  except the hidden internal core (enabled or not, with or without settings)
-  and each row opens that plugin's detail page with its overview, native
+  plugins** and **Third-party plugins** cards list every enabled installed
+  plugin except the hidden internal core (with or without settings); disabling
+  a plugin removes its row and enabling it adds the row back. Each row opens
+  that plugin's detail page with its overview, native
   intro and settings blocks (or registered settings) under breadcrumbs
   `Built-in › <plugin>`/`Available › <plugin>`. Global settings search skips
   plugin-owned sections and the plugin-list rows; plugin pages keep their own
