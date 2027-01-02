@@ -5,7 +5,7 @@ use aquilum_core::Core;
 use aquilum_core::files::entries::first_free;
 use aquilum_core::files::gate;
 use aquilum_core::history::Source;
-use aquilum_core::search::paths::slash_path;
+use aquilum_core::search::paths::{is_hidden, slash_path};
 use milly_api::{
     DataviewResult, Error, GitApi, NoteEntry, Permissions, VaultApi, VersionedText,
 };
@@ -67,16 +67,23 @@ impl KernelVault {
         let normalized = aquilum_core::git::normalize_relative(relative)
             .map_err(|error| Error::Vault(error.replace("repository", "scope")))?;
         let candidate = Path::new(&normalized);
-        if has_reserved_milly(candidate) {
+        let resolved = aquilum_core::search::paths::resolve_inside(&self.root_path(), candidate)
+            .map_err(|error| Error::Vault(error.replace("workspace", "scope")))?;
+        let root = std::fs::canonicalize(self.root_path())
+            .map(aquilum_core::search::paths::normalize_extended_prefix)
+            .map_err(|error| Error::Vault(error.to_string()))?;
+        // Only the part below the root counts: the scope itself may live inside
+        // a service folder.
+        let inner = aquilum_core::search::paths::strip_root(&root, &resolved).unwrap_or(&resolved);
+        if has_reserved_milly(candidate) || has_reserved_milly(inner) {
             return Err(Error::Vault(format!(
                 "path is reserved for Milly configuration: {relative}"
             )));
         }
-        let resolved = aquilum_core::search::paths::resolve_inside(&self.root_path(), candidate)
-            .map_err(|error| Error::Vault(error.replace("workspace", "scope")))?;
-        if has_reserved_milly(&resolved) {
+        // `.git` and `.obsidian` hold files that other programs execute.
+        if is_hidden(&root, &root.join(candidate)) || is_hidden(&root, &root.join(inner)) {
             return Err(Error::Vault(format!(
-                "path is reserved for Milly configuration: {relative}"
+                "{relative}: hidden paths are protected"
             )));
         }
         Ok(resolved)
