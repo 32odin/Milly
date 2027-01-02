@@ -82,8 +82,10 @@ impl Vault {
     }
 
     pub fn note_path(&self, input: &str) -> Result<PathBuf, String> {
-        let path = self.any_path(input)?;
-        Ok(with_markdown_extension(path))
+        let path = with_markdown_extension(self.any_path(input)?);
+        // The extension names another file, which may be a link to the outside.
+        resolve_inside(&self.root, &path)
+            .map_err(|_| format!("Путь должен быть внутри базы знаний: {input}"))
     }
 
     pub fn folder(&self, input: &str) -> Result<PathBuf, String> {
@@ -260,7 +262,11 @@ mod tests {
         assert!(vault
             .note_path(&escape.to_string_lossy())
             .is_err());
+        assert!(vault.note_path("escape").is_err());
+        assert!(vault.note("escape").is_err());
         assert!(vault.note_path("good.md").is_ok());
+        assert!(vault.note_path("good").is_ok());
+        assert!(vault.note_path("new note").is_ok());
     }
 
     #[test]
