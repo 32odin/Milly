@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{DataDiagram, DataValue, Direction, FamilyModel, Scene};
+use crate::{DataDiagram, DataValue, Direction, FamilyModel, Scene, SourceMap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Notation {
@@ -11,6 +11,41 @@ enum Notation {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_with_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_with_map(source, map)
+}
+
+fn parse_with_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    let scene = parse_scene(source)?;
+    for (line, raw) in source.lines().enumerate() {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with("%%") || trimmed == "---" {
+            continue;
+        }
+        let key = if let Some(rest) = trimmed.strip_prefix('"') {
+            rest.split_once('"')
+                .filter(|(_, tail)| tail.trim_start().starts_with(':'))
+                .map(|(key, _)| key.to_owned())
+        } else if let Some((key, _)) = trimmed.split_once(':') {
+            let key = key
+                .trim()
+                .trim_start_matches("- ")
+                .trim_matches(['"', '\'']);
+            (!key.is_empty() && !key.contains(' ')).then(|| key.to_owned())
+        } else {
+            None
+        };
+        if let Some(key) = key {
+            map.nodes.entry(key).or_insert(line);
+        }
+    }
+    Some(scene)
+}
+
+fn parse_scene(source: &str) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;

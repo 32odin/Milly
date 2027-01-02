@@ -4104,7 +4104,7 @@ fn paint_timeline(canvas: &mut Canvas, timeline: &TimelineLayout, source: &milly
     }
 }
 
-fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
+fn paint_data(canvas: &mut Canvas, data: &DataLayout, source: &milly_mermaid::SourceMap) {
     for link in &data.links {
         if link.points.len() < 2 {
             continue;
@@ -4122,6 +4122,13 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout) {
     for card in &data.cards {
         let hue = super::hue(card.hue);
         let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
+        if let Some(&line) = source.nodes.get(&card.title) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NOTE_RADIUS)),
+            );
+        }
         sheet_card(canvas, rect, hue, false);
         let header = masonry::kurbo::Rect::new(
             card.x,
@@ -4809,7 +4816,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Wardley(wardley) => paint_wardley(&mut canvas, wardley, &source_map),
             FamilyLayout::Cynefin(cynefin) => paint_cynefin(&mut canvas, cynefin, &source_map),
             FamilyLayout::Railroad(railroad) => paint_railroad(&mut canvas, railroad, &source_map),
-            FamilyLayout::Data(data) => paint_data(&mut canvas, data),
+            FamilyLayout::Data(data) => paint_data(&mut canvas, data, &source_map),
             FamilyLayout::EventModeling(model) => paint_event_modeling(&mut canvas, model, &source_map),
             FamilyLayout::Timeline(timeline) => paint_timeline(&mut canvas, timeline, &source_map),
             FamilyLayout::Packet(packet) => paint_packet(&mut canvas, packet, &source_map),

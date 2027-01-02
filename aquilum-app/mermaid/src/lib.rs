@@ -1458,6 +1458,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = xychart::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = data::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -1479,7 +1482,101 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = sequence::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
-    parse(source).map(|scene| (scene, SourceMap::default()))
+    parse(source).map(|scene| {
+        let mut map = SourceMap::default();
+        heuristic_lines(&scene, source, &mut map);
+        (scene, map)
+    })
+}
+
+fn line_has_token(line: &str, token: &str) -> bool {
+    if token.is_empty() {
+        return false;
+    }
+    let mut from = 0usize;
+    while let Some(at) = line[from..].find(token) {
+        let start = from + at;
+        let end = start + token.len();
+        let before = line[..start].chars().next_back();
+        let after = line[end..].chars().next();
+        let boundary = |ch: Option<char>| ch.is_none_or(|c| !c.is_alphanumeric() && c != '_');
+        if boundary(before) && boundary(after) {
+            return true;
+        }
+        from = end;
+    }
+    false
+}
+
+fn heuristic_lines(scene: &Scene, source: &str, map: &mut SourceMap) {
+    let lines: Vec<&str> = source.lines().collect();
+    if let Some(FamilyModel::Sequence(sequence)) = &scene.model {
+        for participant in &sequence.participants {
+            if let Some((line, _)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, line)| line_has_token(line, &participant.id))
+            {
+                map.nodes.insert(participant.id.clone(), line);
+            }
+        }
+        let mut message_lines = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.contains("->") || line.contains("=>"))
+            .map(|(line, _)| line);
+        for _ in &sequence.events {
+            if let Some(line) = message_lines.next() {
+                map.edges.push(line);
+            }
+        }
+        map.edges.truncate(
+            sequence
+                .events
+                .iter()
+                .filter(|event| matches!(event, SequenceEvent::Message { .. }))
+                .count(),
+        );
+        map.notes = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.to_ascii_lowercase().contains("note "))
+            .map(|(line, _)| line)
+            .collect();
+        return;
+    }
+    for node in &scene.nodes {
+        if let Some((line, _)) = lines
+            .iter()
+            .enumerate()
+            .find(|(_, line)| line_has_token(line, &node.id))
+        {
+            map.nodes.insert(node.id.clone(), line);
+        }
+    }
+    for group in &scene.groups {
+        if let Some((line, _)) = lines
+            .iter()
+            .enumerate()
+            .find(|(_, line)| line_has_token(line, &group.id))
+        {
+            map.groups.entry(group.id.clone()).or_default().push(line);
+        }
+    }
+    let mut cursor = 0usize;
+    for edge in &scene.edges {
+        let found = lines
+            .iter()
+            .enumerate()
+            .skip(cursor)
+            .find(|(_, line)| line_has_token(line, &edge.from) && line_has_token(line, &edge.to))
+            .map(|(line, _)| line);
+        let line = found
+            .or_else(|| map.nodes.get(&edge.from).copied())
+            .unwrap_or(0);
+        map.edges.push(line);
+        cursor = found.unwrap_or(cursor);
+    }
 }
 
 /// Parses a Mermaid source into the neutral Next scene.
@@ -3560,10 +3657,15 @@ mod tests {
     }
 
     #[test]
-    fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
-        let (scene, map) = parse_with_source("yaml\nname: demo\n").expect("yaml");
-        assert_eq!(scene.family, "yaml");
-        assert_eq!(map, SourceMap::default());
+    fn parse_with_source_keeps_heuristic_families_working() {
+        let (scene, _) = parse_with_source(
+            "agentflow TB\nflow reviewer[\"Review\"]\nchanges[\"Gather\"] --> reviewer\nend\n",
+        )
+        .expect("agentflow");
+        assert_eq!(scene.family, "agentflow");
+        let (data, map) = parse_with_source("yaml\nname: demo\n").expect("yaml");
+        assert_eq!(data.family, "yaml");
+        assert_eq!(map.nodes.get("name"), Some(&1));
     }
 
     #[test]

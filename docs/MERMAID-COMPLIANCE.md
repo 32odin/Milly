@@ -170,9 +170,9 @@ narrow screens still rewrite horizontal Flowchart LR/RL directions to TD.
 Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
 Mindmap, Class, State, ER, Requirement, C4, Usecase, Packet, Quadrant, Radar,
 Timeline, Journey, Treemap, Architecture, GitGraph, Gantt, EventModeling,
-Sankey, Venn, Fishbone, Cynefin, Pie, Wardley, Block, TreeView, Railroad and
-XYChart now keep a `milly_mermaid::SourceMap`. `parse_with_source` returns the
-scene together with that map; Data, Agentflow and ZenUML keep an empty map.
+Sankey, Venn, Fishbone, Cynefin, Pie, Wardley, Block, TreeView, Railroad,
+XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
+(Data, Agentflow and ZenUML use a conservative line-scan heuristic).
 
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
