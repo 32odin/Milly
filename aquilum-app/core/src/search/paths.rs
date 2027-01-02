@@ -1,9 +1,10 @@
 use super::error::SearchError;
+use crate::files::vault::{FileClass, VaultFiles};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use unicode_normalization::{is_nfc, UnicodeNormalization};
-use walkdir::{DirEntry, WalkDir};
 
+pub use crate::files::vault::is_visible_entry;
 pub use milly_sync::scope::{is_hidden, is_hidden_name};
 
 pub fn title(path: impl AsRef<Path>) -> String {
@@ -212,35 +213,20 @@ pub fn normalize_extended_prefix(path: PathBuf) -> PathBuf {
     path
 }
 
-pub fn is_visible_entry(entry: &DirEntry) -> bool {
-    entry.depth() == 0 || !is_hidden_name(entry.file_name())
-}
-
-pub fn markdown_files(root: &Path) -> impl Iterator<Item = PathBuf> {
-    WalkDir::new(root)
-        .into_iter()
-        .filter_entry(is_visible_entry)
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file() && is_markdown(entry.path()))
-        .map(DirEntry::into_path)
+pub fn markdown_files(root: &Path) -> impl Iterator<Item = PathBuf> + '_ {
+    VaultFiles::markdown(root)
 }
 
 pub fn is_markdown(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown")
-        })
+    VaultFiles::classify(path).is_markdown()
 }
 
 pub fn is_note(path: &Path) -> bool {
-    is_markdown(path) || is_plain_text(path)
+    VaultFiles::classify(path).is_note()
 }
 
 pub fn is_plain_text(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"))
+    VaultFiles::classify(path) == FileClass::PlainText
 }
 
 /// Normalize a relative note path into safe components, rejecting absolute or

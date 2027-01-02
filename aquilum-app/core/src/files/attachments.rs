@@ -1,4 +1,5 @@
-use crate::search::paths::{is_hidden_name, is_markdown, is_visible_entry, slash_path};
+use super::vault::{is_visible_entry, VaultFiles};
+use crate::search::paths::{is_hidden_name, slash_path};
 use notify::event::ModifyKind;
 use notify::{Event, EventKind};
 use std::cmp::Reverse;
@@ -8,24 +9,9 @@ use std::sync::{Mutex, MutexGuard};
 use unicode_normalization::UnicodeNormalization;
 use walkdir::WalkDir;
 
-pub const MEDIA_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "ico", "mp4", "webm", "ogv", "ogg",
-    "mov", "m4v", "mkv",
-];
-
 type Index = HashMap<String, Vec<String>>;
 
 static INDEX: Mutex<Option<(PathBuf, Index)>> = Mutex::new(None);
-
-fn is_media(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            MEDIA_EXTENSIONS
-                .iter()
-                .any(|known| known.eq_ignore_ascii_case(extension))
-        })
-}
 
 fn scan(root: &Path) -> Index {
     let mut index = Index::new();
@@ -34,7 +20,7 @@ fn scan(root: &Path) -> Index {
         .filter_entry(is_visible_entry)
         .filter_map(Result::ok)
     {
-        if !entry.file_type().is_file() || is_markdown(entry.path()) {
+        if !entry.file_type().is_file() || VaultFiles::classify(entry.path()).is_markdown() {
             continue;
         }
         let Ok(relative) = entry.path().strip_prefix(root) else {
@@ -86,7 +72,7 @@ fn is_structural(kind: &EventKind) -> bool {
 }
 
 fn may_hold_attachments(path: &Path) -> bool {
-    !path.file_name().is_some_and(is_hidden_name) && (is_media(path) || !is_markdown(path) || path.extension().is_none() || path.is_dir())
+    !path.file_name().is_some_and(is_hidden_name) && !VaultFiles::classify(path).is_markdown()
 }
 
 fn closeness(candidate: &str, near: &str) -> usize {

@@ -1,5 +1,6 @@
 use super::batch::{WatchBatch, WatchScope};
-use crate::search::paths::{is_hidden, is_markdown, is_plain_text};
+use crate::files::vault::VaultFiles;
+use crate::search::paths::is_hidden;
 use notify::event::ModifyKind;
 use notify::{Event, EventKind};
 use std::path::Path;
@@ -16,7 +17,7 @@ pub fn classify(result: notify::Result<Event>, root: &Path) -> Option<WatchBatch
         .into_iter()
         .filter(|path| !is_hidden(root, path) || is_vault_config(path))
         .collect::<Vec<_>>();
-    let notes = paths.iter().any(|path| is_markdown(path) || is_plain_text(path));
+    let notes = paths.iter().any(|path| VaultFiles::classify(path).is_note());
     let profile = paths.iter().any(|path| is_vault_config(path));
     let scope = match (is_structural(&event.kind), notes) {
         _ if paths.is_empty() => return None,

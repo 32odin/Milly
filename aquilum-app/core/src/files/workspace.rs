@@ -1,17 +1,10 @@
-use super::attachments::MEDIA_EXTENSIONS;
 use super::error::FileCommandError;
 use super::models::{FileItem, FileItemType};
+use super::vault::{FileClass, VaultFiles};
 use crate::search::paths::is_hidden_name;
 use crate::text::collate;
 use std::fs;
 use std::path::{Path, PathBuf};
-
-const TEXT_EXTENSIONS: &[&str] = &["txt"];
-
-fn is_attachment(extension: &str) -> bool {
-    let book = milly_content::media::BOOK_EXTENSIONS.iter().any(|known| known.eq_ignore_ascii_case(extension));
-    MEDIA_EXTENSIONS.contains(&extension) || TEXT_EXTENSIONS.contains(&extension) || book
-}
 
 pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandError> {
     let mut items = Vec::new();
@@ -46,30 +39,14 @@ pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandErro
             continue;
         }
 
-        let extension = path
-            .extension()
-            .and_then(|value| value.to_str())
-            .map(|value| value.to_ascii_lowercase());
-        let Some(extension) = extension else {
-            continue;
-        };
-
-        let markdown = crate::search::paths::is_markdown(&path);
-        let view = milly_content::media::view(&name).is_some();
-        if !markdown && !is_attachment(extension.as_str()) && !view {
+        let class = FileClass::of(&path);
+        if !class.is_visible() {
             continue;
         }
 
-        let display_name = if markdown {
-            path.file_stem()
-                .map(|value| value.to_string_lossy().into_owned())
-                .unwrap_or(name)
-        } else {
-            name
-        };
         items.push(FileItem {
             id,
-            name: display_name,
+            name: class.display_name(&path),
             item_type: FileItemType::File,
         });
     }
@@ -83,22 +60,7 @@ pub fn by_name(item: &FileItem) -> (bool, collate::Key) {
     (item.item_type == FileItemType::File, collate::key(&item.name))
 }
 
-/// Every file visible in the vault tree, recursively: notes, media, documents
-/// and plugin-rendered `.base`/`.canvas` files. Hidden folders stay skipped.
+/// Every file visible in the vault tree and Go-to Anything, recursively.
 pub fn visible_files(root: &Path) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    let mut pending = vec![root.to_path_buf()];
-    while let Some(dir) = pending.pop() {
-        let Ok(items) = read_directory_impl(&dir) else {
-            continue;
-        };
-        for item in items {
-            let path = PathBuf::from(item.id);
-            match item.item_type {
-                FileItemType::Folder => pending.push(path),
-                FileItemType::File => files.push(path),
-            }
-        }
-    }
-    files
+    VaultFiles::visible(root)
 }

@@ -13,6 +13,7 @@ pub mod relocate;
 pub mod replace;
 pub mod transfer;
 pub mod trash;
+pub mod vault;
 pub mod watcher;
 pub mod workspace;
 mod write_lock;

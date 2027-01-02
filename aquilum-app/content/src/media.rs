@@ -1,6 +1,13 @@
 pub const EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 pub const BOOK_EXTENSIONS: [&str; 7] = ["epub", "fb2", "mobi", "azw3", "azw", "prc", "pdf"];
 pub const VIEW_EXTENSIONS: [&str; 2] = ["base", "canvas"];
+pub const VIDEO_EXTENSIONS: [&str; 7] = ["mp4", "webm", "ogv", "ogg", "mov", "m4v", "mkv"];
+/// Every media file the vault lists, including formats shown without decoding
+/// (`svg`, `avif`, `ico`).
+pub const MEDIA_EXTENSIONS: [&str; 16] = [
+    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "ico", "mp4", "webm", "ogv",
+    "ogg", "mov", "m4v", "mkv",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaKind {
@@ -14,8 +21,6 @@ pub enum ViewKind {
     Canvas,
 }
 
-const VIDEO: [&str; 7] = ["mp4", "webm", "ogv", "ogg", "mov", "m4v", "mkv"];
-
 pub fn extension(source: &str) -> Option<&str> {
     let path = source.split(['?', '#']).next()?;
     let name = path.rsplit(['/', '\\']).next()?;
@@ -27,7 +32,7 @@ pub fn kind(source: &str) -> Option<MediaKind> {
     let among = |list: &[&str]| list.iter().any(|known| extension.eq_ignore_ascii_case(known));
     if among(&EXTENSIONS) {
         Some(MediaKind::Image)
-    } else if among(&VIDEO) {
+    } else if among(&VIDEO_EXTENSIONS) {
         Some(MediaKind::Video)
     } else {
         None
@@ -40,6 +45,10 @@ pub fn has_extension(source: &str, extensions: &[&str]) -> bool {
 
 pub fn is_book(source: &str) -> bool {
     has_extension(source, &BOOK_EXTENSIONS)
+}
+
+pub fn is_media(source: &str) -> bool {
+    has_extension(source, &MEDIA_EXTENSIONS)
 }
 
 pub fn view(source: &str) -> Option<ViewKind> {
@@ -80,6 +89,22 @@ mod tests {
         assert_eq!(super::view("Board.canvas"), Some(super::ViewKind::Canvas));
         assert_eq!(super::view("Projects.BASE"), Some(super::ViewKind::Base));
         assert_eq!(super::view("note.md"), None);
+    }
+
+    #[test]
+    fn vault_media_list_covers_every_stored_media_format() {
+        for path in ["a.png", "vector.SVG", "scan.avif", "icon.ico", "clip.mkv", "a.webm"] {
+            assert!(super::is_media(path), "{path}");
+        }
+        for path in ["note.md", "book.pdf", "Board.canvas", "script.rs"] {
+            assert!(!super::is_media(path), "{path}");
+        }
+        for image in super::EXTENSIONS {
+            assert!(super::MEDIA_EXTENSIONS.contains(&image), "{image}");
+        }
+        for video in super::VIDEO_EXTENSIONS {
+            assert!(super::MEDIA_EXTENSIONS.contains(&video), "{video}");
+        }
     }
 
     #[test]

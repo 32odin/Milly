@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **One vault file classifier for tree, search, Goto and attachments (03.01.2027):**
+  added `aquilum_core::files::vault::{FileClass, VaultFiles}` as the single
+  format classifier and walk layer; the vault tree, Go-to Anything, markdown
+  search/wiki walks, attachment index and watcher now share it. Media extension
+  lists (`MEDIA_EXTENSIONS`, `VIDEO_EXTENSIONS`, `is_media`) live in
+  `milly_content::media`; the tree no longer carries its own attachment/text
+  whitelist and the attachment watcher invalidates only for non-markdown paths.
+  Tests: `milly-content` media 4, `files::vault` 2 (class matrix and shared
+  visible/markdown/attachment set), `workspace_filters_and_sorts_entries`,
+  watcher 21, attachments 6, native Goto 5, tree files 9, `aquilum-health`
+  architecture/dead_code/duplicates green.
 - [x] **Green health gates and explicit DAG check (03.01.2027):** removed the
   unused `VIEW_EXTENSIONS` constant (now enforced by `milly_content::media::view`)
   and refactored all 17 copied-code findings in the preview mount path, root
