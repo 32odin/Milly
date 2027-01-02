@@ -23,6 +23,7 @@ mod tests {
         let keys = [
             "error.writeFailed",
             "error.saveFailedFile",
+            "error.saveStateFailed",
             "error.readInterrupted",
             "error.dataDirMissing",
             "error.eventLoopFailed",

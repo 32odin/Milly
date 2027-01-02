@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use aquilum_core::{Core, CoreEvent, EventSink};
 
-pub const APP_ID: &str = "dev.milly.app";
+pub const APP_ID: &str = aquilum_core::paths::APP_ID;
 
 /// What the current workspace is rooted at.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

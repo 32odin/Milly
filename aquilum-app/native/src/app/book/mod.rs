@@ -18,10 +18,10 @@ use crate::ui::widgets::Pressed;
 
 pub(super) use import::{Picked, synthetic_pages};
 
-pub(super) const BOOK_EXTENSIONS: [&str; 7] = ["epub", "fb2", "mobi", "azw3", "azw", "prc", "pdf"];
+pub(super) use milly_content::media::BOOK_EXTENSIONS;
 
 pub(in crate::app) fn is_book(path: &Path) -> bool {
-    path.extension().and_then(|extension| extension.to_str()).is_some_and(|extension| BOOK_EXTENSIONS.iter().any(|known| extension.eq_ignore_ascii_case(known)))
+    milly_content::media::is_book(&path.to_string_lossy())
 }
 
 #[derive(Clone, Copy, PartialEq)]

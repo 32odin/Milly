@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+/// Application identifier used for the platform app-data folder.
+pub const APP_ID: &str = "dev.milly.app";
 /// Marker file next to `milly.exe` that switches a Windows build into portable mode.
 pub const PORTABLE_MARKER: &str = "milly.portable";
 /// Folder under the app-data directory that contains named profiles.

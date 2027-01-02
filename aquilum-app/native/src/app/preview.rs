@@ -23,13 +23,14 @@ pub(in crate::app) enum PreviewKind {
 }
 
 pub(in crate::app) fn preview_kind(path: &Path) -> Option<PreviewKind> {
-    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
-    match extension.as_str() {
-        "base" => return Some(PreviewKind::Base),
-        "canvas" => return Some(PreviewKind::Canvas),
-        _ => {}
+    let source = path.to_string_lossy();
+    if let Some(view) = milly_content::media::view(&source) {
+        return Some(match view {
+            milly_content::media::ViewKind::Base => PreviewKind::Base,
+            milly_content::media::ViewKind::Canvas => PreviewKind::Canvas,
+        });
     }
-    match crate::images::kind(&path.to_string_lossy())? {
+    match crate::images::kind(&source)? {
         crate::images::MediaKind::Image => Some(PreviewKind::Image),
         crate::images::MediaKind::Video => Some(PreviewKind::Video),
     }
@@ -44,12 +45,7 @@ impl App {
     /// and live reloads).
     pub(in crate::app) fn active_preview_scene(&self) -> Option<PathBuf> {
         let path = self.active_preview_path()?;
-        let extension = path.extension()?.to_str()?;
-        if extension.eq_ignore_ascii_case("base") || extension.eq_ignore_ascii_case("canvas") {
-            Some(path.to_path_buf())
-        } else {
-            None
-        }
+        milly_content::media::view(&path.to_string_lossy()).map(|_| path.to_path_buf())
     }
 
     /// Validate that a preview file can actually be shown before replacing a

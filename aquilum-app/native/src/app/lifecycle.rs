@@ -54,6 +54,17 @@ impl App {
     }
 
     pub fn tick(&mut self, root: &mut RenderRoot, now: Instant) {
+        let failures = crate::state_file::take_failures();
+        if !failures.is_empty() {
+            for (what, error) in failures {
+                let text = crate::i18n::t_with(
+                    "error.saveStateFailed",
+                    &[("what", what.as_str()), ("error", error.as_str())],
+                );
+                self.queue_error(text);
+            }
+            self.sync_notices(root);
+        }
         if self.view_due.is_some_and(|t| t <= now) {
             self.flush_view();
         }

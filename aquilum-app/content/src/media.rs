@@ -1,9 +1,17 @@
 pub const EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
+pub const BOOK_EXTENSIONS: [&str; 7] = ["epub", "fb2", "mobi", "azw3", "azw", "prc", "pdf"];
+pub const VIEW_EXTENSIONS: [&str; 2] = ["base", "canvas"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaKind {
     Image,
     Video,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ViewKind {
+    Base,
+    Canvas,
 }
 
 const VIDEO: [&str; 7] = ["mp4", "webm", "ogv", "ogg", "mov", "m4v", "mkv"];
@@ -26,6 +34,25 @@ pub fn kind(source: &str) -> Option<MediaKind> {
     }
 }
 
+pub fn has_extension(source: &str, extensions: &[&str]) -> bool {
+    extension(source).is_some_and(|found| extensions.iter().any(|known| found.eq_ignore_ascii_case(known)))
+}
+
+pub fn is_book(source: &str) -> bool {
+    has_extension(source, &BOOK_EXTENSIONS)
+}
+
+pub fn view(source: &str) -> Option<ViewKind> {
+    let extension = extension(source)?;
+    if extension.eq_ignore_ascii_case("base") {
+        Some(ViewKind::Base)
+    } else if extension.eq_ignore_ascii_case("canvas") {
+        Some(ViewKind::Canvas)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -41,6 +68,17 @@ mod tests {
         for other in ["a.svg", "a.avif", "a.pdf", "note.md", "без расширения", "точка.в/имени", ".png", "a.png.part", "https://x.io/photo", ""] {
             assert_eq!(kind(other), None, "{other}");
         }
+    }
+
+    #[test]
+    fn shared_vault_extensions_cover_books_and_viewable_files() {
+        for path in ["book.fb2", "Book.AZW", "scan.pdf", "comic.prc"] {
+            assert!(super::is_book(path), "{path}");
+        }
+        assert!(!super::is_book("note.md"));
+        assert_eq!(super::view("Board.canvas"), Some(super::ViewKind::Canvas));
+        assert_eq!(super::view("Projects.BASE"), Some(super::ViewKind::Base));
+        assert_eq!(super::view("note.md"), None);
     }
 
     #[test]

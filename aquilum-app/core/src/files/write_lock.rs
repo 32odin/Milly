@@ -80,23 +80,28 @@ const LOCK_SHARDS: usize = 256;
 
 fn lock_directory(path: &Path) -> io::Result<PathBuf> {
     let primary = std::env::temp_dir().join("milly-write-locks");
-    lock_directory_with(path, &primary)
+    let app_data = crate::paths::data_dir(crate::paths::APP_ID).map(|directory| directory.join("write-locks"));
+    lock_directory_with(path, &primary, app_data.as_deref())
 }
 
-fn lock_directory_with(path: &Path, primary: &Path) -> io::Result<PathBuf> {
-    match fs::create_dir_all(primary) {
-        Ok(()) => Ok(primary.to_path_buf()),
-        Err(primary_error) => {
-            let Some(parent) = path.parent() else {
-                return Err(primary_error);
-            };
-            let fallback = parent.join(".milly-write-locks");
-            match fs::create_dir_all(&fallback) {
-                Ok(()) => Ok(fallback),
-                Err(_) => Err(primary_error),
+fn lock_directory_with(path: &Path, primary: &Path, app_data: Option<&Path>) -> io::Result<PathBuf> {
+    let candidates = [
+        Some(primary.to_path_buf()),
+        app_data.map(Path::to_path_buf),
+        path.parent().map(|parent| parent.join(".milly-write-locks")),
+    ];
+    let mut first_error = None;
+    for candidate in candidates.into_iter().flatten() {
+        match fs::create_dir_all(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) => {
+                if first_error.is_none() {
+                    first_error = Some(error);
+                }
             }
         }
     }
+    Err(first_error.unwrap_or_else(|| io::Error::other("no writable lock directory")))
 }
 
 fn sidecar_path(path: &Path) -> io::Result<PathBuf> {
@@ -139,13 +144,27 @@ mod tests {
     }
 
     #[test]
-    fn an_unavailable_temp_directory_falls_back_next_to_the_target() {
+    fn an_unavailable_temp_directory_prefers_the_app_data_fallback() {
+        let directory = tempfile::tempdir().unwrap();
+        let blocker = directory.path().join("not-a-directory");
+        fs::write(&blocker, "x").unwrap();
+        let app_data = directory.path().join("app-data").join("write-locks");
+        let target = directory.path().join("vault").join("note.md");
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        let fallback = lock_directory_with(&target, &blocker, Some(&app_data)).unwrap();
+        assert_eq!(fallback, app_data);
+        assert!(fallback.is_dir());
+        assert!(!target.parent().unwrap().join(".milly-write-locks").exists());
+    }
+
+    #[test]
+    fn a_missing_app_data_fallback_lands_next_to_the_target() {
         let directory = tempfile::tempdir().unwrap();
         let blocker = directory.path().join("not-a-directory");
         fs::write(&blocker, "x").unwrap();
         let target = directory.path().join("vault").join("note.md");
         fs::create_dir_all(target.parent().unwrap()).unwrap();
-        let fallback = lock_directory_with(&target, &blocker).unwrap();
+        let fallback = lock_directory_with(&target, &blocker, None).unwrap();
         assert_eq!(fallback, target.parent().unwrap().join(".milly-write-locks"));
         assert!(fallback.is_dir());
     }

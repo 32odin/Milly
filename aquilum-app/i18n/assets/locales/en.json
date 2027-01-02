@@ -1386,6 +1386,7 @@
     "crashPrompt": "The application crashed unexpectedly.\n\nRestart Milly?",
     "writeFailed": "Could not save the note to disk",
     "saveFailedFile": "Could not save {{name}}: {{error}}",
+    "saveStateFailed": "Could not save state ({{what}}): {{error}}",
     "readInterrupted": "reading was interrupted",
     "dataDirMissing": "user data folder was not found",
     "eventLoopFailed": "the event loop failed: {{message}}",

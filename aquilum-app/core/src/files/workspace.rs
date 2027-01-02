@@ -6,12 +6,11 @@ use crate::text::collate;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const DOCUMENT_EXTENSIONS: &[&str] = &["pdf", "epub", "mobi", "azw3", "azw", "prc", "fb2", "txt"];
-/// Vault files rendered by built-in plugins as interactive preview tabs.
-const VIEW_EXTENSIONS: &[&str] = &["base", "canvas"];
+const TEXT_EXTENSIONS: &[&str] = &["txt"];
 
 fn is_attachment(extension: &str) -> bool {
-    MEDIA_EXTENSIONS.contains(&extension) || DOCUMENT_EXTENSIONS.contains(&extension)
+    let book = milly_content::media::BOOK_EXTENSIONS.iter().any(|known| known.eq_ignore_ascii_case(extension));
+    MEDIA_EXTENSIONS.contains(&extension) || TEXT_EXTENSIONS.contains(&extension) || book
 }
 
 pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandError> {
@@ -56,7 +55,8 @@ pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandErro
         };
 
         let markdown = crate::search::paths::is_markdown(&path);
-        if !markdown && !is_attachment(extension.as_str()) && !VIEW_EXTENSIONS.contains(&extension.as_str()) {
+        let view = milly_content::media::view(&name).is_some();
+        if !markdown && !is_attachment(extension.as_str()) && !view {
             continue;
         }
 

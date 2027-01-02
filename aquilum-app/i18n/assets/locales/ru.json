@@ -1395,6 +1395,7 @@
     "crashPrompt": "В приложении произошла непредвиденная ошибка.\n\nПерезапустить Milly?",
     "writeFailed": "Не удалось сохранить заметку на диск",
     "saveFailedFile": "Не удалось сохранить {{name}}: {{error}}",
+    "saveStateFailed": "Не удалось сохранить состояние ({{what}}): {{error}}",
     "readInterrupted": "чтение прервано",
     "dataDirMissing": "не найден каталог данных пользователя",
     "eventLoopFailed": "цикл событий завершился с ошибкой: {{message}}",
