@@ -120,6 +120,7 @@ fn call_with(core: &Core, name: &str, arguments: &Value, confirmed: bool) -> Res
                     tool: name.to_owned(),
                     context: planned_context.clone(),
                     files: planned_files.clone(),
+                    details: confirmation_details(core, name, arguments),
                     at_ms,
                     changes: proposal.changes(),
                 };
@@ -338,6 +339,32 @@ fn dispatch(
         .or_else(|| workspace::call(core, name, arguments))
         .or_else(|| sync::call(core, name, arguments))
         .unwrap_or_else(|| Err(format!("Неизвестный инструмент: {name}")))
+}
+
+/// Facts the user needs to judge a call that has no text preview.
+fn confirmation_details(core: &Core, name: &str, arguments: &Value) -> Vec<(String, String)> {
+    let keys: &[&str] = match name {
+        "rename_note" => &["title"],
+        "move_note" => &["folder", "toWorkspace"],
+        "name_version" => &["version", "name"],
+        _ => &[],
+    };
+    let mut details: Vec<_> = keys
+        .iter()
+        .filter_map(|key| {
+            let value = arguments.get(*key).and_then(Value::as_str)?;
+            Some(((*key).to_owned(), value.to_owned()))
+        })
+        .collect();
+    if name == "empty_trash" {
+        let trash = workspace::requested_vault(core, arguments)
+            .ok()
+            .and_then(|vault| crate::files::trash::trash_page_impl(&vault.root, 0, 1).ok());
+        if let Some(trash) = trash {
+            details.push(("count".to_owned(), trash.total.to_string()));
+        }
+    }
+    details
 }
 
 fn confirmation_error(outcome: super::journal::ConfirmationOutcome) -> String {

@@ -707,6 +707,14 @@
       "confirmTitle": "Подтвердите действие MCP",
       "confirmDescription": "ИИ-агент хочет выполнить «{{tool}}».\nФайлы: {{files}}\nБаза: {{workspace}}",
       "confirmAllow": "Разрешить",
+      "details": {
+        "title": "Новое название",
+        "folder": "Папка назначения",
+        "toWorkspace": "База назначения",
+        "version": "Версия",
+        "name": "Название версии",
+        "count": "Файлов будет удалено безвозвратно"
+      },
       "reviewTitle": "Проверка изменений MCP",
       "reviewApply": "Применить выбранное",
       "diffModified": "Изменение",

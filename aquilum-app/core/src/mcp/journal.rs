@@ -79,6 +79,10 @@ pub struct McpConfirmationRequest {
     pub tool: String,
     pub context: String,
     pub files: Vec<String>,
+    /// What the call changes besides the files, by argument name: the new
+    /// title, the destination, the number of files removed for good.
+    #[serde(default)]
+    pub details: Vec<(String, String)>,
     pub at_ms: i64,
     /// Proposed file diffs; empty for operations without a textual preview.
     #[serde(default)]

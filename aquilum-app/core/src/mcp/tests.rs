@@ -176,6 +176,30 @@ fn a_dangerous_call_waits_for_confirmation_and_writes_the_journal() {
 }
 
 #[test]
+fn a_confirmation_says_what_a_call_without_a_preview_will_do() {
+    let fixture = fixture(true);
+    fs::write(fixture.vault.join("Заметка.md"), "текст\n").unwrap();
+    fs::create_dir_all(fixture.vault.join(".trash")).unwrap();
+    for name in ["a.md", "b.md"] {
+        fs::write(fixture.vault.join(".trash").join(name), "текст").unwrap();
+    }
+    let workspace = fixture.vault.to_string_lossy().into_owned();
+    for (tool, arguments, details) in [
+        ("rename_note", json!({ "workspace": workspace, "note": "Заметка", "title": "Другая" }), vec![("title", "Другая")]),
+        ("move_note", json!({ "workspace": workspace, "note": "Заметка", "folder": "Архив" }), vec![("folder", "Архив")]),
+        ("empty_trash", json!({ "workspace": workspace }), vec![("count", "2")]),
+    ] {
+        let core = Arc::clone(&fixture.core);
+        let call = std::thread::spawn(move || invoke(&core, tool, &arguments));
+        let request = fixture.host.next_request(Duration::from_secs(5)).expect("the call must wait for an answer");
+        let shown: Vec<_> = request.details.iter().map(|(key, value)| (key.as_str(), value.as_str())).collect();
+        assert_eq!(shown, details, "{tool}");
+        fixture.core.mcp.answer_confirmation(request.id, false);
+        assert!(call.join().unwrap().is_err());
+    }
+}
+
+#[test]
 fn a_denied_call_is_not_executed_and_is_recorded_as_denied() {
     let fixture = fixture(true);
     let core = Arc::clone(&fixture.core);

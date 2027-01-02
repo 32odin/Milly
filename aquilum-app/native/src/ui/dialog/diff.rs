@@ -95,14 +95,19 @@ pub fn description(request: &McpConfirmationRequest) -> String {
     } else {
         request.context.clone()
     };
-    t_with(
+    let mut text = t_with(
         "settings.mcp.confirmDescription",
         &[
             ("tool", &request.tool),
             ("files", &files),
             ("workspace", &context),
         ],
-    )
+    );
+    for (key, value) in &request.details {
+        let value = if value.is_empty() { "—" } else { value };
+        text.push_str(&format!("\n{}: {value}", t(&format!("settings.mcp.details.{key}"))));
+    }
+    text
 }
 
 /// Window-sized diff review panel with per-fragment switches.
@@ -276,6 +281,7 @@ mod tests {
             tool: "update_note".into(),
             context: "vault".into(),
             files: vec!["Заметка.md".into()],
+            details: Vec::new(),
             at_ms: 1,
             changes: vec![McpFileDiff {
                 path: "Заметка.md".into(),
