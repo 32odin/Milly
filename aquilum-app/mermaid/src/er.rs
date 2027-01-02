@@ -256,6 +256,10 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 current_entity = None;
             } else {
                 append_attribute(&mut nodes[index], trimmed);
+                map.extra_nodes
+                    .entry(nodes[index].id.clone())
+                    .or_default()
+                    .push(line_no);
             }
             continue;
         }

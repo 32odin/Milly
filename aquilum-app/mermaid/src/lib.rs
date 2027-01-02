@@ -1383,6 +1383,11 @@ pub struct SourceMap {
     /// Source line for each model-family section/heading item: Timeline and
     /// Journey sections.
     pub sections: Vec<usize>,
+    /// Extra source lines that belong to a node id (Class members, ER
+    /// attributes, Requirement fields).
+    pub extra_nodes: BTreeMap<String, Vec<usize>>,
+    /// Source line for each Gantt vertical marker, in marker order.
+    pub markers: Vec<usize>,
 }
 
 /// Parses a Mermaid source together with its source-line map. Families without
@@ -3404,6 +3409,10 @@ mod tests {
         assert_eq!(class.family, "class");
         assert_eq!(map.nodes.get("Animal"), Some(&1));
         assert_eq!(map.nodes.get("Dog"), Some(&4));
+        assert_eq!(
+            map.extra_nodes.get("Animal").map(Vec::as_slice),
+            Some(&[2usize][..])
+        );
         assert_eq!(map.edges, vec![4]);
 
         let (state, map) = parse_with_source(
@@ -3424,6 +3433,10 @@ mod tests {
         assert_eq!(er.family, "er");
         assert_eq!(map.nodes.get("CUSTOMER"), Some(&1));
         assert_eq!(map.nodes.get("ORDER"), Some(&4));
+        assert_eq!(
+            map.extra_nodes.get("CUSTOMER").map(Vec::as_slice),
+            Some(&[2usize][..])
+        );
         assert_eq!(map.edges, vec![4]);
     }
 
@@ -3436,6 +3449,10 @@ mod tests {
         assert_eq!(requirement.family, "requirement");
         assert_eq!(map.nodes.get("login"), Some(&1));
         assert_eq!(map.nodes.get("app"), Some(&5));
+        assert_eq!(
+            map.extra_nodes.get("login").map(Vec::as_slice),
+            Some(&[2usize, 3][..])
+        );
         assert_eq!(map.edges, vec![8]);
 
         let (c4, map) = parse_with_source(

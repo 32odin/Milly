@@ -98,6 +98,7 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
             continue;
         }
         if let Some(active) = block.as_mut() {
+            let owner = active.name.clone();
             if let Some(rest) = trimmed.strip_prefix('}') {
                 let finished = block.take().unwrap();
                 finish_block(&finished, &mut nodes, map);
@@ -119,6 +120,9 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 }
                 let finished = block.take().unwrap();
                 finish_block(&finished, &mut nodes, map);
+            }
+            if trimmed.contains(':') {
+                map.extra_nodes.entry(owner).or_default().push(line_no);
             }
             continue;
         }

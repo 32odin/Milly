@@ -182,14 +182,14 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
 - **Kanban:** column lines and per-column card lines.
 - **Mindmap:** node lines in document order and parent-child edge lines in
   child order.
-- **Class:** class declaration/first mention lines and relation lines; member
-  lines inside class blocks are not tracked separately yet.
+- **Class:** class declaration/first mention lines, relation lines, and member
+  lines (members highlight their owning class).
 - **State:** state declaration/first mention lines, transition lines, note
   lines and composite-state opening/closing lines.
-- **ER:** entity declaration/first mention lines and relationship lines;
-  attribute lines inside entity blocks are not tracked separately yet.
-- **Requirement:** requirement/element block declaration lines (fields inside
-  blocks are not tracked separately) and relation lines.
+- **ER:** entity declaration/first mention lines, relationship lines, and
+  attribute lines (attributes highlight their owning entity).
+- **Requirement:** requirement/element block declaration lines, field lines
+  (fields highlight their owning block) and relation lines.
 - **C4:** element lines, boundary opening/closing lines and relationship lines.
 - **Usecase:** actor/declaration/note lines, system-boundary opening/closing
   lines and relation lines (multi-line logical lines map to their first line).
@@ -203,7 +203,7 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
 - **Architecture:** group and service/junction declaration lines and routed
   edge lines.
 - **GitGraph:** commit/merge/cherry-pick lines, plus branch creation lines.
-- **Gantt:** section lines and task bar lines (markers are not tracked yet).
+- **Gantt:** section lines, task bar lines and vertical marker lines.
 - **EventModeling:** frame lines (rendered cards map through `frame_index`).
 - **Sankey:** node first-mention lines and link lines (links keep their model
   index through layout reordering). Cycle links are excluded from longest-path

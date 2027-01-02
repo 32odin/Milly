@@ -787,7 +787,9 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
             milestone,
             marker,
         });
-        if !marker {
+        if marker {
+            map.markers.push(line_no);
+        } else {
             map.items.push(line_no);
         }
     }

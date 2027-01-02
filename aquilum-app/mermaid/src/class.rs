@@ -318,6 +318,10 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
                 current_class = None;
             } else {
                 push_member(&mut nodes[index], trimmed);
+                map.extra_nodes
+                    .entry(nodes[index].id.clone())
+                    .or_default()
+                    .push(line_no);
             }
             continue;
         }
@@ -407,6 +411,10 @@ fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
         {
             let index = ensure_node(&mut nodes, &mut ids, class_name.trim(), line_no, false, map);
             push_member(&mut nodes[index], member.trim());
+            map.extra_nodes
+                .entry(nodes[index].id.clone())
+                .or_default()
+                .push(line_no);
             continue;
         }
         if let Some(relation) = parse_relation(trimmed) {

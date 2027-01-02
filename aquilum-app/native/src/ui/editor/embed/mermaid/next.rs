@@ -2076,8 +2076,27 @@ fn paint_gantt(canvas: &mut Canvas, gantt: &GanttLayout, source: &milly_mermaid:
             task.label_backed,
         );
     }
-    for marker in &gantt.markers {
+    for (index, marker) in gantt.markers.iter().enumerate() {
         let hue = quadrant_hue(marker.hue);
+        if let Some(&line) = source.markers.get(index) {
+            let rect = masonry::kurbo::Rect::new(
+                marker.pill_x,
+                marker.pill_y - marker.pill_h * 0.5,
+                marker.pill_x + marker.pill_w,
+                marker.pill_y + marker.pill_h * 0.5,
+            )
+            .union(masonry::kurbo::Rect::new(
+                marker.x - size::GAP_XS,
+                marker.y_top,
+                marker.x + size::GAP_XS,
+                marker.y_bottom,
+            ));
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::GANTT_BAR_RADIUS)),
+            );
+        }
         canvas.shape(
             masonry::kurbo::Line::new(
                 masonry::kurbo::Point::new(marker.x, marker.y_top),
@@ -5001,9 +5020,16 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
     }
     for (index, placed) in laid.nodes.iter().enumerate() {
         let hue = hues[index];
-        if let Some(&line) = source_map.nodes.get(&placed.id) {
-            let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h).inflate(size::GAP_XS, size::GAP_XS);
-            canvas.source_box(line, SourceKind::Node, masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NODE_RADIUS)));
+        let rect = masonry::kurbo::Rect::new(placed.x, placed.y, placed.x + placed.w, placed.y + placed.h).inflate(size::GAP_XS, size::GAP_XS);
+        let shape = masonry::kurbo::RoundedRect::from_rect(rect, style::radius(style::NODE_RADIUS));
+        let lines = source_map
+            .nodes
+            .get(&placed.id)
+            .copied()
+            .into_iter()
+            .chain(source_map.extra_nodes.get(&placed.id).into_iter().flatten().copied());
+        for line in lines {
+            canvas.source_box(line, SourceKind::Node, shape);
         }
         if usecase {
             paint_usecase_node(&mut canvas, placed, hue);
