@@ -60,6 +60,7 @@ pub(in crate::app) fn poll_confirm(
 
 pub(in crate::app) enum Confirmed {
     Delete(Vec<PathBuf>),
+    LaunchFile(PathBuf),
     ResetGraph,
     ManualUpdate(String),
     ExportPdf,
@@ -159,6 +160,7 @@ impl App {
                 self.notify_undo(root, text, after);
                 self.tree.clear_selection(root);
             }
+            Confirmed::LaunchFile(file) => self.hand_to_system(&file),
             Confirmed::ResetGraph => self.reset_graph_settings(root),
             Confirmed::ManualUpdate(url) => crate::system::open_url(&url),
             Confirmed::ExportPdf => self.export_pdf(root),

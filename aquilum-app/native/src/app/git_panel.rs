@@ -196,7 +196,7 @@ impl App {
                 ..Outcome::default()
             };
         }
-        crate::system::open(&path.to_string_lossy());
+        self.launch_file(root, &path);
         Outcome::default()
     }
 }

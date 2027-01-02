@@ -973,7 +973,7 @@ impl App {
             let title = self.open_at(root, path, self.plugin_tab_active(), None);
             return Outcome { title, ..Outcome::default() };
         }
-        crate::system::open(&path.to_string_lossy());
+        self.launch_file(root, &path);
         Outcome::default()
     }
 

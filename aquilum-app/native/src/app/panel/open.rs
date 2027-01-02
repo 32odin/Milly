@@ -136,7 +136,7 @@ impl App {
         if self.open_at(root, file.to_path_buf(), new_tab, None) {
             return true;
         }
-        system::open(&file.to_string_lossy());
+        self.launch_file(root, file);
         false
     }
 

@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Ask before launching a file (02.01.2027):** a link, a canvas card, a
+  plugin view and the Git panel hand a file to the system at once only when it
+  is a plain document inside a known vault; anything else shows the real path
+  and waits for an answer. Tests: `app::tests::launch`, `app::launch`.
 - [x] **Settings compact header and plugin gear sidebar cursor (02.01.2027):**
   the wide Settings header is split along the two panes and uses compact 4px
   vertical padding (40px tall on desktop): the sidebar header carries

@@ -70,6 +70,7 @@ pub enum Request {
     TableMenu { at: Point, commands: Vec<(Command, bool)> },
     Open { target: String, wiki: bool, new_tab: bool },
     View(ImageBrush, Option<std::path::PathBuf>),
+    Launch(std::path::PathBuf),
     Watch { video: std::path::PathBuf, editor: masonry::core::WidgetId },
     ToggleTask { target: String, line: usize },
     InboxMove { target: String, folder: String },

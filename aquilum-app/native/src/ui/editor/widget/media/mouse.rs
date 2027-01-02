@@ -57,7 +57,7 @@ impl TextEditor {
                         self.videos.add(path);
                         ctx.request_anim_frame();
                     } else {
-                        crate::system::open(&path.to_string_lossy());
+                        self.request(Request::Launch(path));
                     }
                 }
             }

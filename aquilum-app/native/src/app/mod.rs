@@ -27,6 +27,7 @@ mod home;
 mod inbox;
 mod init;
 pub(crate) mod jobs;
+mod launch;
 mod lifecycle;
 mod media;
 mod note_page;
@@ -295,6 +296,9 @@ pub struct App {
     modes: HashMap<Uuid, crate::ui::editor::Mode>,
     default_mode: crate::ui::editor::Mode,
     vault_profile: crate::vault_profile::VaultProfile,
+    /// Files handed to the system, recorded instead of started in tests.
+    #[cfg(test)]
+    launched: Vec<PathBuf>,
     vault_theme: Option<crate::vault_theme::VaultTheme>,
     vault_snippets: crate::vault_theme::Colors,
     shortcut_capture: Option<String>,
