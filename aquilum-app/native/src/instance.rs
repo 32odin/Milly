@@ -7,9 +7,12 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 const PORT_FILE: &str = "instance.port";
 const GREETING: &[u8] = b"aquilum:show";
+/// A request is a few paths or a quick capture.
+const REQUEST_LIMIT: u64 = 4 * 1024 * 1024;
 
 static CALLED: AtomicBool = AtomicBool::new(false);
 static REQUESTS: OnceLock<Mutex<Vec<Request>>> = OnceLock::new();
@@ -27,6 +30,16 @@ pub struct Request {
     /// Quick capture payload from a `milly://capture?...` link.
     #[serde(default)]
     pub capture: Option<aquilum_core::capture::Capture>,
+}
+
+/// A request with the secret from [`PORT_FILE`], which only this user can read.
+/// Another local user can reach the port, but cannot open vaults or save notes.
+#[derive(Deserialize, Serialize)]
+struct Message {
+    #[serde(default)]
+    token: String,
+    #[serde(flatten)]
+    request: Request,
 }
 
 pub enum Instance {
@@ -83,7 +96,9 @@ pub fn take_requests() -> Vec<Request> {
 fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
     let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else { return };
     let Ok(address) = listener.local_addr() else { return };
-    if std::fs::write(port_file, address.port().to_string()).is_err() {
+    let token = Uuid::new_v4().simple().to_string();
+    if let Err(error) = milly_secrets::write_private(port_file, &format!("{}\n{token}", address.port())) {
+        report!("приём запусков недоступен: {error}");
         return;
     }
     let _ = aquilum_core::threads::background("приём запусков", move || {
@@ -93,12 +108,13 @@ fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
             if stream.read_exact(&mut greeting).is_err() || greeting != GREETING {
                 continue;
             }
-            // A newer launcher appends JSON after the greeting; an older one sends
-            // only the greeting and closes, which means "just show the window".
             let mut rest = String::new();
-            let _ = stream.read_to_string(&mut rest);
-            let request = if rest.trim().is_empty() { Request::default() } else { serde_json::from_str(rest.trim()).unwrap_or_default() };
-            push_request(request);
+            let _ = Read::by_ref(&mut stream).take(REQUEST_LIMIT).read_to_string(&mut rest);
+            let Ok(message) = serde_json::from_str::<Message>(rest.trim()) else { continue };
+            if message.token != token {
+                continue;
+            }
+            push_request(message.request);
             wake();
             let _ = stream.write_all(b"ok");
             let _ = stream.flush();
@@ -107,15 +123,18 @@ fn listen(port_file: &Path, wake: impl Fn() + Send + 'static) {
 }
 
 fn deliver(port_file: &Path, request: &Request) -> Result<(), String> {
-    let port = std::fs::read_to_string(port_file)
-        .ok()
-        .and_then(|text| text.trim().parse::<u16>().ok())
-        .ok_or_else(|| "running instance has not published its port yet".to_owned())?;
+    // A running older version publishes the port alone and ignores the token.
+    let published = std::fs::read_to_string(port_file).unwrap_or_default();
+    let (port, token) = published.trim().split_once('\n').unwrap_or((published.trim(), ""));
+    let port = port
+        .parse::<u16>()
+        .map_err(|_| "running instance has not published its port yet".to_owned())?;
     #[cfg(target_os = "windows")]
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows::Win32::UI::WindowsAndMessaging::ASFW_ANY) };
     let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
         .map_err(|error| format!("cannot reach running instance: {error}"))?;
-    let json = serde_json::to_vec(request).map_err(|error| error.to_string())?;
+    let message = Message { token: token.to_owned(), request: request.clone() };
+    let json = serde_json::to_vec(&message).map_err(|error| error.to_string())?;
     stream
         .write_all(GREETING)
         .and_then(|()| stream.write_all(&json))
@@ -152,7 +171,7 @@ mod tests {
     }
 
     fn port_of(dir: &Path) -> u16 {
-        std::fs::read_to_string(dir.join(PORT_FILE)).unwrap().parse().unwrap()
+        std::fs::read_to_string(dir.join(PORT_FILE)).unwrap().lines().next().unwrap().parse().unwrap()
     }
 
     #[test]
@@ -174,6 +193,35 @@ mod tests {
         drop(first);
         assert!(matches!(acquire(dir.path(), || {}, Request::default()), Instance::First(Some(_))), "после выхода первого блокировка свободна");
         let _ = take_requests();
+    }
+
+    #[test]
+    fn a_request_without_the_token_is_ignored() {
+        let _lock = test_lock();
+        let dir = crate::test_dir::tempdir();
+        let (woken, wakes) = std::sync::mpsc::channel();
+        let first = acquire(dir.path(), move || {
+            let _ = woken.send(());
+        }, Request::default());
+        let _ = take_requests();
+        let port = port_of(dir.path());
+        for body in ["", "{}", r#"{"vault":"/tmp/foreign"}"#, r#"{"token":"guess","vault":"/tmp/foreign"}"#] {
+            let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            stream.write_all(GREETING).and_then(|()| stream.write_all(body.as_bytes())).unwrap();
+            stream.shutdown(std::net::Shutdown::Write).unwrap();
+            let mut answer = Vec::new();
+            let _ = stream.read_to_end(&mut answer);
+            assert!(answer.is_empty(), "{body}");
+        }
+        assert!(wakes.try_recv().is_err());
+        assert!(take_requests().is_empty());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir.path().join(PORT_FILE)).unwrap().permissions().mode();
+            assert_eq!(mode & 0o077, 0, "other users must not read the token");
+        }
+        drop(first);
     }
 
     #[test]

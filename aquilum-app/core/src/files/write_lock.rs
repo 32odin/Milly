@@ -1,7 +1,7 @@
 //! Cross-process write locks for conditional file replacement.
 //!
-//! Every conditional write takes a per-path sidecar lock in the temporary
-//! directory and, when the target exists, an exclusive OS lock on the target
+//! Every conditional write takes a per-path sidecar lock in a folder of the
+//! current user and, when the target exists, an exclusive OS lock on the target
 //! file itself. The sidecar serializes all Milly writers even though the
 //! atomic commit replaces the target inode, while the target lock lets
 //! cooperative editors observe the same lock and blocks in-place writes on
@@ -72,8 +72,21 @@ fn lock_with_timeout(file: &File) -> io::Result<()> {
     }
 }
 
+/// A folder of this user. In the shared `/tmp` another user could create it
+/// first and make every conditional write fail.
+fn lock_directory() -> PathBuf {
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+    {
+        let absolute = |name| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
+        if let Some(cache) = absolute("XDG_CACHE_HOME").or_else(|| absolute("HOME").map(|home| home.join(".cache"))) {
+            return cache.join("milly").join("write-locks");
+        }
+    }
+    std::env::temp_dir().join("milly-write-locks")
+}
+
 fn sidecar_path(path: &Path) -> io::Result<PathBuf> {
-    let directory = std::env::temp_dir().join("milly-write-locks");
+    let directory = lock_directory();
     fs::create_dir_all(&directory)?;
     let canonical = fs::canonicalize(path).unwrap_or_else(|_| {
         let parent = path
