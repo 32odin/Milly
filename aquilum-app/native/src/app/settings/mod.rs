@@ -22,6 +22,15 @@ mod refresh;
 mod search;
 mod semantic;
 
+/// Plugin-list navigation rows open the unified Plugins section in that scope.
+pub(super) fn plugin_scope_for(section: Section) -> Option<PluginScope> {
+    match section {
+        Section::BuiltinPlugins => Some(PluginScope::Builtin),
+        Section::ThirdPartyPlugins => Some(PluginScope::ThirdParty),
+        _ => None,
+    }
+}
+
 use crate::system;
 use crate::i18n::t;
 use crate::ui::dialog::ConfirmDialog;
@@ -107,16 +116,19 @@ impl App {
             }
             return;
         }
+        let explicit_scope = plugin_scope_for(section);
         let legacy_builtin =
-            matches!(section, Section::BuiltinPlugins) || requested.builtin_plugin_id().is_some();
-        let section = if section == Section::BuiltinPlugins {
+            explicit_scope == Some(PluginScope::Builtin) || requested.builtin_plugin_id().is_some();
+        let section = if explicit_scope.is_some() {
             Section::Plugins
         } else {
             section
         };
         self.shortcut_capture = None;
         self.shortcut_pending = None;
-        self.plugin_scope = if legacy_builtin {
+        self.plugin_scope = if let Some(scope) = explicit_scope {
+            scope
+        } else if legacy_builtin {
             PluginScope::Builtin
         } else if section == Section::Plugins {
             PluginScope::default()
@@ -308,11 +320,25 @@ impl App {
             self.present_plugin_page(root, id, listing);
             return;
         }
-        let legacy_builtin = matches!(section, Section::BuiltinPlugins) || requested.builtin_plugin_id().is_some();
-        let section = if section == Section::BuiltinPlugins { Section::Plugins } else { section };
+        let explicit_scope = plugin_scope_for(section);
+        let legacy_builtin =
+            explicit_scope == Some(PluginScope::Builtin) || requested.builtin_plugin_id().is_some();
+        let section = if explicit_scope.is_some() {
+            Section::Plugins
+        } else {
+            section
+        };
         self.shortcut_capture = None;
         self.shortcut_pending = None;
-        self.plugin_scope = if legacy_builtin { PluginScope::Builtin } else if section == Section::Plugins { PluginScope::default() } else { self.plugin_scope };
+        self.plugin_scope = if let Some(scope) = explicit_scope {
+            scope
+        } else if legacy_builtin {
+            PluginScope::Builtin
+        } else if section == Section::Plugins {
+            PluginScope::default()
+        } else {
+            self.plugin_scope
+        };
         self.plugin_page = None;
         self.plugin_tab = Default::default();
         self.plugin_search.clear();

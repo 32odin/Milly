@@ -6,7 +6,7 @@ use super::{App, Popup};
 use crate::ui::dialog::Modal;
 use crate::ui::editor::TextEditor;
 use crate::ui::scroll::ScrollArea;
-use crate::ui::settings::schema::Section;
+use crate::ui::settings::schema::{PluginScope, Section};
 use crate::ui::settings::{self, Binding, SettingsDialog};
 use crate::ui::widgets::{ItemButton, Label, Reveal};
 
@@ -71,24 +71,31 @@ impl App {
         if dialog.section == section {
             return;
         }
+        let explicit_scope = super::plugin_scope_for(section);
+        let target = if explicit_scope.is_some() { Section::Plugins } else { section };
+        self.shortcut_capture = None;
+        self.shortcut_pending = None;
+        self.plugin_page = None;
+        self.plugin_scope = explicit_scope.unwrap_or_default();
+        self.plugin_tab = Default::default();
+        self.plugin_search.clear();
+        let active = |item: Section| match item {
+            Section::BuiltinPlugins => target == Section::Plugins && self.plugin_scope == PluginScope::Builtin,
+            Section::ThirdPartyPlugins => target == Section::Plugins && self.plugin_scope == PluginScope::ThirdParty,
+            _ => item == target,
+        };
         for &(nav, item) in &dialog.nav {
-            root.edit_widget(nav, |mut w| ItemButton::set_active(&mut w.downcast(), item == section));
+            root.edit_widget(nav, |mut w| ItemButton::set_active(&mut w.downcast(), active(item)));
         }
         for (nav, _) in &dialog.plugin_nav {
             root.edit_widget(*nav, |mut w| ItemButton::set_active(&mut w.downcast(), false));
         }
-        dialog.title.edit(root, |mut title| Label::set_text(&mut title, &section.label()));
-        dialog.section = section;
+        dialog.title.edit(root, |mut title| Label::set_text(&mut title, &target.label()));
+        dialog.section = target;
         dialog.copied = None;
         dialog.trash_page = 0;
-        self.shortcut_capture = None;
-        self.shortcut_pending = None;
-        self.plugin_page = None;
-        self.plugin_scope = Default::default();
-        self.plugin_tab = Default::default();
-        self.plugin_search.clear();
-        self.interface.set_settings_section(section.key());
-        self.render_settings_section(root, dialog, section);
+        self.interface.set_settings_section(target.key());
+        self.render_settings_section(root, dialog, target);
     }
 
     pub(super) fn render_settings_section(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, section: Section) {

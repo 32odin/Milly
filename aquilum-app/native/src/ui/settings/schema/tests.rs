@@ -561,7 +561,7 @@ fn templates_and_attachments_share_one_section_and_search_tuning_lives_with_bm25
         assert_eq!(Section::from_key(old), Some(Section::Data), "сохранённый раздел «{old}» открывает общий раздел");
     }
     assert_eq!(Section::from_key("search"), Some(Section::Analysis));
-    assert_eq!(Section::ALL.len(), 15);
+    assert_eq!(Section::ALL.len(), 16);
 
     let rows = |config: &AppConfig| blocks(Section::Analysis, config, &ctx).into_iter().flat_map(|b| b.rows).map(|r| r.label).collect::<Vec<_>>();
     let pool = t("settings.search.candidatePool");
@@ -714,15 +714,16 @@ fn navigation_contains_application_sections_only() {
     let _lock = crate::i18n::locked("en");
     assert!(!t("settings.groups.settings").is_empty(), "group heading is translated");
     let seen: Vec<Section> = Section::APP_SECTIONS.to_vec();
-    assert!(seen.contains(&Section::Plugins), "the unified Plugins section lives in general settings");
-    assert!(!seen.contains(&Section::BuiltinPlugins), "the old built-in list is no longer a separate navigation group");
+    assert!(seen.contains(&Section::BuiltinPlugins) && seen.contains(&Section::ThirdPartyPlugins), "the main Settings card links to both plugin lists");
+    assert!(!seen.contains(&Section::Plugins), "the unified Plugins scope is reached from the Built-in / Third-party rows");
     assert_eq!(Section::for_builtin_plugin("milly.speech"), Some(Section::Dictation));
     assert_eq!(Section::for_builtin_plugin("milly.books"), Some(Section::Reader));
     assert_eq!(Section::for_builtin_plugin("milly.math"), None);
     assert!(!seen.contains(&Section::Dictation) && !seen.contains(&Section::Reader), "plugin-owned settings pages never enter the application menu");
-    assert_eq!(seen.len(), Section::ALL.len() - 3, "only legacy Built-in plugins and the two plugin-owned pages stay out of navigation");
+    assert_eq!(seen.len(), Section::ALL.len() - 3, "only the unified Plugins target and the two plugin-owned pages stay out of navigation");
     assert!(Section::ALL.contains(&Section::BuiltinPlugins), "older saved sections still parse");
     assert_eq!(Section::from_key("builtin-plugins"), Some(Section::BuiltinPlugins));
+    assert_eq!(Section::from_key("third-party-plugins"), Some(Section::ThirdPartyPlugins));
     assert_eq!(Section::from_key("plugins"), Some(Section::Plugins));
     for section in Section::ALL {
         let expected = usize::from(Section::APP_SECTIONS.contains(section));

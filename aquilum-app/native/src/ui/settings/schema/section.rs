@@ -10,6 +10,7 @@ pub enum Section {
     Data,
     Analysis,
     BuiltinPlugins,
+    ThirdPartyPlugins,
     Plugins,
     Mcp,
     History,
@@ -34,7 +35,8 @@ impl Section {
         Section::Sync,
         Section::Mcp,
         Section::Shortcuts,
-        Section::Plugins,
+        Section::BuiltinPlugins,
+        Section::ThirdPartyPlugins,
     ];
 
     pub const ALL: &[Section] = &[
@@ -45,6 +47,7 @@ impl Section {
         Section::Data,
         Section::Analysis,
         Section::BuiltinPlugins,
+        Section::ThirdPartyPlugins,
         Section::Plugins,
         Section::Mcp,
         Section::History,
@@ -83,6 +86,7 @@ impl Section {
             Section::Data => "data",
             Section::Analysis => "analysis",
             Section::BuiltinPlugins => "builtin-plugins",
+            Section::ThirdPartyPlugins => "third-party-plugins",
             Section::Plugins => "plugins",
             Section::Mcp => "mcp",
             Section::History => "history",
@@ -105,7 +109,12 @@ impl Section {
     }
 
     pub fn label(self) -> String {
-        if self == Section::Mcp && !crate::system::DESKTOP { t("settings.nav.apps") } else { t(&format!("settings.nav.{}", self.key())) }
+        match self {
+            Section::BuiltinPlugins => t("settings.nav.builtinPlugins"),
+            Section::ThirdPartyPlugins => t("settings.nav.thirdPartyPlugins"),
+            Section::Mcp if !crate::system::DESKTOP => t("settings.nav.apps"),
+            _ => t(&format!("settings.nav.{}", self.key())),
+        }
     }
 
     pub fn icon(self) -> Icon {
@@ -117,6 +126,7 @@ impl Section {
             Section::Data => icons::FOLDER,
             Section::Analysis => icons::GRAPH_ANALYSIS,
             Section::BuiltinPlugins => icons::PLUG,
+            Section::ThirdPartyPlugins => icons::PLUG,
             Section::Plugins => icons::PLUG,
             Section::Mcp => icons::NETWORK,
             Section::History => icons::HISTORY,

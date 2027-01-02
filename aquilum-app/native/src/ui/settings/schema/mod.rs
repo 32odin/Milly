@@ -59,7 +59,7 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
         Section::Data => [templates(config, ctx), files(config), semantic::block(ctx)].into_iter().flatten().collect(),
         Section::Analysis => analysis(config),
         Section::BuiltinPlugins => plugins::builtin_blocks(ctx),
-        Section::Plugins => plugins(config, ctx),
+        Section::ThirdPartyPlugins | Section::Plugins => plugins(config, ctx),
         Section::Mcp => mcp(config, ctx),
         Section::History => history(config, ctx),
         Section::Trash => trash(config, ctx),
@@ -76,7 +76,9 @@ pub fn blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block>
 /// searched there, never in the application-wide list. The legacy
 /// BuiltinPlugins section is hidden from search too.
 pub fn search_blocks(section: Section, config: &AppConfig, ctx: &Context) -> Vec<Block> {
-    if section == Section::BuiltinPlugins || section.builtin_plugin_id().is_some() {
+    if matches!(section, Section::BuiltinPlugins | Section::ThirdPartyPlugins)
+        || section.builtin_plugin_id().is_some()
+    {
         return Vec::new();
     }
     if section == Section::Plugins && ctx.plugin_page.is_none() {

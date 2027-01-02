@@ -10,6 +10,18 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Settings plugin menu structure (02.01.2027):** Settings navigation now
+  mirrors the reference screens: uppercase section captions over rounded
+  `CARD` groups with divider-separated rows and trailing chevrons. The main
+  **Settings** card ends with **Built-in plugins** and **Third-party plugins**
+  rows opening the unified Plugins section in the matching scope
+  (`Section::ThirdPartyPlugins` + existing `BuiltinPlugins`); separate
+  **Built-in plugins** and **Third-party plugins** cards list every installed
+  plugin except the internal core, each opening its plugin detail page. Search
+  skips the two list rows; saved sections keep opening. Tests: `ui::settings`
+  tests 3, schema tests 44, dialogs settings/search 29, new
+  `settings_navigation_plugin_cards_open_scopes_and_plugin_details`,
+  `ui::lint` 5 green.
 - [x] **Preview-tab polish 2 (02.01.2027):** embedded video previews expose the
   player controls in the editor area; the expand button opens the full-window
   player and closing it returns focus to the editor preview (so Escape closes

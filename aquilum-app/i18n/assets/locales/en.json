@@ -458,6 +458,7 @@
       "data": "Data",
       "analysis": "Analysis",
       "builtinPlugins": "Built-in plugins",
+      "thirdPartyPlugins": "Third-party plugins",
       "builtinList": "Plugin list",
       "mcp": "AI agents",
       "plugins": "Plugins",

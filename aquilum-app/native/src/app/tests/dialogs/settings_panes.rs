@@ -50,8 +50,8 @@ fn phone_settings_open_on_the_section_list_and_return_to_it() {
     let panes = bounds(&h, dialog(&h).panes.id());
     assert_eq!((panes.x0, panes.y0, panes.x1, panes.y1), (0.0, 0.0, 360.0, f64::from(H)), "во весь экран");
     let row = bounds(&h, h.nav(Section::Editor));
-    let wide = 360.0 - 2.0 * size::SPACE_8 - size::SCROLLBAR_WIDTH;
-    assert_eq!((row.height(), row.width()), (size::SIZE_48, wide), "крупная строка во всю ширину, кроме полосы прокрутки");
+    let wide = 360.0 - 2.0 * size::SPACE_8 - size::SCROLLBAR_WIDTH - 2.0 * size::SPACE_8;
+    assert_eq!((row.height(), row.width()), (size::SIZE_48, wide), "крупная строка в карточке во всю ширину, кроме полосы прокрутки");
 
     h.open_section(Section::Editor);
     assert_eq!((h.section(), shown(&h)), (Some(Section::Editor), DETAIL), "раздел вместо списка");

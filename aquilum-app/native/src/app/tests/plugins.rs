@@ -1997,6 +1997,35 @@ fn the_plugin_available_list_toggles_opens_detail_and_switches_tabs() {
 }
 
 #[test]
+fn settings_navigation_plugin_cards_open_scopes_and_plugin_details() {
+    use crate::ui::settings::schema::{PluginScope, Section};
+    let mut h = Harness::new();
+    h.app.show_settings(&mut h.root, Section::Ui);
+    let _ = h.root.redraw();
+    h.open_section(Section::BuiltinPlugins);
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+    assert_eq!(h.section(), Some(Section::Plugins));
+    h.open_section(Section::ThirdPartyPlugins);
+    assert_eq!(h.app.plugin_scope, PluginScope::ThirdParty);
+    assert_eq!(h.section(), Some(Section::Plugins));
+
+    let plugin_row = match &h.app.popup {
+        Some(Popup::Settings { dialog, .. }) => dialog
+            .plugin_nav
+            .iter()
+            .find(|(_, id)| id == "milly.math")
+            .map(|(id, _)| *id)
+            .expect("built-in plugin row in navigation card"),
+        _ => panic!("settings closed"),
+    };
+    h.send(plugin_row, crate::ui::widgets::Pressed);
+    let _ = h.root.redraw();
+    assert_eq!(h.section(), Some(Section::Plugins));
+    assert_eq!(h.app.plugin_page.as_deref(), Some("milly.math"));
+    assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
+}
+
+#[test]
 fn the_plugins_section_switches_between_builtin_and_third_party() {
     use crate::ui::settings::Binding;
     use crate::ui::settings::schema::{PluginScope, PluginTab, Setter};
@@ -2041,9 +2070,9 @@ fn builtin_plugin_settings_live_inside_their_plugin_page_not_in_app_navigation()
         }
     };
     let sections = nav(&h);
-    assert!(!sections.contains(&Section::BuiltinPlugins), "old built-in list is not a second navigation group");
+    assert!(sections.contains(&Section::BuiltinPlugins) && sections.contains(&Section::ThirdPartyPlugins), "the main Settings card links to both plugin lists");
     assert!(!sections.contains(&Section::Dictation) && !sections.contains(&Section::Reader), "plugin-owned settings pages never enter the app sidebar");
-    assert_eq!(sections, Section::APP_SECTIONS, "the app menu lists only application settings");
+    assert_eq!(sections, Section::APP_SECTIONS, "the app menu lists the Settings sections and the two plugin list entries");
 
     let toggle = h.binding("the Speech built-in plugin switch", |binding| {
         matches!(binding, Binding::Switch(Setter::PluginEnabled(index)) if *index == speech)
@@ -2063,7 +2092,7 @@ fn builtin_plugin_settings_live_inside_their_plugin_page_not_in_app_navigation()
     ));
     assert_eq!(h.app.plugin_page.as_deref(), Some("milly.speech"), "Speech settings open on the Speech plugin page");
     assert_eq!(h.app.plugin_scope, PluginScope::Builtin, "back returns to the built-in plugins list");
-    assert!(h.root.get_widget(h.nav(Section::Plugins)).is_some(), "the Plugins section stays the active app menu item");
+    assert!(h.root.get_widget(h.nav(Section::BuiltinPlugins)).is_some(), "the Built-in plugins row stays the active app menu item");
 }
 
 #[test]

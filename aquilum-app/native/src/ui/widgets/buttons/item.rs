@@ -20,16 +20,31 @@ pub struct ItemButton {
     press: Press,
     active: bool,
     selection: f64,
+    chevron: bool,
 }
 
 impl ItemButton {
     pub fn new(icon: Icon, text: impl Into<String>) -> Self {
-        ItemButton { icon, text: text.into(), line: text::Line::default(), press: Press::default(), active: false, selection: 0.0 }
+        ItemButton {
+            icon,
+            text: text.into(),
+            line: text::Line::default(),
+            press: Press::default(),
+            active: false,
+            selection: 0.0,
+            chevron: false,
+        }
     }
 
     pub fn active(mut self, active: bool) -> Self {
         self.active = active;
         self.selection = if active { 1.0 } else { 0.0 };
+        self
+    }
+
+    /// Reserve a trailing disclosure chevron for navigation rows that open a page.
+    pub fn chevron(mut self) -> Self {
+        self.chevron = true;
         self
     }
 
@@ -118,11 +133,17 @@ impl Widget for ItemButton {
         self.icon.draw(painter, Point::new(bounds.x0 + pad + inset, bounds.center().y - glyph / 2.0), glyph, number::ICON_S_STROKE, icon_color);
 
         let text_x = pad + slot + size::SIDEBAR_ITEM_GAP;
-        let available = (bounds.width() - text_x - pad).max(0.0);
+        let trailing = if self.chevron { size::ICON_M_SIZE + pad } else { 0.0 };
+        let available = (bounds.width() - text_x - pad - trailing).max(0.0);
         let style = text::Style::ui(slot);
         let layout = self.line.layout(ctx, &self.text, available, style);
         let origin = Affine::translate((bounds.x0 + text_x, bounds.center().y - style.line_height / 2.0));
         render_text(painter, origin, layout, &[text_color.into()], true);
+        if self.chevron {
+            let color = if self.active { t.icon_accent } else { t.icon_muted };
+            let at = Point::new(bounds.x1 - pad - size::ICON_M_SIZE, bounds.center().y - size::ICON_M_SIZE / 2.0);
+            crate::ui::icons::CHEVRON_RIGHT.draw(painter, at, size::ICON_M_SIZE, number::ICON_M_STRONG_STROKE, color);
+        }
         if ctx.has_focus_target() {
             crate::ui::widgets::focus_ring(painter, bounds, size::SIDEBAR_ITEM_RADIUS);
         }

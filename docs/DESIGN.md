@@ -154,21 +154,23 @@ widgets.
   (replace-in-folder) use `DocumentItem::plain`: no hover fill, pointer cursor,
   focus target or click/Enter/context actions. Only rows that actually navigate
   use interactive `DocumentItem::new`.
-- **Settings navigation and plugin-owned settings:** the Settings sidebar is
-  grouped into **Settings**, **Built-in plugins** and **Third-party plugins**.
-  The first group lists application sections with **System** first; the plugin
-  groups list direct settings pages only for enabled plugins that actually own
-  settings (native built-in pages for Speech/Books and registered settings for
-  built-ins or third-party packs). The unified **Plugins** section remains the
-  place to enable, install, update and inspect plugins; opening a plugin page
-  keeps the overview, native intro and settings blocks (or registered settings)
-  under breadcrumbs `Built-in › <plugin>`/`Available › <plugin>`. Global
-  settings search skips plugin-owned sections and legacy `BuiltinPlugins`;
-  plugin pages keep their own settings search. Legacy saved `reading` opens
-  Editor (Reading view follows editor typography); legacy `dictation`/`reader`
-  reopen their plugin page when enabled; legacy `builtin-plugins` still opens
-  that scope. The internal core plugin stays hidden and the demo Hello plugin
-  is no longer registered.
+- **Settings navigation and plugin-owned settings:** the Settings navigation
+  is built from rounded cards with uppercase section captions, divider-
+  separated rows and trailing disclosure chevrons. The main **Settings** card
+  lists application sections with **System** first plus **Built-in plugins**
+  and **Third-party plugins** rows; those rows open the unified **Plugins**
+  section in the matching scope (Built-in / Third-party). Below it, **Built-in
+  plugins** and **Third-party plugins** cards list every installed plugin
+  except the hidden internal core (enabled or not, with or without settings)
+  and each row opens that plugin's detail page with its overview, native
+  intro and settings blocks (or registered settings) under breadcrumbs
+  `Built-in › <plugin>`/`Available › <plugin>`. Global settings search skips
+  plugin-owned sections and the plugin-list rows; plugin pages keep their own
+  settings search. Legacy saved `reading` opens Editor (Reading view follows
+  editor typography); legacy `dictation`/`reader` reopen their plugin page
+  when enabled; saved `builtin-plugins`/`third-party-plugins` open that scope.
+  The internal core plugin stays hidden and the demo Hello plugin is no longer
+  registered.
 - **Settings window and controls:** on desktop Settings opens as its own
   resizable OS window (filled by the settings card, no extra move-grip button
   in the header). Dragging the header moves the OS window anywhere, including
