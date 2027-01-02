@@ -75,6 +75,15 @@ pub fn resolve_data_dir(app_id: &str, explicit: Option<&Path>, executable: Optio
         .or_else(|| data_dir(app_id))
 }
 
+/// Whether an absolute path names another computer (`\\\\server\\share`) or a
+/// Windows device. Merely checking that such a file exists makes Windows sign
+/// in to that server, so a path from a note must be refused before any access.
+pub fn is_network(path: &str) -> bool {
+    let mut start = path.trim_start().chars();
+    let separator = |part: Option<char>| matches!(part, Some('/' | '\\'));
+    separator(start.next()) && separator(start.next())
+}
+
 pub fn percent_decode(text: &str) -> String {
     if !text.contains('%') {
         return text.to_owned();
@@ -140,6 +149,16 @@ pub fn tree_folder(tree: &str, storage: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_to_another_computer_is_recognised() {
+        for path in [r"\\server\share\x.png", "//server/share/x.png", r"\/server/x", r"\\?\UNC\server\x", r" \\server\x"] {
+            assert!(is_network(path), "{path}");
+        }
+        for path in ["/home/me/x.png", r"C:\notes\x.png", "a//b.png", "x.png", ""] {
+            assert!(!is_network(path), "{path}");
+        }
+    }
 
     #[test]
     fn decodes_what_it_can_and_keeps_the_rest() {

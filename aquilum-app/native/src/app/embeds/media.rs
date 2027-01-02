@@ -55,6 +55,9 @@ pub(super) fn locate(inner: &Inner, source: &str) -> Option<PathBuf> {
     let source = source.trim();
     let source = source.strip_prefix("file:///").or_else(|| source.strip_prefix("file://")).unwrap_or(source);
     let decoded = crate::paths::percent_decode(source);
+    if aquilum_core::paths::is_network(&decoded) {
+        return None;
+    }
     let path = Path::new(&decoded);
     if path.is_absolute() {
         return path.is_file().then(|| path.to_path_buf());

@@ -89,13 +89,17 @@ pub fn split_name(name: &str, fallback_ext: &str) -> (String, String) {
 }
 
 /// Resolve a local attachment reference relative to the workspace; URLs and
-/// `data:`/`blob:` links have no local path.
+/// `data:`/`blob:` links have no local path, and a path to another computer is
+/// refused before anything touches it.
 pub fn resolve(workspace: Option<&Path>, value: &str) -> Option<PathBuf> {
     let value = value.trim();
     if value.is_empty() || value.starts_with("http") || value.starts_with("data:") || value.starts_with("blob:") {
         return None;
     }
     let value = value.strip_prefix("file:///").or_else(|| value.strip_prefix("file://")).unwrap_or(value);
+    if crate::paths::is_network(value) {
+        return None;
+    }
     let path = Path::new(value);
     if path.is_absolute() {
         return Some(path.to_path_buf());
