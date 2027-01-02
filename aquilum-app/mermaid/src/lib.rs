@@ -1455,6 +1455,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = railroad::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = xychart::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = requirement::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -3547,12 +3550,19 @@ mod tests {
     }
 
     #[test]
-    fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
-        let (scene, map) = parse_with_source(
-            "xychart-beta\n    title \"Demo\"\n    x-axis [a, b]\n    bar [1, 2]\n",
+    fn parse_with_source_tracks_xychart_lines() {
+        let (chart, map) = parse_with_source(
+            "xychart-beta\n    title \"Demo\"\n    x-axis [a, b]\n    bar [1, 2]\n    line [2, 3]\n",
         )
         .expect("xychart");
-        assert_eq!(scene.family, "xychart");
+        assert_eq!(chart.family, "xychart");
+        assert_eq!(map.items, vec![3, 4]);
+    }
+
+    #[test]
+    fn parse_with_source_keeps_other_families_working_with_an_empty_map() {
+        let (scene, map) = parse_with_source("yaml\nname: demo\n").expect("yaml");
+        assert_eq!(scene.family, "yaml");
         assert_eq!(map, SourceMap::default());
     }
 

@@ -830,6 +830,7 @@ pub struct LaidXYSegment {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LaidXYBar {
+    pub series: usize,
     pub x: f64,
     pub y: f64,
     pub w: f64,
@@ -841,6 +842,7 @@ pub struct LaidXYBar {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LaidXYLine {
+    pub series: usize,
     pub hue: usize,
     pub points: Vec<Point>,
     pub emphasized: bool,
@@ -8445,6 +8447,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
                 }
             });
             bars.push(LaidXYBar {
+                series: series_index,
                 x,
                 y,
                 w,
@@ -8501,6 +8504,7 @@ fn layout_xychart(chart: &crate::XYChart, measure: Measure<'_>, options: Options
             });
         }
         lines.push(LaidXYLine {
+            series: series_index,
             hue,
             points,
             emphasized: line_ordinal == 0,

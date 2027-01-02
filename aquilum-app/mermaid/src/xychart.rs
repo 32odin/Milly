@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Direction, FamilyModel, Scene, XYAxis, XYAxisStyle, XYChart, XYSeries, color_hue};
+use crate::{
+    Direction, FamilyModel, Scene, SourceMap, XYAxis, XYAxisStyle, XYChart, XYSeries, color_hue,
+};
 
 struct Frontmatter {
     metadata: BTreeMap<String, String>,
@@ -49,6 +51,14 @@ fn frontmatter(lines: &[&str]) -> Frontmatter {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, &mut SourceMap::default())
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, map)
+}
+
+fn parse_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut start = 0;
     let mut front = Frontmatter {
@@ -93,7 +103,8 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     let mut series: Vec<XYSeries> = Vec::new();
     let mut directives = Vec::new();
     let mut metadata = front.metadata;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             if trimmed.starts_with("%%{") {
@@ -130,6 +141,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         if let Some(rest) = trimmed.strip_prefix("bar") {
             if rest.starts_with(char::is_whitespace) || rest.starts_with('[') {
                 series.push(parse_series(true, rest.trim()));
+                map.items.push(line_no);
             }
             continue;
         }
@@ -137,6 +149,7 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             && (rest.starts_with(char::is_whitespace) || rest.starts_with('['))
         {
             series.push(parse_series(false, rest.trim()));
+            map.items.push(line_no);
         }
     }
     let config = |key: &str| front.config.get(key).map(String::as_str);

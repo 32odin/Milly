@@ -2162,7 +2162,7 @@ fn paint_xy_segment(
     );
 }
 
-fn paint_xychart(canvas: &mut Canvas, chart: &XYChartLayout) {
+fn paint_xychart(canvas: &mut Canvas, chart: &XYChartLayout, source: &milly_mermaid::SourceMap) {
     for line in &chart.grid {
         paint_xy_segment(canvas, line, Tone::Grid, chart.grid_width);
     }
@@ -2207,6 +2207,16 @@ fn paint_xychart(canvas: &mut Canvas, chart: &XYChartLayout) {
             bar.x + bar.w.max(0.1),
             bar.y + bar.h.max(0.1),
         );
+        if let Some(&line) = source.items.get(bar.series) {
+            canvas.source_box(
+                line,
+                SourceKind::Node,
+                masonry::kurbo::RoundedRect::from_rect(
+                    rect.inflate(size::GAP_XS, size::GAP_XS),
+                    style::radius(style::XY_BAR_RADIUS),
+                ),
+            );
+        }
         canvas.shape(
             masonry::kurbo::RoundedRect::from_rect(
                 rect,
@@ -2225,6 +2235,9 @@ fn paint_xychart(canvas: &mut Canvas, chart: &XYChartLayout) {
     }
     for line in &chart.lines {
         let hue = quadrant_hue(line.hue);
+        if let Some(&source_line) = source.items.get(line.series) {
+            canvas.source_line(source_line, SourceKind::Edge, &line.points);
+        }
         if line.points.len() >= 2 {
             let points = canvas_points(&line.points);
             let width = style::edge_width(if line.emphasized {
@@ -4806,7 +4819,7 @@ pub(super) fn render(source: &str, available: f64, print: bool, make: &mut dyn F
             FamilyLayout::Journey(journey) => paint_journey(&mut canvas, journey, &source_map),
             FamilyLayout::Pie(pie) => paint_pie(&mut canvas, pie, &source_map),
             FamilyLayout::Kanban(kanban) => paint_kanban(&mut canvas, kanban, &source_map),
-            FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart),
+            FamilyLayout::XYChart(chart) => paint_xychart(&mut canvas, chart, &source_map),
             FamilyLayout::Gantt(gantt) => paint_gantt(&mut canvas, gantt, &source_map),
             FamilyLayout::Sankey(sankey) => paint_sankey(&mut canvas, sankey, &source_map),
             FamilyLayout::GitGraph(git) => paint_gitgraph(&mut canvas, git, &source_map),
