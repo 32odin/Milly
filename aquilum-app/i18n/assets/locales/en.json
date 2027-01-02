@@ -704,6 +704,14 @@
       "confirmTitle": "Confirm MCP action",
       "confirmDescription": "The AI agent wants to run {{tool}}.\nFiles: {{files}}\nWorkspace: {{workspace}}",
       "confirmAllow": "Allow",
+      "details": {
+        "title": "New title",
+        "folder": "Destination folder",
+        "toWorkspace": "Destination vault",
+        "version": "Version",
+        "name": "Version name",
+        "count": "Files removed for good"
+      },
       "reviewTitle": "Review MCP changes",
       "reviewApply": "Apply selected",
       "diffModified": "Changes",
