@@ -4161,7 +4161,7 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout, source: &milly_mermaid::So
     for card in &data.cards {
         let hue = super::hue(card.hue);
         let rect = masonry::kurbo::Rect::new(card.x, card.y, card.x + card.w, card.y + card.h);
-        if let Some(&line) = source.nodes.get(&card.title) {
+        if let Some(&line) = source.nodes.get(&card.path) {
             canvas.source_box(
                 line,
                 SourceKind::Node,
@@ -4192,6 +4192,22 @@ fn paint_data(canvas: &mut Canvas, data: &DataLayout, source: &milly_mermaid::So
         );
         for (index, row) in card.rows.iter().enumerate() {
             let mid = row.y + row.h / 2.0;
+            if let Some(&line) = source.nodes.get(&row.path) {
+                let row_rect = masonry::kurbo::Rect::new(
+                    card.x + size::BORDER_1,
+                    row.y,
+                    card.x + card.w - size::BORDER_1,
+                    row.y + row.h,
+                );
+                canvas.source_box(
+                    line,
+                    SourceKind::Node,
+                    masonry::kurbo::RoundedRect::from_rect(
+                        row_rect,
+                        style::radius(size::RADIUS_SM),
+                    ),
+                );
+            }
             if index > 0 {
                 canvas.shape(
                     masonry::kurbo::Line::new(

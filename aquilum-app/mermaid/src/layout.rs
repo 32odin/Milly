@@ -413,6 +413,7 @@ pub struct RailroadLayout {
 pub struct LaidDataRow {
     pub key: String,
     pub value: String,
+    pub path: String,
     pub key_x: f64,
     pub value_x: f64,
     pub y: f64,
@@ -5160,7 +5161,7 @@ struct DataCardBuild {
     pad: f64,
     key_col: f64,
     value_col: f64,
-    rows: Vec<(String, String, usize, Option<usize>)>,
+    rows: Vec<(String, String, String, Option<usize>)>,
 }
 
 impl DataCardBuild {
@@ -5188,7 +5189,7 @@ fn data_quoted_key(key: &str) -> String {
     format!("[\"{}\"]", key.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-fn data_child_path(parent: &str, key: &str) -> String {
+pub(crate) fn data_child_path(parent: &str, key: &str) -> String {
     let segment = if data_key_is_bare(key) {
         key.to_owned()
     } else {
@@ -5203,7 +5204,7 @@ fn data_child_path(parent: &str, key: &str) -> String {
     }
 }
 
-fn data_index_path(parent: &str, index: usize) -> String {
+pub(crate) fn data_index_path(parent: &str, index: usize) -> String {
     if parent == "$" {
         format!("$[{index}]")
     } else {
@@ -5269,12 +5270,12 @@ fn build_data_card(
                 let child_path = data_child_path(path, key);
                 let child = match child_value {
                     crate::DataValue::Scalar(text) => {
-                        rows.push((key.clone(), text.clone(), 0, None));
+                        rows.push((key.clone(), text.clone(), child_path, None));
                         continue;
                     }
                     _ => {
                         if skip_children(&child_path, depth + 1) {
-                            rows.push((key.clone(), data_summary(child_value), 0, None));
+                            rows.push((key.clone(), data_summary(child_value), child_path, None));
                             continue;
                         }
                         let child_index = build_data_card(
@@ -5287,7 +5288,12 @@ fn build_data_card(
                             options,
                             cards,
                         );
-                        (key.clone(), data_summary(child_value), 0, Some(child_index))
+                        (
+                            key.clone(),
+                            data_summary(child_value),
+                            child_path,
+                            Some(child_index),
+                        )
                     }
                 };
                 rows.push(child);
@@ -5298,11 +5304,11 @@ fn build_data_card(
                 let key = format!("[{index}]");
                 let child_path = data_index_path(path, index);
                 if let crate::DataValue::Scalar(text) = child_value {
-                    rows.push((key, text.clone(), 0, None));
+                    rows.push((key, text.clone(), child_path, None));
                     continue;
                 }
                 if skip_children(&child_path, depth + 1) {
-                    rows.push((key, data_summary(child_value), 0, None));
+                    rows.push((key, data_summary(child_value), child_path, None));
                     continue;
                 }
                 let child_index = build_data_card(
@@ -5315,11 +5321,16 @@ fn build_data_card(
                     options,
                     cards,
                 );
-                rows.push((key, data_summary(child_value), 0, Some(child_index)));
+                rows.push((
+                    key,
+                    data_summary(child_value),
+                    child_path,
+                    Some(child_index),
+                ));
             }
         }
         crate::DataValue::Scalar(text) => {
-            rows.push(("$".to_owned(), text.clone(), 0, None));
+            rows.push(("$".to_owned(), text.clone(), path.to_owned(), None));
         }
     }
     if rows.is_empty() {
@@ -5330,7 +5341,7 @@ fn build_data_card(
                 "{}".to_owned()
             },
             String::new(),
-            0,
+            path.to_owned(),
             None,
         ));
     }
@@ -5429,10 +5440,11 @@ fn layout_data(
     for (index, build) in cards.iter().enumerate() {
         let (x, y) = positions[index];
         let mut rows = Vec::with_capacity(build.rows.len());
-        for (row_index, (key, value, _, child)) in build.rows.iter().enumerate() {
+        for (row_index, (key, value, path, child)) in build.rows.iter().enumerate() {
             rows.push(LaidDataRow {
                 key: key.clone(),
                 value: value.clone(),
+                path: path.clone(),
                 key_x: x + build.pad,
                 value_x: build.row_value_x(x),
                 y: y + build.header_h + row_index as f64 * build.row_h,

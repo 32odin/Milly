@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape};
+use crate::{Direction, Edge, EdgeStyle, End, Group, Node, Scene, Shape, SourceMap};
 
 #[derive(Clone)]
 enum Scope {
@@ -31,9 +31,17 @@ struct AgentLink {
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, None)
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, Some(map))
+}
+
+fn parse_map(source: &str, mut map: Option<&mut SourceMap>) -> Option<Scene> {
     let (metadata, directives, lines) = split_frontmatter(source);
     let statements = split_statements(&lines);
-    let header = statements.first()?;
+    let header = statements.first()?.1.as_str();
     let words: Vec<&str> = header.split_whitespace().collect();
     let head = words.first()?.to_ascii_lowercase();
     if !matches!(head.as_str(), "agentflow" | "agentflow-beta") {
@@ -54,10 +62,16 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
         model: None,
     };
     let mut scopes = Vec::new();
-    for statement in statements.iter().skip(1) {
-        process_statement(statement, &mut scene, &mut scopes)?;
+    for (line_no, statement) in statements.iter().skip(1) {
+        process_statement(
+            statement,
+            *line_no,
+            &mut scene,
+            &mut scopes,
+            map.as_deref_mut(),
+        )?;
     }
-    finalize(&mut scene);
+    finalize(&mut scene, map);
     Some(scene)
 }
 
@@ -70,7 +84,9 @@ fn parse_direction(word: Option<&str>) -> Direction {
     }
 }
 
-fn split_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Vec<String>) {
+type SourceLine = (usize, String);
+
+fn split_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Vec<SourceLine>) {
     let all: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -94,7 +110,7 @@ fn split_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Ve
     }
     let mut directives = Vec::new();
     let mut lines = Vec::new();
-    for line in &all[start..] {
+    for (offset, line) in all[start..].iter().enumerate() {
         let trimmed = line.trim();
         if trimmed.starts_with("%%{") {
             directives.push(trimmed.to_owned());
@@ -103,15 +119,16 @@ fn split_frontmatter(source: &str) -> (BTreeMap<String, String>, Vec<String>, Ve
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             continue;
         }
-        lines.push((*line).to_owned());
+        lines.push((start + offset, (*line).to_owned()));
     }
     (metadata, directives, lines)
 }
 
-fn split_statements(lines: &[String]) -> Vec<String> {
+fn split_statements(lines: &[SourceLine]) -> Vec<SourceLine> {
     let mut out = Vec::new();
     let mut index = 0;
     while index < lines.len() {
+        let first_line = lines[index].0;
         let mut statement = String::new();
         let mut depth = 0i32;
         let mut quote: Option<char> = None;
@@ -119,7 +136,7 @@ fn split_statements(lines: &[String]) -> Vec<String> {
             if !statement.is_empty() {
                 statement.push('\n');
             }
-            let line = lines[index].trim();
+            let line = lines[index].1.trim();
             statement.push_str(line);
             for ch in line.chars() {
                 if let Some(open) = quote {
@@ -142,13 +159,19 @@ fn split_statements(lines: &[String]) -> Vec<String> {
         }
         let trimmed = statement.trim();
         if !trimmed.is_empty() {
-            out.push(trimmed.to_owned());
+            out.push((first_line, trimmed.to_owned()));
         }
     }
     out
 }
 
-fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>) -> Option<()> {
+fn process_statement(
+    statement: &str,
+    line_no: usize,
+    scene: &mut Scene,
+    scopes: &mut Vec<Scope>,
+    mut map: Option<&mut SourceMap>,
+) -> Option<()> {
     let statement = statement.trim();
     if statement.is_empty() {
         return Some(());
@@ -209,6 +232,10 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
             Scope::Group(id) => Some(id.clone()),
             Scope::Global => None,
         });
+        if let Some(map) = map.as_deref_mut() {
+            map.groups.entry(id.clone()).or_default().push(line_no);
+            map.nodes.entry(id.clone()).or_insert(line_no);
+        }
         scene.groups.push(Group {
             id: id.clone(),
             label,
@@ -243,7 +270,7 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
             .metadata
             .entry("af_kind".to_owned())
             .or_insert_with(|| "connector".to_owned());
-        upsert_node(scene, parsed, scopes);
+        upsert_node(scene, parsed, scopes, line_no, map.as_deref_mut());
         return Some(());
     }
     if statement.starts_with("classDef ")
@@ -256,19 +283,25 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
         return Some(());
     }
     if find_agent_link(statement, 0).is_some() {
-        parse_chain(statement, scene, scopes)?;
+        parse_chain(statement, line_no, scene, scopes, map)?;
         return Some(());
     }
     let (head, metadata) = split_metadata(statement);
     let head = head.trim();
     if metadata.is_empty() {
         let parsed = parse_node_declaration(statement)?;
-        upsert_node(scene, parsed, scopes);
+        upsert_node(scene, parsed, scopes, line_no, map.as_deref_mut());
         return Some(());
     }
     if is_simple_id(head) {
         if let Some(group) = scene.groups.iter_mut().find(|group| group.id == head) {
             group.metadata.extend(metadata);
+            if let Some(map) = map.as_deref_mut() {
+                map.groups
+                    .entry(group.id.clone())
+                    .or_default()
+                    .push(line_no);
+            }
             return Some(());
         }
         if let Some(node) = scene.nodes.iter_mut().find(|node| node.id == head) {
@@ -290,11 +323,17 @@ fn process_statement(statement: &str, scene: &mut Scene, scopes: &mut Vec<Scope>
                 node.shape = shape;
                 node.metadata.insert("af_kind".to_owned(), kind.to_owned());
             }
+            if let Some(map) = map.as_deref_mut() {
+                map.extra_nodes
+                    .entry(node.id.clone())
+                    .or_default()
+                    .push(line_no);
+            }
             return Some(());
         }
     }
     let parsed = parse_node_declaration(statement)?;
-    upsert_node(scene, parsed, scopes);
+    upsert_node(scene, parsed, scopes, line_no, map);
     Some(())
 }
 
@@ -571,8 +610,17 @@ fn unquote(text: &str) -> String {
     }
 }
 
-fn upsert_node(scene: &mut Scene, parsed: ParsedNode, scopes: &[Scope]) {
+fn upsert_node(
+    scene: &mut Scene,
+    parsed: ParsedNode,
+    scopes: &[Scope],
+    line_no: usize,
+    map: Option<&mut SourceMap>,
+) {
     let id = parsed.id.clone();
+    if let Some(map) = map {
+        map.nodes.entry(id.clone()).or_insert(line_no);
+    }
     let global_scope = scopes.iter().any(|scope| matches!(scope, Scope::Global));
     let existing = scene.nodes.iter_mut().find(|node| node.id == id);
     let mut is_global = global_scope;
@@ -717,7 +765,13 @@ fn find_agent_link(text: &str, from: usize) -> Option<AgentLink> {
     None
 }
 
-fn parse_chain(statement: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<()> {
+fn parse_chain(
+    statement: &str,
+    line_no: usize,
+    scene: &mut Scene,
+    scopes: &[Scope],
+    mut map: Option<&mut SourceMap>,
+) -> Option<()> {
     let mut cursor = 0;
     let mut previous: Vec<String> = Vec::new();
     let mut pending: Option<AgentLink> = None;
@@ -725,7 +779,7 @@ fn parse_chain(statement: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<(
         let link = find_agent_link(statement, cursor);
         let end = link.as_ref().map_or(statement.len(), |link| link.start);
         let segment = statement[cursor..end].trim();
-        let current = parse_node_group(segment, scene, scopes)?;
+        let current = parse_node_group(segment, line_no, scene, scopes, map.as_deref_mut())?;
         if let Some(link) = pending.take() {
             for from in &previous {
                 for to in &current {
@@ -738,6 +792,9 @@ fn parse_chain(statement: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<(
                         end: link.end_marker,
                         metadata: std::collections::BTreeMap::new(),
                     });
+                    if let Some(map) = map.as_deref_mut() {
+                        map.edges.push(line_no);
+                    }
                 }
             }
         }
@@ -751,7 +808,13 @@ fn parse_chain(statement: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<(
     Some(())
 }
 
-fn parse_node_group(segment: &str, scene: &mut Scene, scopes: &[Scope]) -> Option<Vec<String>> {
+fn parse_node_group(
+    segment: &str,
+    line_no: usize,
+    scene: &mut Scene,
+    scopes: &[Scope],
+    mut map: Option<&mut SourceMap>,
+) -> Option<Vec<String>> {
     let mut ids = Vec::new();
     for part in split_top_amp(segment) {
         let part = part.trim();
@@ -764,6 +827,9 @@ fn parse_node_group(segment: &str, scene: &mut Scene, scopes: &[Scope]) -> Optio
             && is_simple_id(head)
             && scene.groups.iter().any(|group| group.id == head)
         {
+            if let Some(map) = map.as_deref_mut() {
+                map.nodes.entry(head.to_owned()).or_insert(line_no);
+            }
             if !ids.iter().any(|id| id == head) {
                 ids.push(head.to_owned());
             }
@@ -771,7 +837,7 @@ fn parse_node_group(segment: &str, scene: &mut Scene, scopes: &[Scope]) -> Optio
         }
         let parsed = parse_node_declaration(part)?;
         let id = parsed.id.clone();
-        upsert_node(scene, parsed, scopes);
+        upsert_node(scene, parsed, scopes, line_no, map.as_deref_mut());
         if !ids.contains(&id) {
             ids.push(id);
         }
@@ -806,7 +872,8 @@ fn split_top_amp(text: &str) -> Vec<&str> {
     out
 }
 
-fn finalize(scene: &mut Scene) {
+fn finalize(scene: &mut Scene, map: Option<&mut SourceMap>) {
+    let mut edge_lines = map.as_ref().map(|map| map.edges.clone());
     let global_ids: BTreeSet<String> = scene
         .nodes
         .iter()
@@ -868,7 +935,8 @@ fn finalize(scene: &mut Scene) {
             }
         };
         let mut edges = Vec::new();
-        for edge in &scene.edges {
+        let mut kept_lines = Vec::new();
+        for (edge_index, edge) in scene.edges.iter().enumerate() {
             let from = map(&edge.from);
             let to = map(&edge.to);
             if from == to {
@@ -885,9 +953,15 @@ fn finalize(scene: &mut Scene) {
                     && existing.end == next.end
             }) {
                 edges.push(next);
+                if let Some(lines) = &edge_lines {
+                    kept_lines.push(lines.get(edge_index).copied().unwrap_or(0));
+                }
             }
         }
         scene.edges = edges;
+        if let Some(lines) = &mut edge_lines {
+            *lines = kept_lines;
+        }
         scene.nodes.retain(|node| !members.contains(&node.id));
         scene.groups.retain(|group| !group_ids.contains(&group.id));
         if let Some(parent_id) = &parent
@@ -907,5 +981,10 @@ fn finalize(scene: &mut Scene) {
     let node_ids: BTreeSet<String> = scene.nodes.iter().map(|node| node.id.clone()).collect();
     for group in &mut scene.groups {
         group.members.retain(|member| node_ids.contains(member));
+    }
+    if let Some(map) = map
+        && let Some(lines) = edge_lines
+    {
+        map.edges = lines;
     }
 }

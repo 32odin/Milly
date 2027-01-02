@@ -1408,6 +1408,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
     if let Some(scene) = parse_flowchart(source, &mut map) {
         return Some((scene, map));
     }
+    if let Some(scene) = agentflow::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
     if let Some(scene) = kanban::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
@@ -1493,6 +1496,9 @@ pub fn parse_with_source(source: &str) -> Option<(Scene, SourceMap)> {
         return Some((scene, map));
     }
     if let Some(scene) = sequence::parse_with_source(source, &mut map) {
+        return Some((scene, map));
+    }
+    if let Some(scene) = zenuml::parse_with_source(source, &mut map) {
         return Some((scene, map));
     }
     parse(source).map(|scene| {
@@ -3694,15 +3700,55 @@ mod tests {
     }
 
     #[test]
-    fn parse_with_source_keeps_heuristic_families_working() {
-        let (scene, _) = parse_with_source(
-            "agentflow TB\nflow reviewer[\"Review\"]\nchanges[\"Gather\"] --> reviewer\nend\n",
+    fn parse_with_source_tracks_data_paths_exactly() {
+        let (data, map) =
+            parse_with_source("yaml\nservice:\n  name: api\n  ports:\n    - 80\n    - 443\n")
+                .expect("yaml");
+        assert_eq!(data.family, "yaml");
+        assert_eq!(map.nodes.get("service"), Some(&1));
+        assert_eq!(map.nodes.get("service.name"), Some(&2));
+        assert_eq!(map.nodes.get("service.ports"), Some(&3));
+        assert_eq!(map.nodes.get("service.ports[0]"), Some(&4));
+        assert_eq!(map.nodes.get("service.ports[1]"), Some(&5));
+
+        let (json, map) = parse_with_source(
+            "json\n{\n  \"users\": [\n    {\n      \"name\": \"Ann\",\n      \"age\": 30\n    }\n  ]\n}\n",
+        )
+        .expect("json");
+        assert_eq!(json.family, "json");
+        assert_eq!(map.nodes.get("$"), Some(&1));
+        assert_eq!(map.nodes.get("users"), Some(&2));
+        assert_eq!(map.nodes.get("users[0]"), Some(&3));
+        assert_eq!(map.nodes.get("users[0].name"), Some(&4));
+        assert_eq!(map.nodes.get("users[0].age"), Some(&5));
+    }
+
+    #[test]
+    fn parse_with_source_tracks_agentflow_lines_exactly() {
+        let (scene, map) = parse_with_source(
+            "agentflow TB\nflow reviewer[\"Review\"]\nchanges[\"Gather\"]@{ shape: input }\nchanges --> reviewer\nend\n",
         )
         .expect("agentflow");
         assert_eq!(scene.family, "agentflow");
-        let (data, map) = parse_with_source("yaml\nname: demo\n").expect("yaml");
-        assert_eq!(data.family, "yaml");
-        assert_eq!(map.nodes.get("name"), Some(&1));
+        assert_eq!(map.groups.get("reviewer"), Some(&vec![1]));
+        assert_eq!(map.nodes.get("reviewer"), Some(&1));
+        assert_eq!(map.nodes.get("changes"), Some(&2));
+        assert_eq!(map.edges, vec![3]);
+    }
+
+    #[test]
+    fn parse_with_source_tracks_zenuml_lines_exactly() {
+        let (scene, map) = parse_with_source(
+            "zenuml\n    @Actor Client\n    @Starter(Client)\n    Editor.save(note) {\n        result = Disk.write(note)\n        if(result.ok) {\n            Index.update(note)\n        } else {\n            return error\n        }\n    }\n",
+        )
+        .expect("zenuml");
+        assert_eq!(scene.family, "zenuml");
+        assert_eq!(map.nodes.get("Client"), Some(&1));
+        assert_eq!(map.nodes.get("Editor"), Some(&3));
+        assert_eq!(map.nodes.get("Disk"), Some(&4));
+        assert_eq!(map.nodes.get("Index"), Some(&6));
+        assert_eq!(map.edges, vec![3, 4, 4, 6, 8]);
+        assert_eq!(map.frame_tabs, vec![vec![5, 7]]);
     }
 
     #[test]

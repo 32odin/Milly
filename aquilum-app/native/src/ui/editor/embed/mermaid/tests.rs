@@ -360,6 +360,42 @@ fn architecture_gitgraph_gantt_event_source_regions_map_both_ways() {
 }
 
 #[test]
+fn data_agentflow_and_zenuml_source_regions_map_both_ways() {
+    let yaml = "yaml\nservice:\n  name: api\n  ports:\n    - 80\n    - 443\n";
+    let drawing = draw(yaml, 700.0).unwrap();
+    for line in [2usize, 4, 5] {
+        let row = drawing
+            .source
+            .iter()
+            .find(|region| region.line == line && region.kind == SourceKind::Node)
+            .unwrap_or_else(|| panic!("missing data row region on line {line}"));
+        assert_eq!(drawing.source_at(row.bounds.center()).unwrap().line, line);
+    }
+
+    let agentflow = "agentflow TB\nflow reviewer[\"Review\"]\nchanges[\"Gather\"]@{ shape: input }\nchanges --> reviewer\nend\n";
+    let drawing = draw(agentflow, 700.0).unwrap();
+    assert!(drawing.source.iter().any(|region| region.line == 1 && region.kind == SourceKind::Group));
+    let node = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 2 && region.kind == SourceKind::Node)
+        .expect("agentflow node region");
+    assert_eq!(drawing.source_at(node.bounds.center()).unwrap().line, 2);
+    assert!(drawing.source.iter().any(|region| region.line == 3 && region.kind == SourceKind::Edge));
+
+    let zenuml = "zenuml\n    @Actor Client\n    @Starter(Client)\n    Editor.save(note) {\n        result = Disk.write(note)\n        if(result.ok) {\n            Index.update(note)\n        } else {\n            return error\n        }\n    }\n";
+    let drawing = draw(zenuml, 700.0).unwrap();
+    let client = drawing
+        .source
+        .iter()
+        .find(|region| region.line == 1 && region.kind == SourceKind::Node)
+        .expect("zenuml participant region");
+    assert_eq!(drawing.source_at(client.bounds.center()).unwrap().line, 1);
+    assert!(drawing.source.iter().any(|region| region.line == 3 && region.kind == SourceKind::Edge));
+    assert!(drawing.source.iter().any(|region| region.line == 5 && region.kind == SourceKind::Group));
+}
+
+#[test]
 fn colors_come_from_the_theme_at_paint_time() {
     for body in blocks() {
         let Some(drawing) = draw(&body, 700.0) else { continue };

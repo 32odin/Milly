@@ -171,8 +171,7 @@ Flowchart/Graph (and swimlanes sharing the same parser), Sequence, Kanban,
 Mindmap, Class, State, ER, Requirement, C4, Usecase, Packet, Quadrant, Radar,
 Timeline, Journey, Treemap, Architecture, GitGraph, Gantt, EventModeling,
 Sankey, Venn, Fishbone, Cynefin, Pie, Wardley, Block, TreeView, Railroad,
-XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
-(Data, Agentflow and ZenUML use a conservative line-scan heuristic).
+XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`.
 
 - **Flowchart/Graph/Swimlanes:** node declarations/first mentions, edge lines
   in scene order, and subgraph opening/closing lines.
@@ -228,6 +227,14 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
   label when a rule has no boxes).
 - **XYChart:** bar/line series lines, mapped through each rendered bar/line's
   model series index.
+- **Data:** every rendered card and row maps through its JSON/YAML path (keys
+  and array indices); inline/anchor copies fall back to the nearest ancestor
+  line.
+- **Agentflow:** flow/connector/node declaration and first-mention lines,
+  metadata-only updates, and edge lines (kept aligned when collapsed groups
+  remap and dedupe edges).
+- **ZenUML:** script lines translated through the synthetic sequence model:
+  participant, message/result and frame start/divider lines.
 - **Caret -> diagram:** while a Mermaid fence is open for editing and the
   caret is on a body line, the unframed preview under the source highlights
   every element owned by that line with a soft `bg_accent_subtle` fill and
@@ -246,6 +253,4 @@ XYChart, Data, Agentflow and ZenUML now keep a `milly_mermaid::SourceMap`
   jumps to its source line. The caret → diagram active-line highlight stays on.
 - **Constraints:** highlight is paint-time only (cached `Drawing` geometry is
   rebuilt only when the source or width changes); print/export passes no active
-  line; unsupported constructs simply have no regions. Data, Agentflow and
-  ZenUML use conservative line-scan heuristics and can be refined with exact
-  parser spans later.
+  line; unsupported constructs simply have no regions.

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::Scene;
+use crate::{Scene, SourceMap};
 
 const STARTER: &str = "Client";
 
@@ -18,20 +18,26 @@ enum Open {
 
 #[derive(Default)]
 struct Script {
-    people: Vec<(String, bool)>,
+    people: Vec<(String, bool, usize)>,
     out: Vec<String>,
+    out_lines: Vec<usize>,
     stack: Vec<Open>,
     starter: Option<String>,
 }
 
 impl Script {
-    fn person(&mut self, name: &str, actor: bool) {
-        if !name.is_empty() && !self.people.iter().any(|(person, _)| person == name) {
-            self.people.push((name.to_owned(), actor));
+    fn person(&mut self, name: &str, actor: bool, line_no: usize) {
+        if !name.is_empty() && !self.people.iter().any(|(person, _, _)| person == name) {
+            self.people.push((name.to_owned(), actor, line_no));
         }
     }
 
-    fn current(&mut self) -> String {
+    fn emit(&mut self, text: String, line_no: usize) {
+        self.out.push(text);
+        self.out_lines.push(line_no);
+    }
+
+    fn current(&mut self, line_no: usize) -> String {
         let caller = self
             .stack
             .iter()
@@ -42,25 +48,25 @@ impl Script {
             })
             .or_else(|| self.starter.clone())
             .unwrap_or_else(|| STARTER.to_owned());
-        if !self.people.iter().any(|(person, _)| *person == caller) {
-            self.people.insert(0, (caller.clone(), true));
+        if !self.people.iter().any(|(person, _, _)| *person == caller) {
+            self.people.insert(0, (caller.clone(), true, line_no));
         }
         caller
     }
 
-    fn close(&mut self) {
+    fn close(&mut self, line_no: usize) {
         match self.stack.pop() {
             Some(Open::Call {
                 callee,
                 caller,
                 result: Some(result),
-            }) => self.out.push(format!("{callee}-->>{caller}: {result}")),
-            Some(Open::Frame) => self.out.push("end".to_owned()),
+            }) => self.emit(format!("{callee}-->>{caller}: {result}"), line_no),
+            Some(Open::Frame) => self.emit("end".to_owned(), line_no),
             _ => {}
         }
     }
 
-    fn call(&mut self, text: &str, opens: bool) {
+    fn call(&mut self, text: &str, opens: bool, line_no: usize) {
         let paren = text.find('(').unwrap_or(text.len());
         let (result, rhs) = match text[..paren].split_once('=') {
             Some((lhs, _)) => (
@@ -69,7 +75,7 @@ impl Script {
             ),
             None => (None, text),
         };
-        let caller = self.current();
+        let caller = self.current(line_no);
         let (callee, message) = match rhs.strip_prefix("new ") {
             Some(created) => (
                 created[..created.find('(').unwrap_or(created.len())]
@@ -85,8 +91,8 @@ impl Script {
                 None => (caller.clone(), rhs.to_owned()),
             },
         };
-        self.person(&callee, false);
-        self.out.push(format!("{caller}->>{callee}: {message}"));
+        self.person(&callee, false, line_no);
+        self.emit(format!("{caller}->>{callee}: {message}"), line_no);
         if opens {
             self.stack.push(Open::Call {
                 callee,
@@ -94,11 +100,11 @@ impl Script {
                 result,
             });
         } else if let Some(result) = result {
-            self.out.push(format!("{callee}-->>{caller}: {result}"));
+            self.emit(format!("{callee}-->>{caller}: {result}"), line_no);
         }
     }
 
-    fn line(&mut self, line: &str) {
+    fn line(&mut self, line: &str, line_no: usize) {
         let opens = line.ends_with('{');
         let line = line.trim_end_matches('{').trim();
         let condition = |line: &str| {
@@ -124,7 +130,7 @@ impl Script {
             _ => None,
         };
         if let Some(frame) = frame {
-            self.out.push(frame);
+            self.emit(frame, line_no);
             if !frame_continues(word) {
                 self.stack.push(Open::Frame);
             }
@@ -132,7 +138,7 @@ impl Script {
             self.stack.push(Open::Group);
         } else if let Some(name) = line.strip_prefix("@Starter(") {
             let name = name.trim_end_matches(')').trim().to_owned();
-            self.person(&name, true);
+            self.person(&name, true, line_no);
             self.starter = Some(name);
         } else if let Some(rest) = line.strip_prefix('@') {
             let words: Vec<&str> = rest
@@ -140,7 +146,7 @@ impl Script {
                 .filter(|word| !word.starts_with('#') && !word.starts_with("<<"))
                 .collect();
             if let (Some(kind), Some(name)) = (words.first(), words.last()) {
-                self.person(name, *kind == "Actor");
+                self.person(name, *kind == "Actor", line_no);
             }
         } else if let Some(value) = line
             .strip_prefix("return ")
@@ -152,17 +158,17 @@ impl Script {
                 .rev()
                 .find(|entry| matches!(entry, Open::Call { .. }))
             {
-                self.out
-                    .push(format!("{callee}-->>{caller}: {}", value.trim()));
+                let text = format!("{callee}-->>{caller}: {}", value.trim());
+                self.emit(text, line_no);
             }
         } else if let Some((from, rest)) = line.split_once("->") {
             let (to, message) = rest.split_once(':').unwrap_or((rest, ""));
             let (from, to) = (from.trim(), to.trim());
-            self.person(from, false);
-            self.person(to, false);
-            self.out.push(format!("{from}->>{to}: {}", message.trim()));
+            self.person(from, false, line_no);
+            self.person(to, false, line_no);
+            self.emit(format!("{from}->>{to}: {}", message.trim()), line_no);
         } else if !line.is_empty() && !line.starts_with("title") {
-            self.call(line, opens);
+            self.call(line, opens, line_no);
         }
     }
 }
@@ -171,9 +177,11 @@ fn frame_continues(word: &str) -> bool {
     matches!(word, "else" | "catch" | "finally")
 }
 
-fn script(lines: &[&str]) -> Script {
+fn script(lines: &[(usize, &str)]) -> Script {
     let mut script = Script::default();
-    for raw in lines {
+    let mut last_line = 0;
+    for &(line_no, raw) in lines {
+        last_line = line_no;
         let line = raw.trim().trim_end_matches(';');
         if line.starts_with("//") {
             continue;
@@ -186,23 +194,31 @@ fn script(lines: &[&str]) -> Script {
                         .next()
                         .unwrap_or_default(),
                 ) {
-                    script.close();
+                    script.close(line_no);
                 }
                 rest
             }
             None => line,
         };
         if !rest.is_empty() {
-            script.line(rest);
+            script.line(rest, line_no);
         }
     }
     while !script.stack.is_empty() {
-        script.close();
+        script.close(last_line);
     }
     script
 }
 
 pub(crate) fn parse(source: &str) -> Option<Scene> {
+    parse_map(source, None)
+}
+
+pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Scene> {
+    parse_map(source, Some(map))
+}
+
+fn parse_map(source: &str, map: Option<&mut SourceMap>) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0usize;
@@ -238,9 +254,10 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
     }
     let mut title = metadata.get("title").cloned();
     let mut directives = Vec::new();
-    let mut script_lines: Vec<&str> = Vec::new();
+    let mut script_lines: Vec<(usize, &str)> = Vec::new();
     let mut in_accessibility_block = false;
-    for line in &body[header_index + 1..] {
+    for (offset, line) in body[header_index + 1..].iter().enumerate() {
+        let line_no = start + header_index + 1 + offset;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -291,19 +308,44 @@ pub(crate) fn parse(source: &str) -> Option<Scene> {
             }
             continue;
         }
-        script_lines.push(trimmed);
+        script_lines.push((line_no, trimmed));
     }
     let script = script(&script_lines);
     let mut sequence_text = vec!["sequenceDiagram".to_owned()];
-    for (name, actor) in &script.people {
+    let mut synthetic_lines = vec![start + header_index];
+    for (name, actor, line_no) in &script.people {
         sequence_text.push(format!(
             "{} {name}",
             if *actor { "actor" } else { "participant" }
         ));
+        synthetic_lines.push(*line_no);
     }
-    sequence_text.extend(script.out.iter().cloned());
+    for (out, line_no) in script.out.iter().zip(&script.out_lines) {
+        sequence_text.push(out.clone());
+        synthetic_lines.push(*line_no);
+    }
     let joined = sequence_text.join("\n");
-    let mut scene = crate::sequence::parse(&joined)?;
+    let mut synthetic_map = SourceMap::default();
+    let mut scene = crate::sequence::parse_with_source(&joined, &mut synthetic_map)?;
+    if let Some(map) = map {
+        let translate = |line: usize| synthetic_lines.get(line).copied().unwrap_or(line);
+        for (id, line) in synthetic_map.nodes {
+            map.nodes.insert(id, translate(line));
+        }
+        map.edges = synthetic_map.edges.into_iter().map(translate).collect();
+        map.notes = synthetic_map.notes.into_iter().map(translate).collect();
+        map.boxes = synthetic_map.boxes.into_iter().map(translate).collect();
+        map.frame_tabs = synthetic_map
+            .frame_tabs
+            .into_iter()
+            .map(|lines| lines.into_iter().map(translate).collect())
+            .collect();
+        map.activations = synthetic_map
+            .activations
+            .into_iter()
+            .map(|lines| lines.into_iter().map(translate).collect())
+            .collect();
+    }
     scene.family = "zenuml".to_owned();
     scene.title = title;
     scene.metadata = metadata;

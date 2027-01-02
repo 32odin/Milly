@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::layout::{data_child_path, data_index_path};
 use crate::{DataDiagram, DataValue, Direction, FamilyModel, Scene, SourceMap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,33 +20,41 @@ pub(crate) fn parse_with_source(source: &str, map: &mut SourceMap) -> Option<Sce
 }
 
 fn parse_with_map(source: &str, map: &mut SourceMap) -> Option<Scene> {
-    let scene = parse_scene(source)?;
-    for (line, raw) in source.lines().enumerate() {
-        let trimmed = raw.trim();
-        if trimmed.is_empty() || trimmed.starts_with("%%") || trimmed == "---" {
-            continue;
-        }
-        let key = if let Some(rest) = trimmed.strip_prefix('"') {
-            rest.split_once('"')
-                .filter(|(_, tail)| tail.trim_start().starts_with(':'))
-                .map(|(key, _)| key.to_owned())
-        } else if let Some((key, _)) = trimmed.split_once(':') {
-            let key = key
-                .trim()
-                .trim_start_matches("- ")
-                .trim_matches(['"', '\'']);
-            (!key.is_empty() && !key.contains(' ')).then(|| key.to_owned())
-        } else {
-            None
-        };
-        if let Some(key) = key {
-            map.nodes.entry(key).or_insert(line);
-        }
+    let scene = parse_scene(source, map)?;
+    if let Some(FamilyModel::Data(data)) = &scene.model {
+        fill_missing_paths(&data.root, "$", None, &mut map.nodes);
     }
     Some(scene)
 }
 
-fn parse_scene(source: &str) -> Option<Scene> {
+fn fill_missing_paths(
+    value: &DataValue,
+    path: &str,
+    parent: Option<usize>,
+    map: &mut BTreeMap<String, usize>,
+) {
+    let Some(line) = map.get(path).copied().or(parent) else {
+        return;
+    };
+    map.entry(path.to_owned()).or_insert(line);
+    match value {
+        DataValue::Object(entries) => {
+            for (key, child) in entries {
+                let child_path = data_child_path(path, key);
+                fill_missing_paths(child, &child_path, Some(line), map);
+            }
+        }
+        DataValue::Array(items) => {
+            for (index, child) in items.iter().enumerate() {
+                let child_path = data_index_path(path, index);
+                fill_missing_paths(child, &child_path, Some(line), map);
+            }
+        }
+        DataValue::Scalar(_) => {}
+    }
+}
+
+fn parse_scene(source: &str, map: &mut SourceMap) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut start = 0;
@@ -236,7 +245,7 @@ fn parse_scene(source: &str) -> Option<Scene> {
                 );
             }
             let text = body[json_start..json_end].join("\n");
-            let root = parse_json(&text)?;
+            let root = parse_json(&text, header_index + 1 + json_start, &mut map.nodes)?;
             let collapse_depth = metadata
                 .get("collapseDepth")
                 .and_then(|value| value.parse().ok());
@@ -261,7 +270,7 @@ fn parse_scene(source: &str) -> Option<Scene> {
         }
         Notation::Yaml => {
             let mut yaml_lines = Vec::new();
-            for line in &body {
+            for (body_index, line) in body.iter().enumerate() {
                 let trimmed = strip_comment(line).trim();
                 if trimmed.starts_with("%%{") {
                     directives.push(trimmed.to_owned());
@@ -284,12 +293,25 @@ fn parse_scene(source: &str) -> Option<Scene> {
                 }
                 let expanded = line.replace('\t', "  ");
                 let indent = expanded.chars().take_while(|ch| *ch == ' ').count();
-                yaml_lines.push((indent, expanded[indent..].trim_end().to_owned()));
+                yaml_lines.push((
+                    header_index + 1 + body_index,
+                    indent,
+                    expanded[indent..].trim_end().to_owned(),
+                ));
             }
             let mut index = 0;
-            let base = yaml_lines.first()?.0;
+            let base = yaml_lines.first()?.1;
+            let root_line = yaml_lines.first()?.0;
+            map.nodes.entry("$".to_owned()).or_insert(root_line);
             let mut anchors = BTreeMap::new();
-            let root = parse_yaml_block(&yaml_lines, &mut index, base, &mut anchors)?;
+            let root = parse_yaml_block(
+                &yaml_lines,
+                &mut index,
+                base,
+                &mut anchors,
+                "$",
+                &mut map.nodes,
+            )?;
             let collapse_depth = metadata
                 .get("collapseDepth")
                 .and_then(|value| value.parse().ok());
@@ -381,15 +403,19 @@ fn unquote(text: &str) -> String {
 struct JsonParser {
     chars: Vec<char>,
     pos: usize,
+    line: usize,
+    nodes: BTreeMap<String, usize>,
 }
 
 impl JsonParser {
     fn skip_ws(&mut self) {
-        while self
-            .chars
-            .get(self.pos)
-            .is_some_and(|ch| ch.is_whitespace())
-        {
+        while let Some(ch) = self.chars.get(self.pos).copied() {
+            if !ch.is_whitespace() {
+                break;
+            }
+            if ch == '\n' {
+                self.line += 1;
+            }
             self.pos += 1;
         }
     }
@@ -401,6 +427,9 @@ impl JsonParser {
     fn next(&mut self) -> Option<char> {
         let ch = self.peek()?;
         self.pos += 1;
+        if ch == '\n' {
+            self.line += 1;
+        }
         Some(ch)
     }
 
@@ -453,8 +482,10 @@ impl JsonParser {
         }
     }
 
-    fn parse_value(&mut self) -> Option<DataValue> {
+    fn parse_value(&mut self, path: &str) -> Option<DataValue> {
         self.skip_ws();
+        let line = self.line;
+        self.nodes.entry(path.to_owned()).or_insert(line);
         match self.peek()? {
             '{' => {
                 self.pos += 1;
@@ -467,11 +498,13 @@ impl JsonParser {
                 loop {
                     self.skip_ws();
                     let key = self.parse_string()?;
+                    let child_path = data_child_path(path, &key);
+                    self.nodes.entry(child_path.clone()).or_insert(self.line);
                     self.skip_ws();
                     if self.next()? != ':' {
                         return None;
                     }
-                    let value = self.parse_value()?;
+                    let value = self.parse_value(&child_path)?;
                     if let Some(existing) = entries.iter_mut().find(|(name, _)| *name == key) {
                         existing.1 = value;
                     } else {
@@ -495,7 +528,8 @@ impl JsonParser {
                     return Some(DataValue::Array(items));
                 }
                 loop {
-                    items.push(self.parse_value()?);
+                    let item_path = data_index_path(path, items.len());
+                    items.push(self.parse_value(&item_path)?);
                     self.skip_ws();
                     match self.next()? {
                         ',' => continue,
@@ -526,44 +560,63 @@ impl JsonParser {
     }
 }
 
-fn parse_json(text: &str) -> Option<DataValue> {
+fn parse_json(
+    text: &str,
+    start_line: usize,
+    map: &mut BTreeMap<String, usize>,
+) -> Option<DataValue> {
     let mut parser = JsonParser {
         chars: text.chars().collect(),
         pos: 0,
+        line: start_line,
+        nodes: BTreeMap::new(),
     };
-    let value = parser.parse_value()?;
+    let value = parser.parse_value("$")?;
     parser.skip_ws();
-    (parser.pos == parser.chars.len()).then_some(value)
+    if parser.pos != parser.chars.len() {
+        return None;
+    }
+    map.extend(parser.nodes);
+    Some(value)
 }
 
+type YamlLine = (usize, usize, String);
+
 fn parse_yaml_block(
-    lines: &[(usize, String)],
+    lines: &[YamlLine],
     index: &mut usize,
     indent: usize,
     anchors: &mut BTreeMap<String, DataValue>,
+    path: &str,
+    nodes: &mut BTreeMap<String, usize>,
 ) -> Option<DataValue> {
-    let (_, first) = lines.get(*index)?;
+    let (_, _, first) = lines.get(*index)?;
     if is_yaml_complex_key(first) || first.trim_start().starts_with('!') {
         return None;
     }
     if first == "-" || first.starts_with("- ") {
-        parse_yaml_sequence(lines, index, indent, anchors)
+        parse_yaml_sequence(lines, index, indent, anchors, path, nodes)
     } else {
-        parse_yaml_mapping(lines, index, indent, anchors)
+        parse_yaml_mapping(lines, index, indent, anchors, path, nodes)
     }
 }
 
 fn parse_yaml_sequence(
-    lines: &[(usize, String)],
+    lines: &[YamlLine],
     index: &mut usize,
     indent: usize,
     anchors: &mut BTreeMap<String, DataValue>,
+    path: &str,
+    nodes: &mut BTreeMap<String, usize>,
 ) -> Option<DataValue> {
     let mut items = Vec::new();
-    while let Some((line_indent, content)) = lines.get(*index) {
+    while let Some((line_no, line_indent, content)) = lines.get(*index) {
         if *line_indent != indent || (content != "-" && !content.starts_with("- ")) {
             break;
         }
+        let line_no = *line_no;
+        let item_path = data_index_path(path, items.len());
+        nodes.entry(item_path.clone()).or_insert(line_no);
         let rest = content
             .strip_prefix('-')
             .unwrap_or_default()
@@ -573,10 +626,17 @@ fn parse_yaml_sequence(
         if rest.is_empty() {
             if lines
                 .get(*index)
-                .is_some_and(|(next_indent, _)| *next_indent > indent)
+                .is_some_and(|(_, next_indent, _)| *next_indent > indent)
             {
-                let next_indent = lines[*index].0;
-                items.push(parse_yaml_block(lines, index, next_indent, anchors)?);
+                let next_indent = lines[*index].1;
+                items.push(parse_yaml_block(
+                    lines,
+                    index,
+                    next_indent,
+                    anchors,
+                    &item_path,
+                    nodes,
+                )?);
             } else {
                 items.push(DataValue::Scalar(String::new()));
             }
@@ -593,18 +653,29 @@ fn parse_yaml_sequence(
         if let Some((key, value_text)) = split_yaml_entry(&cleaned) {
             let mut entries = Vec::new();
             let mut merges = Vec::new();
-            let value = parse_yaml_value(lines, index, indent, &value_text, anchors)?;
+            let key_path = data_child_path(&item_path, &key);
+            nodes.entry(key_path.clone()).or_insert(line_no);
+            let value = parse_yaml_value(
+                lines,
+                index,
+                indent,
+                &value_text,
+                anchors,
+                &key_path,
+                line_no,
+                nodes,
+            )?;
             if key == "<<" {
                 merges.push(value);
             } else {
                 entries.push((key, value));
             }
-            if lines.get(*index).is_some_and(|(next_indent, next)| {
+            if lines.get(*index).is_some_and(|(_, next_indent, next)| {
                 *next_indent > indent && !next.trim_start().starts_with('-')
             }) {
-                let child_indent = lines[*index].0;
+                let child_indent = lines[*index].1;
                 if let DataValue::Object(more) =
-                    parse_yaml_mapping(lines, index, child_indent, anchors)?
+                    parse_yaml_mapping(lines, index, child_indent, anchors, &item_path, nodes)?
                 {
                     entries.extend(more);
                 }
@@ -612,21 +683,25 @@ fn parse_yaml_sequence(
             apply_yaml_merges(&mut entries, merges)?;
             items.push(DataValue::Object(entries));
         } else {
-            items.push(parse_yaml_value(lines, index, indent, &cleaned, anchors)?);
+            items.push(parse_yaml_value(
+                lines, index, indent, &cleaned, anchors, &item_path, line_no, nodes,
+            )?);
         }
     }
     Some(DataValue::Array(items))
 }
 
 fn parse_yaml_mapping(
-    lines: &[(usize, String)],
+    lines: &[YamlLine],
     index: &mut usize,
     indent: usize,
     anchors: &mut BTreeMap<String, DataValue>,
+    path: &str,
+    nodes: &mut BTreeMap<String, usize>,
 ) -> Option<DataValue> {
     let mut entries = Vec::new();
     let mut merges = Vec::new();
-    while let Some((line_indent, content)) = lines.get(*index) {
+    while let Some((line_no, line_indent, content)) = lines.get(*index) {
         if *line_indent != indent {
             break;
         }
@@ -637,9 +712,21 @@ fn parse_yaml_mapping(
         if is_yaml_complex_key(content) || content.starts_with('!') {
             return None;
         }
+        let line_no = *line_no;
         let (key, value_text) = split_yaml_entry(content)?;
         *index += 1;
-        let value = parse_yaml_value(lines, index, indent, &value_text, anchors)?;
+        let key_path = data_child_path(path, &key);
+        nodes.entry(key_path.clone()).or_insert(line_no);
+        let value = parse_yaml_value(
+            lines,
+            index,
+            indent,
+            &value_text,
+            anchors,
+            &key_path,
+            line_no,
+            nodes,
+        )?;
         if key == "<<" {
             merges.push(value);
         } else {
@@ -694,20 +781,20 @@ fn block_scalar_style(text: &str) -> Option<char> {
 }
 
 fn parse_yaml_block_scalar(
-    lines: &[(usize, String)],
+    lines: &[YamlLine],
     index: &mut usize,
     parent_indent: usize,
     style: char,
 ) -> DataValue {
     let Some(base) = lines
         .get(*index)
-        .filter(|(line_indent, _)| *line_indent > parent_indent)
-        .map(|(line_indent, _)| *line_indent)
+        .filter(|(_, line_indent, _)| *line_indent > parent_indent)
+        .map(|(_, line_indent, _)| *line_indent)
     else {
         return DataValue::Scalar(String::new());
     };
     let mut parts = Vec::new();
-    while let Some((line_indent, content)) = lines.get(*index) {
+    while let Some((_, line_indent, content)) = lines.get(*index) {
         if *line_indent < base {
             break;
         }
@@ -737,12 +824,16 @@ fn parse_yaml_block_scalar(
     DataValue::Scalar(text)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn parse_yaml_value(
-    lines: &[(usize, String)],
+    lines: &[YamlLine],
     index: &mut usize,
     parent_indent: usize,
     value_text: &str,
     anchors: &mut BTreeMap<String, DataValue>,
+    path: &str,
+    line_no: usize,
+    nodes: &mut BTreeMap<String, usize>,
 ) -> Option<DataValue> {
     let mut text = value_text.trim();
     let mut anchor = None;
@@ -779,15 +870,15 @@ fn parse_yaml_value(
     } else if text.is_empty() {
         if lines
             .get(*index)
-            .is_some_and(|(next_indent, _)| *next_indent > parent_indent)
+            .is_some_and(|(_, next_indent, _)| *next_indent > parent_indent)
         {
-            let next_indent = lines[*index].0;
-            parse_yaml_block(lines, index, next_indent, anchors)?
+            let next_indent = lines[*index].1;
+            parse_yaml_block(lines, index, next_indent, anchors, path, nodes)?
         } else {
             DataValue::Object(Vec::new())
         }
     } else {
-        parse_yaml_inline(text, anchors)?
+        parse_yaml_inline(text, anchors, path, line_no, nodes)?
     };
     if let Some(name) = anchor {
         anchors.insert(name, value.clone());
@@ -826,7 +917,13 @@ fn split_yaml_entry(text: &str) -> Option<(String, String)> {
     None
 }
 
-fn parse_yaml_inline(text: &str, anchors: &mut BTreeMap<String, DataValue>) -> Option<DataValue> {
+fn parse_yaml_inline(
+    text: &str,
+    anchors: &mut BTreeMap<String, DataValue>,
+    path: &str,
+    line_no: usize,
+    nodes: &mut BTreeMap<String, usize>,
+) -> Option<DataValue> {
     let mut text = text.trim();
     let mut anchor = None;
     if let Some(rest) = text.strip_prefix('&') {
@@ -862,7 +959,11 @@ fn parse_yaml_inline(text: &str, anchors: &mut BTreeMap<String, DataValue>) -> O
         let mut items = Vec::new();
         for part in split_top(inner) {
             if !part.trim().is_empty() {
-                items.push(parse_yaml_inline(part, anchors)?);
+                let item_path = data_index_path(path, items.len());
+                nodes.entry(item_path.clone()).or_insert(line_no);
+                items.push(parse_yaml_inline(
+                    part, anchors, &item_path, line_no, nodes,
+                )?);
             }
         }
         DataValue::Array(items)
@@ -878,7 +979,12 @@ fn parse_yaml_inline(text: &str, anchors: &mut BTreeMap<String, DataValue>) -> O
                 return None;
             }
             let (key, value) = split_yaml_entry(part)?;
-            entries.push((key, parse_yaml_inline(&value, anchors)?));
+            let key_path = data_child_path(path, &key);
+            nodes.entry(key_path.clone()).or_insert(line_no);
+            entries.push((
+                key,
+                parse_yaml_inline(&value, anchors, &key_path, line_no, nodes)?,
+            ));
         }
         DataValue::Object(entries)
     } else {
