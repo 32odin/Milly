@@ -25,6 +25,7 @@ use milly_api::{
     Slot, Stroke, TabId, TabNeeds, TabRenderRequest, TabSpec, TaskEntry, TextSpan, View, ViewBody,
     ViewId,
 };
+use mlua::chunk::ChunkMode;
 use mlua::{Function, HookTriggers, Lua, RegistryKey, Table, Value, VmState};
 
 /// A pack may take this long to initialise.
@@ -35,6 +36,15 @@ const COMMAND_BUDGET: Duration = Duration::from_millis(150);
 const INSTRUCTION_STEP: u32 = 100_000;
 /// Per-pack Lua heap cap; a failure to install it is an activation error.
 const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
+/// Lua does not verify bytecode, and a crafted chunk corrupts the process
+/// memory. Packs compile source text only.
+const TEXT_ONLY: &str = r#"
+local compile = load
+function load(chunk, name, _, ...)
+  return compile(chunk, name, "t", ...)
+end
+string.dump = nil
+"#;
 
 /// A loaded `.milly/plugins/<id>` pack.
 pub struct LuaPlugin {
@@ -376,9 +386,11 @@ impl LuaPlugin {
         for name in ["dofile", "loadfile", "require", "package", "os", "io", "debug"] {
             lua.globals().set(name, Value::Nil).map_err(script)?;
         }
+        lua.load(TEXT_ONLY).exec().map_err(script)?;
 
         with_budget(&budget, ACTIVATION_BUDGET, || {
             lua.load(&source)
+                .set_mode(ChunkMode::Text)
                 .set_name(entry)
                 .exec()
                 .map_err(script)
@@ -2441,6 +2453,26 @@ mod tests {
         assert_eq!(opened.tab, Some(TabId::from("today")));
         let opened = host.run("today.open_table").unwrap().unwrap();
         assert_eq!(opened.tab, Some(TabId::from("today")));
+    }
+
+    #[test]
+    fn a_script_compiles_text_but_not_bytecode() {
+        let directory = pack(
+            r#"
+            assert(string.dump == nil and ("").dump == nil, "dump must be nil")
+            assert(load("return 1 + 1")() == 2)
+            assert(load("return x", "named", "t", { x = 3 })() == 3)
+            assert(load("return x", "named", "t", nil) ~= nil)
+            for _, mode in ipairs({ "b", "bt", "t" }) do
+              local chunk, reason = load("\27Lua", "named", mode)
+              assert(chunk == nil and reason:find("binary chunk"), reason)
+            end
+            local parts = { "\27Lua" }
+            local chunk, reason = load(function() return table.remove(parts) end)
+            assert(chunk == nil and reason:find("binary chunk"), reason)
+            "#,
+        );
+        LuaPlugin::load(directory.path()).unwrap();
     }
 
     #[test]
