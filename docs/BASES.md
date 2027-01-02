@@ -129,7 +129,9 @@ Formulas and filters share one expression language:
   narrow compact screens do not force the host to shrink the whole scene.
   The `Table` / `List` switcher pill height follows the measured label line
   and centers its text vertically.
-- Table group headings use the `accent` token and span all columns; summary
+- Table group headings use the `accent` token and span all columns; a plain
+  property group shows `property: value (count)`, while a `formula.*` group
+  omits the internal formula key and shows `value (count)`. Summary
   rows are rendered at the bottom of each group (or at the bottom of an
   ungrouped table) with labels such as `Sum: 15`, `Avg: 4`, `Min: 3`,
   `Max: 5`, `Count: 3`. `count` counts non-empty values; numeric summaries use

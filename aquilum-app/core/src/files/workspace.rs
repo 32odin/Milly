@@ -4,7 +4,7 @@ use super::models::{FileItem, FileItemType};
 use crate::search::paths::is_hidden_name;
 use crate::text::collate;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const DOCUMENT_EXTENSIONS: &[&str] = &["pdf", "epub", "mobi", "azw3", "azw", "prc", "fb2", "txt"];
 /// Vault files rendered by built-in plugins as interactive preview tabs.
@@ -81,4 +81,24 @@ pub fn read_directory_impl(path: &Path) -> Result<Vec<FileItem>, FileCommandErro
 
 pub fn by_name(item: &FileItem) -> (bool, collate::Key) {
     (item.item_type == FileItemType::File, collate::key(&item.name))
+}
+
+/// Every file visible in the vault tree, recursively: notes, media, documents
+/// and plugin-rendered `.base`/`.canvas` files. Hidden folders stay skipped.
+pub fn visible_files(root: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        let Ok(items) = read_directory_impl(&dir) else {
+            continue;
+        };
+        for item in items {
+            let path = PathBuf::from(item.id);
+            match item.item_type {
+                FileItemType::Folder => pending.push(path),
+                FileItemType::File => files.push(path),
+            }
+        }
+    }
+    files
 }

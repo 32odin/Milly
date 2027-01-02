@@ -10,6 +10,17 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Polish vault navigation, lock files and Base group headings (03.01.2027):**
+  formula groups in Bases now render as `value (count)` without leaking the
+  internal `formula.*` key (table and list); Goto Anything lists every visible
+  vault file through `visible_files`, matching the tree; write locks are
+  hashed into 256 bounded shards and fall back to a hidden `.milly-write-locks`
+  folder beside the target when `TEMP` is unavailable; plugin file save errors
+  use the localized `error.saveFailedFile` message; the stale Mermaid note
+  wording in `vault_test/00 Начало.md` is fixed and `Карта системы.canvas` is
+  re-laid out in a compact readable grid. Tests: `milly-plugin-bases` 44,
+  `files::write_lock` 3, `workspace_filters_and_sorts_entries`,
+  `goto_anything_lists_viewable_vault_files`, i18n localized error key.
 - [x] **Complete the visible vault file whitelist (03.01.2027):** the file tree
   now recognizes the `.markdown` alias as a note (displayed without the
   extension) and lists the book formats `azw`/`prc` alongside `pdf`, `epub`,

@@ -22,6 +22,7 @@ mod tests {
         let _lock = locked("en");
         let keys = [
             "error.writeFailed",
+            "error.saveFailedFile",
             "error.readInterrupted",
             "error.dataDirMissing",
             "error.eventLoopFailed",

@@ -1,11 +1,13 @@
 //! Cross-process write locks for conditional file replacement.
 //!
-//! Every conditional write takes a per-path sidecar lock in the temporary
+//! Every conditional write takes a sharded sidecar lock in the temporary
 //! directory and, when the target exists, an exclusive OS lock on the target
-//! file itself. The sidecar serializes all Milly writers even though the
-//! atomic commit replaces the target inode, while the target lock lets
-//! cooperative editors observe the same lock and blocks in-place writes on
-//! platforms with mandatory locks (Windows).
+//! file itself. The sidecar serializes Milly writers that hash to the same
+//! shard even though the atomic commit replaces the target inode, while the
+//! target lock lets cooperative editors observe the same lock and blocks
+//! in-place writes on platforms with mandatory locks (Windows). When the
+//! system temporary directory is inaccessible, the sidecar directory falls
+//! back to a hidden folder beside the target file.
 
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, ErrorKind, Read};
@@ -72,9 +74,33 @@ fn lock_with_timeout(file: &File) -> io::Result<()> {
     }
 }
 
+/// A bounded set of sidecar lock files (256 shards) keeps the temporary lock
+/// directory from accumulating one file per path ever written.
+const LOCK_SHARDS: usize = 256;
+
+fn lock_directory(path: &Path) -> io::Result<PathBuf> {
+    let primary = std::env::temp_dir().join("milly-write-locks");
+    lock_directory_with(path, &primary)
+}
+
+fn lock_directory_with(path: &Path, primary: &Path) -> io::Result<PathBuf> {
+    match fs::create_dir_all(primary) {
+        Ok(()) => Ok(primary.to_path_buf()),
+        Err(primary_error) => {
+            let Some(parent) = path.parent() else {
+                return Err(primary_error);
+            };
+            let fallback = parent.join(".milly-write-locks");
+            match fs::create_dir_all(&fallback) {
+                Ok(()) => Ok(fallback),
+                Err(_) => Err(primary_error),
+            }
+        }
+    }
+}
+
 fn sidecar_path(path: &Path) -> io::Result<PathBuf> {
-    let directory = std::env::temp_dir().join("milly-write-locks");
-    fs::create_dir_all(&directory)?;
+    let directory = lock_directory(path)?;
     let canonical = fs::canonicalize(path).unwrap_or_else(|_| {
         let parent = path
             .parent()
@@ -87,16 +113,42 @@ fn sidecar_path(path: &Path) -> io::Result<PathBuf> {
     #[cfg(not(windows))]
     let key = canonical.to_string_lossy().into_owned();
     let hash = blake3::hash(key.as_bytes()).to_hex().to_string();
-    Ok(directory.join(format!("{hash}.lock")))
+    let shard = u8::from_str_radix(&hash[..2], 16).unwrap_or(0) as usize % LOCK_SHARDS;
+    Ok(directory.join(format!("{shard:02x}.lock")))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::WriteLock;
+    use super::{LOCK_SHARDS, WriteLock, lock_directory_with, sidecar_path};
+    use std::collections::HashSet;
     use std::fs;
     use std::sync::mpsc;
     use std::thread;
     use std::time::Duration;
+
+    #[test]
+    fn sidecar_locks_use_a_bounded_set_of_shards() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut names = HashSet::new();
+        for index in 0..2000 {
+            let target = directory.path().join(format!("note-{index}.md"));
+            let sidecar = sidecar_path(&target).unwrap();
+            names.insert(sidecar.file_name().unwrap().to_os_string());
+        }
+        assert!(!names.is_empty() && names.len() <= LOCK_SHARDS, "{names:?}");
+    }
+
+    #[test]
+    fn an_unavailable_temp_directory_falls_back_next_to_the_target() {
+        let directory = tempfile::tempdir().unwrap();
+        let blocker = directory.path().join("not-a-directory");
+        fs::write(&blocker, "x").unwrap();
+        let target = directory.path().join("vault").join("note.md");
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        let fallback = lock_directory_with(&target, &blocker).unwrap();
+        assert_eq!(fallback, target.parent().unwrap().join(".milly-write-locks"));
+        assert!(fallback.is_dir());
+    }
 
     #[test]
     fn a_second_writer_waits_for_the_lock() {

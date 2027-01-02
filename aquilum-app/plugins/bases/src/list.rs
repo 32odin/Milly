@@ -3,7 +3,7 @@
 use milly_api::{Brush, HitRegion, Point, Rect, RenderRequest, Scene, SceneItem, Stroke, TextSpan};
 
 use super::base::Base;
-use super::table::{cell, ellipsize, header, push_clipped};
+use super::table::{cell, ellipsize, group_heading, header, push_clipped};
 
 pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let rows = base.rows(request.notes());
@@ -28,12 +28,7 @@ pub(crate) fn list(base: &Base, request: &RenderRequest<'_>) -> Scene {
     let groups = base.group_indices(&rows);
     for (label, indices) in &groups {
         if let Some(group_by) = &base.group_by {
-            let heading = format!(
-                "{}: {} ({})",
-                header(&group_by.property),
-                label,
-                indices.len()
-            );
+            let heading = group_heading(&group_by.property, label, indices.len());
             let heading = ellipsize(request.measure(), &heading, title_size, width);
             if !heading.is_empty() {
                 scene.push(SceneItem::Text {

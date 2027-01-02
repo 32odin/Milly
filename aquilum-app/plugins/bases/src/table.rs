@@ -234,12 +234,7 @@ fn layout_rows(base: &Base, rows: &[&NoteEntry], columns: &[String]) -> Vec<Layo
     for (label, indices) in groups {
         if grouped {
             let label = match &base.group_by {
-                Some(group_by) => format!(
-                    "{}: {} ({})",
-                    header(&group_by.property),
-                    label,
-                    indices.len()
-                ),
+                Some(group_by) => group_heading(&group_by.property, &label, indices.len()),
                 None => format!("{label} ({})", indices.len()),
             };
             layout.push(LayoutRow::Group { label });
@@ -436,6 +431,16 @@ fn notice(request: &RenderRequest<'_>, message: &str, hint: &str) -> Scene {
         brush: Brush::Token("text-muted".into()),
     });
     scene
+}
+
+/// Group headings show the property name for plain note fields, but a formula
+/// name is an implementation detail; formula groups show only their value.
+pub(crate) fn group_heading(property: &str, label: &str, count: usize) -> String {
+    if property.to_ascii_lowercase().starts_with("formula.") {
+        format!("{label} ({count})")
+    } else {
+        format!("{}: {label} ({count})", header(property))
+    }
 }
 
 pub(crate) fn header(column: &str) -> String {
@@ -669,6 +674,25 @@ mod tests {
             .position(|text| text == "status: done (2)")
             .unwrap();
         assert!(active < done, "ascending group order");
+    }
+
+    #[test]
+    fn formula_groups_show_their_value_without_the_formula_key() {
+        let notes = vec![
+            note("a", vec![("status", FieldValue::Text("done".into()))]),
+            note("b", vec![("status", FieldValue::Text("active".into()))]),
+        ];
+        let body = "formulas:\n  bucket: 'if(status == \"done\", \"Готово\", \"В работе\")'\nviews:\n  - type: table\n    order: [file.name, formula.bucket]\n    groupBy: formula.bucket\n";
+        let base = Base::parse(body).unwrap();
+        let request = request(body, &notes);
+        let scene = table(&base, &request);
+        let texts = texts(&scene);
+        assert!(texts.iter().any(|text| text == "Готово (1)"), "{texts:?}");
+        assert!(texts.iter().any(|text| text == "В работе (1)"), "{texts:?}");
+        assert!(
+            !texts.iter().any(|text| text.contains("bucket:")),
+            "formula key must not leak into the group heading: {texts:?}"
+        );
     }
 
     fn text_bounds(item: &SceneItem) -> Option<(Point, f64, f64)> {

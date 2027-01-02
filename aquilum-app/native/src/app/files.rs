@@ -7,7 +7,8 @@ use masonry::core::keyboard::{Key, Modifiers};
 use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId};
 use masonry::widgets::Flex;
 
-use aquilum_core::search::paths::{markdown_files, slash_path};
+use aquilum_core::files::workspace::visible_files;
+use aquilum_core::search::paths::slash_path;
 
 use super::search::{
     CardPick, LookupKind, card_pick, finish_lookup_body, lookup_field_action, lookup_shell,
@@ -155,7 +156,8 @@ impl App {
         let Some(root) = self.note_scope() else {
             return Vec::new();
         };
-        let mut files: Vec<(PathBuf, String)> = markdown_files(&root)
+        let mut files: Vec<(PathBuf, String)> = visible_files(&root)
+            .into_iter()
             .filter_map(|path| {
                 path.strip_prefix(&root)
                     .ok()

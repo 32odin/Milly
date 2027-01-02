@@ -517,7 +517,9 @@ widgets.
   to Markdown notes and attachments) and likewise open as embedded
   editor-area preview tabs, so the sidebar and tab strip never disappear and
   the next vault file can be selected immediately; disabling the owning
-  plugin closes its preview tab. Escape/Back closes the active preview tab, and
+  plugin closes its preview tab. Goto Anything lists every visible vault file
+  (Markdown notes, attachments, `.base` and `.canvas`) so quick open matches
+  the file tree. Escape/Back closes the active preview tab, and
   preview tabs follow renames, close on deletion and can be reopened. Non-media
   files still open with the OS handler. Middle-clicking a note or preview in
   the tree, search card or DocumentItem opens it in a new tab; double clicking

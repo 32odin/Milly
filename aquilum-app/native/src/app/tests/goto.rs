@@ -96,6 +96,30 @@ fn goto_marks_notes_that_already_have_an_open_tab() {
 }
 
 #[test]
+fn goto_anything_lists_viewable_vault_files() {
+    let mut h = Harness::new();
+    let base = h.vault.path().join("Projects.base");
+    let canvas = h.vault.path().join("Board.canvas");
+    let guide = h.write_note("Guide.markdown", "# Guide\n");
+    std::fs::write(&base, "views:\n  - type: table\n").unwrap();
+    std::fs::write(
+        &canvas,
+        r#"{"nodes":[{"id":"a","type":"text","x":0,"y":0,"width":100,"height":50,"text":"Milly"}],"edges":[]}"#,
+    )
+    .unwrap();
+
+    open(&mut h);
+
+    let Some(Popup::Files(state)) = &h.app.popup else {
+        panic!("Goto Anything did not open");
+    };
+    let paths = state.result_paths();
+    assert!(paths.iter().any(|path| path == &base), "base is listed: {paths:?}");
+    assert!(paths.iter().any(|path| path == &canvas), "canvas is listed: {paths:?}");
+    assert!(paths.iter().any(|path| path == &guide), ".markdown note is listed: {paths:?}");
+}
+
+#[test]
 fn typing_narrows_the_file_list() {
     let mut h = Harness::new();
     std::fs::create_dir_all(h.vault.path().join("Папка")).unwrap();

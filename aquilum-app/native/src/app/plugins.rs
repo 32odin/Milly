@@ -562,7 +562,12 @@ impl App {
         ) {
             Ok(_) => true,
             Err(error) => {
-                self.notify_error(root, format!("{}: {error}", file.display()));
+                let name = file.display().to_string();
+                let reason = error.to_string();
+                self.notify_error(
+                    root,
+                    crate::i18n::t_with("error.saveFailedFile", &[("name", name.as_str()), ("error", reason.as_str())]),
+                );
                 false
             }
         }
