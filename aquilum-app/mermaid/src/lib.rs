@@ -1756,7 +1756,7 @@ fn parse_tree_view(source: &str) -> Option<Scene> {
     parse_tree_view_map(source, None)
 }
 
-fn parse_tree_view_map(source: &str, mut source_map: Option<&mut SourceMap>) -> Option<Scene> {
+fn parse_tree_view_map(source: &str, source_map: Option<&mut SourceMap>) -> Option<Scene> {
     let lines: Vec<&str> = source.lines().collect();
     let mut metadata = BTreeMap::new();
     let mut config = TreeConfig::default();
