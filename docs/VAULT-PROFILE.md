@@ -32,6 +32,9 @@ safe_mode = true
   reinstalling packs.
 - Grants travel with the vault: opening a configured safe-mode vault on
   another device activates its packs immediately.
+- The profile cannot make this device trust the vault: packs and plugins with
+  the `git` permission wait for the answer stored in the app data directory
+  (ADR-0024, "Trust in a vault").
 - A catalog preset preserves the current `safe_mode`/grants and cannot
   silently enable a third-party pack.
 - The profile is reloaded live when the file changes; plugins cannot write

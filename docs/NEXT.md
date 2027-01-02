@@ -10,6 +10,10 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Trust in a vault (02.01.2027):** packs from a vault and plugins with the
+  `git` permission run only after the user trusts the vault on this device
+  (ADR-0024). Tests: `app::tests::vault_trust`, `vault_trust` in
+  `milly-plugin-system`.
 - [x] **Settings compact header and plugin gear sidebar cursor (02.01.2027):**
   the wide Settings header is split along the two panes and uses compact 4px
   vertical padding (40px tall on desktop): the sidebar header carries

@@ -30,6 +30,20 @@ fn secret_draft(root: &RenderRoot, dialog: &SettingsDialog, matches: impl Fn(&Se
 }
 
 impl App {
+    /// Trust the open vault and turn on the plugin the user asked for. Dangerous
+    /// permissions of a safe-mode pack still need their own confirmation.
+    pub(in crate::app) fn trust_and_enable(&mut self, plugin: &str) -> Effect {
+        let Some(vault) = self.workspace.root.folder().map(Path::to_path_buf) else { return Effect::None };
+        self.answer_vault_trust(&vault, true);
+        self.install_plugins();
+        if let Some(index) = self.installed_plugins.iter().position(|info| info.id == plugin && !info.enabled)
+            && self.pending_enable_permissions(index).is_none()
+        {
+            self.apply(Setter::PluginEnabled(index), Value::Bool(true));
+        }
+        Effect::Everything
+    }
+
     pub(super) fn press(&mut self, root: &mut RenderRoot, dialog: &mut SettingsDialog, action: Action) -> Effect {
         let core = &self.workspace.core;
         let workspace = self.tree.root().map(Path::to_path_buf);

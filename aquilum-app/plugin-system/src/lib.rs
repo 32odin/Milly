@@ -17,6 +17,7 @@ pub mod plugin_settings;
 pub mod plugin_update;
 pub mod vault_profile;
 pub mod vault_toml;
+pub mod vault_trust;
 
 /// Folder inside a vault that holds portable Milly configuration and packs.
 pub const VAULT_FOLDER: &str = ".milly";

@@ -157,6 +157,7 @@ impl App {
 
     pub(in crate::app) fn create_vault(&self) {
         let name = t("workspaces.newName");
+        let data_dir = self.workspace.data_dir.clone();
         self.pick_folder(crate::system::vaults_home(), move |parent| {
             Picked::NewVault(
                 file_ops::create_folder(&parent, &name, 1)
@@ -165,6 +166,10 @@ impl App {
                         // their profile/default legacy behaviour.
                         if let Err(error) = crate::vault_profile::VaultProfile::for_new_vault().save(&path) {
                             report!("профиль нового vault не сохранён: {error}");
+                        }
+                        // The folder was created empty on this device.
+                        if let Err(error) = milly_plugin_system::vault_trust::remember(&data_dir, &path, true) {
+                            report!("доверие к новой базе не сохранено: {error}");
                         }
                         path
                     })

@@ -54,6 +54,9 @@ pub struct PluginInfo {
     pub permissions: milly_api::Permissions,
     /// Dangerous permissions still waiting for an explicit grant in safe mode.
     pub missing_permissions: Vec<String>,
+    /// The profile turns the plugin on, but this device has not been told to
+    /// trust the vault, so it does not run.
+    pub awaiting_trust: bool,
     /// Optional `repo`/`homepage` value from a pack manifest.
     pub repository: Option<String>,
     /// Previous cached version, when rollback is possible.
@@ -74,6 +77,7 @@ impl PluginInfo {
             enabled,
             permissions: milly_api::Permissions::default(),
             missing_permissions: Vec::new(),
+            awaiting_trust: false,
             repository: None,
             cached_version: None,
             github: None,
@@ -99,6 +103,19 @@ impl PluginInfo {
             .collect();
     }
 
+    /// Whether running this plugin means running commands the vault brought.
+    pub fn runs_vault_code(&self) -> bool {
+        runs_vault_code(self.source, &self.permissions)
+    }
+
+    /// Keep an enabled plugin inactive until the vault is trusted.
+    fn apply_trust(&mut self, trusted: bool) {
+        if self.enabled && !trusted && self.runs_vault_code() {
+            self.enabled = false;
+            self.awaiting_trust = true;
+        }
+    }
+
     fn failed(id: impl Into<String>, name: impl Into<String>, source: PluginSource, error: String) -> Self {
         let mut info = PluginInfo::new(id, name, String::new(), source, false);
         info.error = Some(error);
@@ -113,6 +130,12 @@ impl PluginInfo {
         }
         self.enabled = false;
     }
+}
+
+/// A plugin runs code the vault brought when the pack lies in the vault, or when
+/// it uses git, which executes commands from the vault's `.git/config`.
+fn runs_vault_code(source: PluginSource, permissions: &milly_api::Permissions) -> bool {
+    permissions.git || !matches!(source, PluginSource::BuiltIn | PluginSource::Dev)
 }
 
 struct VaultPack {
@@ -189,10 +212,15 @@ fn plugin_infos(
     profile: &Plugins,
     lock: &PluginLock,
     builtins: &[Manifest],
+    trusted: bool,
 ) -> Vec<PluginInfo> {
     let mut infos = builtins
         .iter()
-        .map(|manifest| PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id)))
+        .map(|manifest| {
+            let mut info = PluginInfo::from_manifest(manifest, PluginSource::BuiltIn, profile.allows(&manifest.id));
+            info.apply_trust(trusted);
+            info
+        })
         .collect::<Vec<_>>();
     let mut dev_ids: Vec<String> = Vec::new();
     if let Some(folder) = dev_folder {
@@ -205,6 +233,7 @@ fn plugin_infos(
                         profile.allows(&manifest.id) && pack.error.is_none(),
                     );
                     info.apply_policy(profile, manifest);
+                    info.apply_trust(trusted);
                     info
                 }
                 None => PluginInfo::new(
@@ -242,6 +271,7 @@ fn plugin_infos(
                     profile.allows(&manifest.id) && pack.error.is_none(),
                 );
                 info.apply_policy(profile, manifest);
+                info.apply_trust(trusted);
                 if let Some(entry) = lock.plugin.iter().find(|entry| entry.id == manifest.id) {
                     match entry.source {
                         LockSource::Server => info.source = PluginSource::Server,
@@ -294,15 +324,18 @@ fn register_vault_plugins(
     scope: &Path,
     profile: &Plugins,
     skip_ids: &[String],
+    trusted: bool,
 ) -> Vec<(String, String)> {
-    register_packs(registry, vault_packs(scope), profile, skip_ids)
+    register_packs(registry, vault_packs(scope), PluginSource::VaultPack, profile, skip_ids, trusted)
 }
 
 fn register_packs(
     registry: &mut milly_kernel::PluginRegistry,
     packs: Vec<VaultPack>,
+    source: PluginSource,
     profile: &Plugins,
     skip_ids: &[String],
+    trusted: bool,
 ) -> Vec<(String, String)> {
     let mut errors = Vec::new();
     for pack in packs {
@@ -328,7 +361,7 @@ fn register_packs(
             errors.push((folder, error));
             continue;
         }
-        if !profile.allows(&manifest.id) {
+        if !profile.allows(&manifest.id) || !trusted && runs_vault_code(source, &manifest.permissions) {
             continue;
         }
         if crate::plugin_policy::blocked_by_safe_mode(profile, &manifest.id, &manifest.permissions) {
@@ -367,6 +400,8 @@ pub struct RuntimeConfig<'a> {
     pub vault_scope: Option<&'a Path>,
     pub fallback_scope: PathBuf,
     pub profile: &'a Plugins,
+    /// Whether this device trusts the vault to run its own code and git.
+    pub trusted: bool,
     pub secrets: &'a BTreeMap<String, String>,
     pub dev_folder: Option<&'a Path>,
     pub builtins: Vec<Manifest>,
@@ -385,6 +420,7 @@ pub fn build_runtime(
         vault_scope,
         fallback_scope,
         profile,
+        trusted,
         secrets,
         dev_folder,
         builtins,
@@ -397,9 +433,13 @@ pub fn build_runtime(
     host.set_text_measure(text_measure);
     host.replace_secrets(secrets.clone());
     let mut registry = milly_kernel::PluginRegistry::new();
-    register_builtins(&mut registry, profile);
     let (lock, lock_error) = PluginLock::load(vault_scope);
-    let mut infos = plugin_infos(vault_scope, dev_folder, profile, &lock, &builtins);
+    let mut infos = plugin_infos(vault_scope, dev_folder, profile, &lock, &builtins, trusted);
+    let mut builtin_profile = profile.clone();
+    builtin_profile
+        .disabled
+        .extend(infos.iter().filter(|info| info.awaiting_trust).map(|info| info.id.clone()));
+    register_builtins(&mut registry, &builtin_profile);
     let dev_ids: Vec<String> = infos
         .iter()
         .filter(|info| info.source == PluginSource::Dev)
@@ -408,13 +448,13 @@ pub fn build_runtime(
     if let Some(folder) = dev_folder {
         apply_errors(
             &mut infos,
-            register_packs(&mut registry, dev_packs(folder), profile, &[]),
+            register_packs(&mut registry, dev_packs(folder), PluginSource::Dev, profile, &[], trusted),
         );
     }
     if let Some(scope) = vault_scope {
         apply_errors(
             &mut infos,
-            register_vault_plugins(&mut registry, scope, profile, &dev_ids),
+            register_vault_plugins(&mut registry, scope, profile, &dev_ids, trusted),
         );
     }
 
@@ -452,6 +492,10 @@ pub fn build_runtime(
     let journal = crate::plugin_journal::PluginJournal::open(&journal_dir);
     for info in &infos {
         if info.source == PluginSource::BuiltIn || !profile.allows(&info.id) {
+            continue;
+        }
+        if info.awaiting_trust {
+            findings.push(format!("Плагин {} не запущен: база не отмечена как доверенная", info.id));
             continue;
         }
         if !info.missing_permissions.is_empty() {

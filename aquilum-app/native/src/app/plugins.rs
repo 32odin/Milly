@@ -61,6 +61,7 @@ impl App {
     /// different plugins and themes. Rebuilding instead of deactivating keeps
     /// subscriptions, views and commands from leaking between vaults.
     pub(in crate::app) fn install_plugins(&mut self) {
+        self.vault_trusted = self.vault_is_trusted();
         let secrets = self.secrets.values();
         let dev_folder = self
             .workspace
@@ -77,6 +78,7 @@ impl App {
             self.workspace.root.folder(),
             self.workspace.data_dir.clone(),
             &self.vault_profile.plugins,
+            self.vault_trusted,
             &secrets,
             dev_path.as_deref(),
         );
@@ -244,6 +246,7 @@ impl App {
         self.install_plugins();
         self.replace_root(root);
         self.refresh_section(root, crate::ui::settings::schema::Section::Plugins);
+        self.present_vault_trust(root);
     }
 
     /// Reload saved plugin settings when `.milly/plugin-settings.json` changed
@@ -334,7 +337,7 @@ impl App {
         if let Some(error) = theme_error {
             report!("Тема vault не загружена: {error}");
         }
-        if profile == self.vault_profile && theme == self.vault_theme && snippets == self.vault_snippets {
+        if self.vault_trusted == self.vault_is_trusted() && profile == self.vault_profile && theme == self.vault_theme && snippets == self.vault_snippets {
             return;
         }
         self.vault_profile = profile;
@@ -342,6 +345,7 @@ impl App {
         self.vault_snippets = snippets;
         self.install_plugins();
         self.replace_root(root);
+        self.refresh_section(root, crate::ui::settings::schema::Section::Plugins);
     }
 
     /// Active plugin command specs with the current note context installed

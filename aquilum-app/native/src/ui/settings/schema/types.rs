@@ -289,6 +289,7 @@ pub enum ConfirmKind {
     McpConfirmation(crate::ui::dialog::McpReview),
     PluginPermissions { index: usize, enable: bool },
     CatalogInstallConfirm { id: String },
+    TrustVault { plugin: String },
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -154,6 +154,9 @@ impl App {
                             effect = Effect::Content;
                         }
                     }
+                    crate::ui::settings::schema::ConfirmKind::TrustVault { plugin } => {
+                        effect = self.trust_and_enable(&plugin);
+                    }
                     crate::ui::settings::schema::ConfirmKind::CatalogInstallConfirm { .. } => {}
                     crate::ui::settings::schema::ConfirmKind::McpConfirmation(_) => {}
                 },
@@ -343,6 +346,16 @@ impl App {
                 }
                 _ => {}
             }
+        }
+
+        if let Some(crate::ui::settings::controls::Changed::Bool(true)) = action.downcast_ref::<crate::ui::settings::controls::Changed>()
+            && let Some(Binding::Switch(crate::ui::settings::schema::Setter::PluginEnabled(index))) = dialog.bindings.get(&id)
+            && let Some(confirm) = self.ask_plugin_trust(root, *index)
+        {
+            let plugin = self.installed_plugins[*index].id.clone();
+            dialog.confirm = Some((confirm, ConfirmKind::TrustVault { plugin }));
+            self.popup = Some(Popup::Settings { dialog, menu });
+            return Outcome::default();
         }
 
         if let Some(crate::ui::settings::controls::Changed::Bool(true)) = action.downcast_ref::<crate::ui::settings::controls::Changed>()

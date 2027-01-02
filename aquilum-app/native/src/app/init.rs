@@ -100,6 +100,7 @@ impl App {
             modes: HashMap::new(),
             default_mode,
             vault_profile,
+            vault_trusted: false,
             vault_theme,
             vault_snippets,
             shortcut_capture: None,

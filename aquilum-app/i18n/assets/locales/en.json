@@ -798,7 +798,8 @@
       "state": {
         "error": "Error",
         "notInstalled": "Not installed",
-        "needsPermissions": "Needs permissions"
+        "needsPermissions": "Needs permissions",
+        "needsTrust": "Vault not trusted"
       },
       "safeMode": "Safe mode",
       "safeModeHint": "New vaults keep third-party packs installed but inactive until you enable them and allow dangerous permissions. Existing vaults keep their old profile behaviour; grants travel with the vault",
@@ -1573,6 +1574,10 @@
   },
   "workspaces": {
     "title": "Knowledge bases",
+    "trustTitle": "Trust this vault?",
+    "trustDescription": "Plugins in this vault: {{plugins}}. They run commands that came with the vault. Turn them on only if you trust whoever gave it to you. Notes open either way.",
+    "trustDecline": "Do not run",
+    "trustAccept": "Trust vault",
     "close": "Close the list of knowledge bases",
     "empty": "No saved bases yet",
     "emptyHint": "Bases you create or open appear here and are remembered between launches.",

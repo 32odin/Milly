@@ -138,6 +138,7 @@ impl App {
             self.refresh_section(root, crate::ui::settings::schema::Section::Mcp);
         }
         self.present_mcp_confirmation(root);
+        self.present_vault_trust(root);
         if settings_file_changed {
             self.reload_plugin_settings_if_changed(root);
         }

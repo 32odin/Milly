@@ -32,6 +32,7 @@ impl App {
             root.add_layer(widget, controls_origin(window));
         }
         self.window_resized(root, window);
+        self.present_vault_trust(root);
     }
 
     pub fn window_resized(&mut self, root: &mut RenderRoot, window: Size) {
