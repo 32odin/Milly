@@ -115,7 +115,6 @@ pub enum Setter {
     PluginEnabled(usize),
     PluginSafeMode,
     PluginSearch,
-    PluginScope,
     PluginTab,
     GithubRepo,
     GithubToken,

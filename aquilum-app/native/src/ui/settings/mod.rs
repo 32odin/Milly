@@ -424,37 +424,25 @@ fn card_with_mode(
     (NewWidget::new(card), finish)
 }
 
-/// Tab strips for a settings section: the unified Plugins section has a
-/// Built-in / Third-party switch and the third-party list keeps its
-/// Available / Advanced tabs.
+/// Tab strips for a settings section: the third-party plugin list keeps its
+/// Available / Advanced tabs. Built-in vs third-party scope is chosen in the
+/// settings navigation cards, so no duplicate scope switch is rendered here.
 pub fn tabs(section: Section, ctx: &Context) -> Vec<schema::Tabs> {
-    if section != Section::Plugins || ctx.plugin_page.is_some() {
+    if section != Section::Plugins
+        || ctx.plugin_page.is_some()
+        || ctx.plugin_scope != schema::PluginScope::ThirdParty
+    {
         return Vec::new();
     }
-    let scope = schema::Tabs {
-        options: vec![
-            t("settings.plugins.scope.builtin"),
-            t("settings.plugins.scope.thirdParty"),
-        ],
-        selected: match ctx.plugin_scope {
-            schema::PluginScope::Builtin => 0,
-            schema::PluginScope::ThirdParty => 1,
-        },
-        setter: Setter::PluginScope,
+    let options = vec![
+        t("settings.plugins.tab.available"),
+        t("settings.plugins.tab.advanced"),
+    ];
+    let selected = match ctx.plugin_tab {
+        schema::PluginTab::Available => 0,
+        schema::PluginTab::Advanced => 1,
     };
-    let mut strips = vec![scope];
-    if ctx.plugin_scope == schema::PluginScope::ThirdParty {
-        let options = vec![
-            t("settings.plugins.tab.available"),
-            t("settings.plugins.tab.advanced"),
-        ];
-        let selected = match ctx.plugin_tab {
-            schema::PluginTab::Available => 0,
-            schema::PluginTab::Advanced => 1,
-        };
-        strips.push(schema::Tabs { options, selected, setter: Setter::PluginTab });
-    }
-    strips
+    vec![schema::Tabs { options, selected, setter: Setter::PluginTab }]
 }
 
 pub fn content(config: &AppConfig, ctx: &Context, section: Section) -> (NewWidget<Flex>, HashMap<WidgetId, Binding>) {

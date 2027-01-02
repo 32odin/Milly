@@ -2066,13 +2066,16 @@ fn the_plugins_section_switches_between_builtin_and_third_party() {
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
     assert_eq!(h.app.plugin_scope, PluginScope::ThirdParty);
-    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
-    h.act(scope, crate::ui::settings::controls::Changed::Choice(0));
+    let has_tabs = |h: &Harness| {
+        let Some(Popup::Settings { dialog, .. }) = &h.app.popup else { return false };
+        dialog.bindings.values().any(|binding| matches!(binding, Binding::Choice(Setter::PluginTab)))
+    };
+    assert!(has_tabs(&h), "third-party list keeps Available/Advanced tabs");
+    h.open_section(Section::BuiltinPlugins);
     assert_eq!(h.app.plugin_scope, PluginScope::Builtin);
-    let _ = h.root.redraw();
+    assert!(!has_tabs(&h), "built-in page has no duplicate scope or list tabs");
     h.binding("built-in search", |binding| matches!(binding, Binding::Text { setter: Setter::PluginSearch, .. }));
-    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
-    h.act(scope, crate::ui::settings::controls::Changed::Choice(1));
+    h.open_section(Section::ThirdPartyPlugins);
     assert_eq!(h.app.plugin_scope, PluginScope::ThirdParty);
     let _ = h.root.redraw();
     let tab = h.binding("the Advanced plugins tab", |binding| matches!(binding, Binding::Choice(Setter::PluginTab)));
@@ -2642,8 +2645,7 @@ fn a_plugin_settings_gear_sits_left_of_an_unmoving_switch() {
     let mut h = Harness::new();
     h.app.show_settings(&mut h.root, Section::Plugins);
     let _ = h.root.redraw();
-    let scope = h.binding("the plugin scope switch", |binding| matches!(binding, Binding::Choice(Setter::PluginScope)));
-    h.act(scope, crate::ui::settings::controls::Changed::Choice(0));
+    h.open_section(Section::BuiltinPlugins);
     h.settle();
     let _ = h.root.redraw();
     let index = h

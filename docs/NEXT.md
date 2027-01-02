@@ -10,6 +10,12 @@ Short continuation point. Full history: [`STATUS.md`](STATUS.md). Map:
 
 ## Next tasks (handoff)
 
+- [x] **Remove duplicate plugin scope tabs (02.01.2027):** the Plugins pages no
+  longer show the Built-in / Third-party segmented switch above content because
+  the Settings navigation rows already choose the scope (`Setter::PluginScope`
+  removed). The third-party page keeps Available / Advanced tabs; the built-in
+  page has no top tabs. Tests: `the_plugins_section_switches_between_builtin_and_third_party`,
+  `a_plugin_settings_gear_sits_left_of_an_unmoving_switch`, `ui::lint` green.
 - [x] **Settings plugin groups follow enable/disable live (02.01.2027):**
   built-in/third-party plugin nav cards list enabled installed plugins only;
   toggling a plugin updates its row immediately (disabled disappears, enabled

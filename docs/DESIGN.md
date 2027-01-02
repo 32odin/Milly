@@ -167,7 +167,10 @@ widgets.
   intro and settings blocks (or registered settings) under breadcrumbs
   `Built-in › <plugin>`/`Available › <plugin>`. Global settings search skips
   plugin-owned sections and the plugin-list rows; plugin pages keep their own
-  settings search. Legacy saved `reading` opens Editor (Reading view follows
+  settings search. The Built-in / Third-party scope is chosen only from the
+  Settings navigation rows, so the Plugins pages do not render a duplicate
+  scope switch; the third-party page keeps its Available / Advanced tabs and
+  the built-in page has no top tabs. Legacy saved `reading` opens Editor (Reading view follows
   editor typography); legacy `dictation`/`reader` reopen their plugin page
   when enabled; saved `builtin-plugins`/`third-party-plugins` open that scope.
   The internal core plugin stays hidden and the demo Hello plugin is no longer
